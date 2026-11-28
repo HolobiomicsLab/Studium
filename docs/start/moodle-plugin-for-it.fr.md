@@ -65,7 +65,7 @@ Studium garde sa copie de la clé dans un fichier privé de l'ordinateur de l'en
 | Arrêter les nouvelles connexions | décocher « Autoriser Studium à se connecter » ; la page de connexion et l'échange du code refusent, et Studium se rabat sur la connexion mobile de Moodle, en lecture seule, là où le service mobile est actif |
 | Arrêter d'un coup toutes les clés du plugin | désactiver le service externe « Studium » (Administration du site, Serveur, Services web, Services externes) |
 | Révoquer une clé, en administrateur | Administration du site, Serveur, Services web, Gérer les jetons : supprimer le jeton du service Studium |
-| Révoquer une clé, en tant que personne | `studium-mcp moodle disconnect <site>`, qui révoque **seulement la clé de cette connexion** chez Moodle et supprime la copie de Studium ; ou la page propre du plugin, `/local/studium/keys.php`, « Your Studium connections on this site ». Pas Préférences, Clés de sécurité : Moodle n'y montre les clés qu'aux utilisateurs qui ont `moodle/webservice:createtoken` |
+| Révoquer une clé, en tant que personne | `studium-mcp moodle disconnect <site>`, qui révoque **seulement la clé de cette connexion** chez Moodle et supprime la copie de Studium ; ou la page propre du plugin, `/local/studium/keys.php`, « Vos connexions Studium sur ce site ». Pas Préférences, Clés de sécurité : Moodle n'y montre les clés qu'aux utilisateurs qui ont `moodle/webservice:createtoken` |
 | Retirer le plugin | révoquer d'abord les clés, puis désinstaller le plugin comme tout plugin Moodle ; la table part avec lui, et les éléments qu'il a créés restent dans les cours comme des éléments Moodle ordinaires |
 
 `disconnect` ne touche jamais les autres clés de la personne, comme celle de l'application Moodle.
