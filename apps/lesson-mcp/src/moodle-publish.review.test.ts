@@ -17,8 +17,6 @@ import { moodleToolsContext } from "./moodle-tools.js";
 import { approvalBytes, lessonBytes, zipOf, type LessonOptions } from "./test-lesson-zip.js";
 
 type Json = Record<string, any>;
-const C = (code: number) => String.fromCodePoint(code);
-const NBSP = C(0xa0);
 
 const dirs: string[] = [];
 const fakes: FakeMoodle[] = [];

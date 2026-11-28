@@ -48,7 +48,8 @@ const bool = (v: unknown): boolean => v === true || Number(v) === 1;
 export function moodleText(value: string): string {
   return value
     .replace(/[\u{D800}-\u{DFFF}]/gu, "\u{FFFD}")
-    .replace(/[\x00\u{FFFE}\u{FFFF}]/gu, "")
+    .split(String.fromCharCode(0)).join("")
+    .replace(/[\u{FFFE}\u{FFFF}]/gu, "")
     .replace(/<(?![ \t\n\r\f\v])/g, "‹");
 }
 

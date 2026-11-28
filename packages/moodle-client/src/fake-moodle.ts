@@ -112,7 +112,7 @@ function moodleError(exception: string, errorcode: string, message: string) {
  *  class="multilang">, <lang lang="…">), which this check refuses; the client never sends it. Written from Moodle's
  *  rule, not from the client's moodleText. */
 export function paramTextKeeps(value: string): boolean {
-  if (/[\x00\u{FFFE}\u{FFFF}]/u.test(value)) return false;
+  if (value.includes(String.fromCharCode(0)) || /[\u{FFFE}\u{FFFF}]/u.test(value)) return false;
   return !/<(?![ \t\n\r\f\v])/.test(value);
 }
 
