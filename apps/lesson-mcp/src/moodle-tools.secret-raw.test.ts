@@ -110,7 +110,7 @@ it("no tool result carries the token on raw errors, thrown non-errors and anothe
   const byStep = Object.fromEntries(results.map((r) => [r.step, r.body]));
   expect(byStep["rest body breaks"]).toMatchObject({ code: "unreachable" });
   expect(brokenFile["skipped"]).toEqual([expect.objectContaining({ cmid: 101 })]);
-  expect(brokenFile["sources"]).toHaveLength(1);
+  expect([...brokenFile["sources"], ...brokenFile["short_texts"]]).toHaveLength(1);
   expect(fsSkip["skipped"]).toEqual([expect.objectContaining({ cmid: 106, reason: expect.stringContaining("could not be saved") })]);
   expect(byStep["fs error, raw"]).toMatchObject({ code: "failed", error: expect.stringContaining("EACCES") });
   expect(byStep["a string thrown"]).toMatchObject({ code: "failed" });
