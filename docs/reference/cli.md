@@ -15,6 +15,7 @@ without any assistant or editor. Run them from the repository root, after the in
 | [`interaction_report.py`](#interaction_reportpy) | Aggregated usage report of the two-lane interface from consented telemetry. |
 | [`pytest_all.py`](#pytest_allpy) | Every Python test suite, one process each. |
 | [`studium-mcp import`](#studium-mcp-import) | Put a lesson file from a course page into your library, without VS Code. |
+| [`studium-mcp moodle`](#studium-mcp-moodle) | Connect Studium to your own Moodle account so your assistant can read your courses. |
 
 ## experience_packet.py
 
@@ -194,3 +195,15 @@ What to expect:
 - The library is `<STUDIUM_HOME>/library` (`~/.studium/library` by default), the folder `play` reads: see [Configuration](configuration.md).
 
 Exit status: `0` imported or already there, `1` nothing was imported (refused, declined, or no one to ask), `2` a usage error.
+
+## studium-mcp moodle
+
+Connects Studium to your own Moodle account so your assistant can read your courses; it only reads, nothing is written to Moodle. Like `import`, it needs only Node.js 20 or later. The whole path, with what Moodle sees and how to revoke the key, is in [Connect Studium to your Moodle site](../teach/connect-a-moodle-site.md).
+
+```bash
+npx -y studium-mcp moodle connect <site> [--no-browser]   # needs a terminal; --no-browser prints the address to open
+npx -y studium-mcp moodle status [<site>] [--check]       # --check asks each site whether the key still works
+npx -y studium-mcp moodle disconnect <site>               # deletes Studium's copy of the key only
+```
+
+`<site>` is `https://…`, or `http://` for `127.0.0.1` only. The key is saved in `<STUDIUM_HOME>/moodle/` (readable by you only), never printed, and valid 12 weeks by default; it is the same one as your Moodle app's, and only Moodle can revoke it. The command prints English only and calls no site but the one you name. Exit status: `0` done, `1` nothing done or a `--check` failed, `2` a usage error.

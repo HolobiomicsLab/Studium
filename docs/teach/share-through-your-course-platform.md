@@ -95,7 +95,7 @@ It is a record of your approval, bound to the exact bytes of `lesson.json`. It i
 
 ## What the platform records
 
-Moodle logs that a student viewed the resource. Studium sends it nothing.
+Moodle logs that a student viewed the resource. Studium sends it nothing, unless you connected Studium to the site: see [Connect Studium to your Moodle site](connect-a-moodle-site.md).
 
 ## Limits
 

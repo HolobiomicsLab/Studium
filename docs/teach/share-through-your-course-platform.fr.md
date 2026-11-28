@@ -95,7 +95,7 @@ C'est un enregistrement de votre approbation, lié aux octets exacts de `lesson.
 
 ## Ce que la plateforme enregistre
 
-Moodle journalise qu'un étudiant a consulté la ressource. Studium ne lui envoie rien.
+Moodle journalise qu'un étudiant a consulté la ressource. Studium ne lui envoie rien, sauf si vous avez connecté Studium au site : voir [Connecter Studium à votre site Moodle](connect-a-moodle-site.fr.md).
 
 ## Limites
 

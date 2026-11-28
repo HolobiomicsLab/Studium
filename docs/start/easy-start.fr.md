@@ -69,7 +69,7 @@ Demandez à votre assistant :
 
 > Appelle l'outil Studium get_server_info et donne-moi la version et le nombre d'outils.
 
-Il doit répondre avec une version, 0.6.8 ou plus récente, et 40 outils. Si l'assistant ne connaît pas l'outil,
+Il doit répondre avec une version, 0.6.8 ou plus récente, et 44 outils. Si l'assistant ne connaît pas l'outil,
 voir [Dépannage](troubleshooting.fr.md#connexion-dun-assistant).
 
 ## Sans VS Code : Claude Desktop

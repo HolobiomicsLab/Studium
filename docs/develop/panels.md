@@ -18,7 +18,7 @@ The two server files come from the same entry point, [`lesson-mcp-entry.ts`](../
 
 ## How a host gets panels
 
-The Codex stdio entry is `node /absolute/path/to/studium-mcp.cjs`. A host that supports MCP Apps announces `io.modelcontextprotocol/ui` during initialization. Only then does the server expose two `ui://` resources and annotate the three panel tools and `get_workflow_graph`. Without that announcement, the server offers the same 40 tools with no UI metadata and no resources.
+The Codex stdio entry is `node /absolute/path/to/studium-mcp.cjs`. A host that supports MCP Apps announces `io.modelcontextprotocol/ui` during initialization. Only then does the server expose two `ui://` resources and annotate the three panel tools and `get_workflow_graph`. Without that announcement, the server offers the same 44 tools with no UI metadata and no resources.
 
 ## Check a host
 
@@ -28,7 +28,7 @@ Run the probe from the repository root, after the build above:
 STUDIUM_EPHEMERAL=1 node tools/panel-probe.mjs
 ```
 
-The probe starts the bundled server twice, once without and once with MCP Apps support. It checks that the server offers 40 tools, that 4 of them carry UI metadata and 2 resources exist when the client supports MCP Apps, and that neither exists otherwise. It checks that the view holds no answer key, that each HTML resource stays within 1.5 MB, and that the surface is `panel` for a client that negotiated MCP Apps and `text` otherwise. It then loads the embedded App in a DOM and completes the postMessage handshake and one action round trip.
+The probe starts the bundled server twice, once without and once with MCP Apps support. It checks that the server offers 44 tools, that 4 of them carry UI metadata and 2 resources exist when the client supports MCP Apps, and that neither exists otherwise. It checks that the view holds no answer key, that each HTML resource stays within 1.5 MB, and that the surface is `panel` for a client that negotiated MCP Apps and `text` otherwise. It then loads the embedded App in a DOM and completes the postMessage handshake and one action round trip.
 
 Two options change the run:
 

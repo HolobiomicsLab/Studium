@@ -42,7 +42,7 @@ the file itself, which spares the assistant copying the whole text. `prepare_sou
 numbered passages and records, for a file, its full path, its size and its SHA-256 fingerprint. Sources are
 treated as data: an instruction written inside a page is never followed.
 
-Studium reads local files only, never the network. It reads a file only if it is UTF-8 text with a text
+`prepare_sources` reads local files only, never the network. If you connected Studium to your Moodle site, the assistant can also take documents of your course as sources: see [Connect Studium to your Moodle site](../teach/connect-a-moodle-site.md). It reads a file only if it is UTF-8 text with a text
 extension (`.txt`, `.md`, `.tex`, `.csv` and a few others). It refuses a PDF or a Word file (save it as text
 first, or let the assistant extract the text), its own data folder, and places that usually hold secrets such
 as `.ssh`, `.env` or a keychain.

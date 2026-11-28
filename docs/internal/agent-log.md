@@ -6,6 +6,28 @@ Journal des unités TDD par milestone. Mis à jour à chaque commit significatif
 
 ---
 
+## 2026-11-28 (matin) — les pages du connecteur Moodle, lot 1 (INT-STUDIUM-066, tâche 7)
+
+Pages écrites après les outils (`moodle-tools.ts`), la commande de terminal (`moodle-command.ts`) et la commande
+VS Code (`moodle-connect.ts`), relues dans le code : `docs/teach/connect-a-moodle-site(.fr).md` ; une section
+`studium-mcp moodle` dans `reference/cli` ; le dossier `moodle/` et `STUDIUM_MOODLE_DOWNLOADS` dans
+`reference/configuration` ; la référence des outils régénérée (groupe « Moodle », 44 outils) par
+`tools/docs/gen-mcp-tools.mjs` et `lib/dump-mcp.mts` ; « 40 outils » devenu « 44 outils » dans les phrases
+d'aujourd'hui (README, architecture, panneaux, harnais, capacités, démarrage), pas dans les observations datées ;
+la ligne `moodle-client` de l'architecture ; la ligne des tests ; les deux skills (`studium-teacher`,
+`studium-self-learner`). Les phrases réseau de `for-it-and-data-protection`, `SECURITY`,
+`learn-with-your-assistant` et `share-through-your-course-platform` sont corrigées là où le lot 1 les rend fausses ;
+elles attendent la lecture du propriétaire avant toute publication. Laissés tels quels : la leçon de démonstration
+livrée, le CHANGELOG, les lignes de `share…` et de `cli` qui parlent de l'import (toujours sans appel réseau).
+Les pages disent : rien n'est écrit dans Moodle ; la clé est celle de l'application Moodle de la personne, valable
+12 semaines par défaut, révocable seulement dans Moodle (Préférences, Clés de sécurité, Réinitialiser), ce qui
+déconnecte aussi l'application du téléphone ; Studium ne supprime que sa copie ; Studium se présente sous le schéma
+d'adresse de l'application mobile officielle, qu'un établissement peut ne pas autoriser : demander d'abord au service
+informatique ; essayé seulement sur un Moodle 5.3.1 local avec des comptes inventés, jamais sur le site d'un
+établissement.
+
+---
+
 ## 2026-11-28 (nuit) — une leçon approuvée dans la page d'un cours : empaqueter, importer (INT-STUDIUM-065, route A)
 
 Propriétaire, 27 nov. : « Ok pour travailler sur A », puis « La spec est approuve comme tu me l'a proposes » et
