@@ -89,10 +89,12 @@ export {
 export { shuffleQuizChoices } from "./shuffle-choices.js";
 // Route A, lot 1 (spec 2026-11-27-moodle-etagere-design): a lesson file from a course page, checked, then installed.
 export {
-  inspectLessonArchive, installLessonArchive, LessonArchiveError, BUNDLE_ID_PATTERN, IMPORT_TEMP_PREFIX, LEFTOVER_MAX_AGE_MS, STAGING_NAME_PATTERN,
+  inspectLessonArchive, inspectLessonArchiveBytes, installLessonArchive, LessonArchiveError, BUNDLE_ID_PATTERN, IMPORT_TEMP_PREFIX, LEFTOVER_MAX_AGE_MS, STAGING_NAME_PATTERN,
   MAX_ARCHIVE_MEMBERS, MAX_ASSET_BYTES, MAX_TOTAL_BYTES, assetSegmentProblem, bundleIdProblem,
   type InstallOptions, type InstallOutcome, type LessonArchiveErrorCode, type LessonArchiveSummary,
 } from "./lesson-archive.js";
+export { readPublishableLesson, PublishCheckError, type PublishableLesson, type PublishRefusal } from "./publish-check.js";
+export { packInstruction, MARKETPLACE_URL as PACK_MARKETPLACE_URL } from "./pack-instruction.js";
 export { shownText } from "./shown-text.js";
 export { ResponseInputSchema, RESPONSE_KINDS, type HostResponseInput, type ReplyInput, type UnnamedQuizChoice } from "./response-input-schema.js";
 export { ExperimentInputSchema, type ExperimentInput, type ExperimentDocument } from "./experiment-journal.js";
