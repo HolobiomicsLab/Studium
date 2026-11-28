@@ -10,9 +10,23 @@
 //
 // It refuses a token in the address (the client must send it in the POST body) and records the path
 // and the function of each request, never the token.
-import { createHash } from "node:crypto";
+//
+// With the option `plugin` (lot 2) it is also a site with the plugin local_studium: its public function, its connect
+// page (an authorisation code with a verifier, the lead's amendment A1: the browser comes back to Studium's loopback
+// with a state and a one-time code, and the code is exchanged for a key of the plugin's service through
+// service-nologin.php), webservice/upload.php into per-user draft areas, and the plugin's REST functions with its
+// checks and errorcodes. Without that option it answers exactly as in lot 1.
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+
+export interface FakeQuizQuestion { name: string; text: string; choices: { text: string; correct: boolean }[]; feedbackCorrect: string; feedbackIncorrect: string }
+
+/** What the plugin made in a course: a File resource (kind lesson) or a quiz. */
+export interface FakeItem {
+  cmid: number; kind: "lesson" | "quiz"; courseId: number; section: number; name: string; intro: string; visible: boolean;
+  bundleId: string; lessonSha256: string; file?: { filename: string; bytes: Uint8Array }; questions?: FakeQuizQuestion[];
+}
 
 export interface FakeMoodle {
   url: string;
@@ -20,6 +34,16 @@ export interface FakeMoodle {
   tokenAddress(passport: string, user: "teacher" | "student"): string;
   setToken(state: "valid" | "expired" | "revoked"): void;
   close(): Promise<void>;
+  /** What the plugin created, live (a test may set an item's visible to stand for the teacher showing it). */
+  published: FakeItem[];
+  /** The callback addresses the fake browser was sent to (state and code only, never a key). */
+  callbacks: string[];
+  /** What the browser does once the person confirms on the connect page: it opens the page, confirms, and follows the
+   *  303 to the loopback by GET. Resolves the loopback's HTTP status (or the connect page's, when that refused). */
+  approveConnect(connectUrl: string, user: FakeUser, tamper?: { state?: string; code?: string }): Promise<number>;
+  /** Makes every pending connect code older than its 120 s. */
+  expireConnectCodes(): void;
+  setPlugin(p: { writes?: boolean; connect?: boolean }): void;
 }
 
 export interface FakeMoodleOptions {
@@ -30,15 +54,31 @@ export interface FakeMoodleOptions {
   redirectRestTo?: string;
   fileUrlOrigin?: string;
   pdfBytes?: Uint8Array;
+  /** The plugin local_studium is installed (absent: no plugin, as in lot 1). writes and connect are its two settings
+   *  (on by default); mobileMember adds its functions to the mobile service (the fallback). */
+  plugin?: { writes?: boolean; connect?: boolean; mobileMember?: boolean };
+  /** Keys of the plugin's service, for the teacher (7), the student (8) and a non-editing teacher (9); invented when absent. */
+  pluginToken?: string;
+  pluginStudentToken?: string;
+  noneditingToken?: string;
 }
 
-type User = "teacher" | "student";
+export type FakeUser = "teacher" | "student" | "noneditor";
+type User = FakeUser;
 interface FakeFile { bytes: Uint8Array; mimetype: string; teacherOnly: boolean }
 
 const USERS = {
   teacher: { username: "wsteacher", fullname: "Tessa Teacher", userid: 7 },
   student: { username: "wsstudent", fullname: "Sam Student", userid: 8 },
+  noneditor: { username: "wsnoneditor", fullname: "Nora Noneditor", userid: 9 },
 } as const;
+
+const PLUGIN_FUNCTIONS = ["local_studium_get_info", "local_studium_add_lesson_file", "local_studium_replace_lesson_file", "local_studium_add_quiz", "local_studium_revoke_token"];
+/** What a teacher needs on a course to publish (check 3 of the plugin's write functions). */
+const LESSON_CAPS = ["local/studium:publish", "moodle/course:manageactivities", "mod/resource:addinstance"];
+const QUIZ_CAPS = ["local/studium:publish", "moodle/course:manageactivities", "mod/quiz:addinstance", "moodle/question:add"];
+const CODE_TTL_MS = 120_000;
+const sha256hex = (s: string) => createHash("sha256").update(s).digest("hex");
 
 const READ = [
   "core_webservice_get_site_info",
@@ -63,6 +103,19 @@ function moodleError(exception: string, errorcode: string, message: string) {
 export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMoodle> {
   const requests: FakeMoodle["requests"] = [];
   let tokenState: "valid" | "expired" | "revoked" = "valid";
+  const plugin = opts.plugin === undefined ? null : { writes: opts.plugin.writes !== false, connect: opts.plugin.connect !== false, mobileMember: opts.plugin.mobileMember === true };
+  const pluginTokens: Record<User, string> = {
+    teacher: opts.pluginToken ?? randomBytes(16).toString("hex"),
+    student: opts.pluginStudentToken ?? randomBytes(16).toString("hex"),
+    noneditor: opts.noneditingToken ?? randomBytes(16).toString("hex"),
+  };
+  const revoked = new Set<string>();
+  const published: FakeItem[] = [];
+  const callbacks: string[] = [];
+  const drafts = new Map<number, { userid: number; files: { filename: string; bytes: Uint8Array }[] }>();
+  const pendingCodes = new Map<string, { user: User; challenge: string; created: number }>();
+  let nextCmid = 200;
+  let nextDraft = 400_000_001;
   let url = "";
   const fileOrigin = () => opts.fileUrlOrigin ?? url;
 
@@ -157,11 +210,17 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
     { id: 10, coursemodule: 110, course: 4, name: "Hidden page", intro: "", introformat: 1, content: HIDDEN_PAGE_HTML, contentformat: 1, visible: 0 },
   ];
 
+  /** The key of the plugin's service, when the plugin is installed and the key is not revoked. */
+  const pluginUserOf = (token: string): User | null => {
+    if (plugin === null || revoked.has(token)) return null;
+    return (Object.keys(pluginTokens) as User[]).find((u) => pluginTokens[u] === token) ?? null;
+  };
+
   const userOf = (token: string | undefined): User | null => {
     if (token === undefined || token === "") return null;
     if (token === opts.token) return "teacher";
     if (opts.studentToken !== undefined && token === opts.studentToken) return "student";
-    return null;
+    return pluginUserOf(token);
   };
 
   const tokenError = (token: string | undefined) => {
@@ -170,7 +229,142 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
     return null;
   };
 
-  const rest = (user: User, fn: string, params: URLSearchParams): unknown => {
+  /** The plugin's functions are open to a key of its service, and to the mobile service's only with mobileMember. */
+  const opensPlugin = (token: string): boolean => plugin !== null && (pluginUserOf(token) !== null || plugin.mobileMember);
+
+  const fileOfItem = (item: FakeItem) => ({
+    type: "file", filename: item.file!.filename, filepath: "/", filesize: item.file!.bytes.length,
+    fileurl: `${fileOrigin()}/webservice/pluginfile.php/${item.cmid - 70}/mod_resource/content/1/${item.file!.filename}?forcedownload=1`,
+    timemodified: 1764000000, sortorder: 0, mimetype: "application/zip", isexternalfile: false, userid: 7, author: "Tessa Teacher", license: "allrightsreserved",
+  });
+
+  /** The plugin's REST functions (null: not one of them). Checks in the plugin's order: parameters, writes on, the course
+   *  (validate_context), the capabilities, the section. */
+  const pluginRest = (user: User, token: string, fn: string, params: URLSearchParams): unknown => {
+    if (!PLUGIN_FUNCTIONS.includes(fn)) return null;
+    const invalidParameter = () => moodleError("invalid_parameter_exception", "invalidparameter", "Invalid parameter value detected");
+    const pluginError = (errorcode: string, message: string) => moodleError("moodle_exception", errorcode, message);
+    const editor = user === "teacher";
+    const course = (courseId: number) => {
+      if (courseId === 5) return moodleError("require_login_exception", "requireloginerror", "Course or activity not accessible. (Not enrolled)");
+      if (courseId !== 4) return moodleError("dml_missing_record_exception", "invalidrecord", "Can't find data record in database table course.");
+      return null;
+    };
+    const itemsOf = (courseId: number) => published.filter((i) => i.courseId === courseId);
+    const writeChecks = (courseId: number, caps: string[]) => {
+      if (!plugin!.writes) return pluginError("writesdisabled", "Studium cannot write to this site: the administrators switched it off.");
+      const c = course(courseId);
+      if (c !== null) return c;
+      if (!editor) return moodleError("required_capability_exception", "nopermissions", `Sorry, but you do not currently have permissions to do that (${caps[0]}).`);
+      return null;
+    };
+    const sectionCheck = (section: number) => ([0, 1, 2].includes(section) ? null : pluginError("sectionnotfound", "This section does not exist in this course."));
+    const text = (key: string, min: number, max: number) => {
+      const v = params.get(key);
+      return v === null || v.length < min || v.length > max ? null : v;
+    };
+    const int = (key: string) => {
+      const v = params.get(key);
+      return v === null || !/^-?\d+$/.test(v) ? null : Number(v);
+    };
+    const draftOf = (itemId: number) => {
+      const d = drafts.get(itemId);
+      if (d === undefined || d.userid !== USERS[user].userid || d.files.length !== 1) return null;
+      const f = d.files[0]!;
+      return f.filename.endsWith(".studium.zip") && f.bytes.length > 0 ? f : null;
+    };
+    const created = (item: FakeItem) => ({ cmid: item.cmid, url: `${url}/mod/${item.kind === "lesson" ? "resource" : "quiz"}/view.php?id=${item.cmid}`, courseid: item.courseId, section: item.section, visible: false });
+    const sha = (key: string) => { const v = params.get(key); return v !== null && /^[0-9a-f]{64}$/.test(v) ? v : null; };
+    const bundle = () => { const v = params.get("bundleid"); return v !== null && /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(v) ? v : null; };
+
+    switch (fn) {
+      case "local_studium_get_info": {
+        const courseId = int("courseid") ?? 0;
+        const base = { release: "0.1.0", version: 2026112800, writesenabled: plugin!.writes };
+        if (courseId === 0) return base;
+        const c = course(courseId);
+        if (c !== null) return c;
+        const missingOf = (caps: string[]) => (editor ? [] : caps);
+        const missing = [...new Set([...missingOf(LESSON_CAPS), ...missingOf(QUIZ_CAPS)])];
+        return {
+          ...base,
+          course: {
+            courseid: courseId, canpublishlesson: editor, canpublishquiz: editor, missing,
+            published: itemsOf(courseId).map((i) => ({ cmid: i.cmid, kind: i.kind, bundleid: i.bundleId, lessonsha256: i.lessonSha256, visible: i.visible })),
+          },
+        };
+      }
+      case "local_studium_add_lesson_file": {
+        const courseId = int("courseid"), section = int("section"), draftId = int("draftitemid");
+        const name = text("name", 1, 255), intro = text("intro", 0, 10_000), bundleId = bundle(), lessonSha256 = sha("lessonsha256");
+        if (courseId === null || section === null || draftId === null || name === null || intro === null || bundleId === null || lessonSha256 === null) return invalidParameter();
+        const refused = writeChecks(courseId, LESSON_CAPS) ?? sectionCheck(section);
+        if (refused !== null) return refused;
+        const file = draftOf(draftId);
+        if (file === null) return pluginError("invaliddraft", "The uploaded file is not one Studium lesson file.");
+        const already = itemsOf(courseId).find((i) => i.kind === "lesson" && i.bundleId === bundleId);
+        if (already !== undefined) return pluginError("alreadypublished", `This lesson is already in this course (cmid ${already.cmid}).`);
+        drafts.delete(draftId);
+        const item: FakeItem = { cmid: nextCmid++, kind: "lesson", courseId, section, name, intro, visible: false, bundleId, lessonSha256, file: { filename: file.filename, bytes: file.bytes } };
+        published.push(item);
+        return created(item);
+      }
+      case "local_studium_replace_lesson_file": {
+        const cmid = int("cmid"), draftId = int("draftitemid"), lessonSha256 = sha("lessonsha256");
+        const name = params.has("name") ? text("name", 1, 255) : undefined, intro = params.has("intro") ? text("intro", 0, 10_000) : undefined;
+        if (cmid === null || draftId === null || lessonSha256 === null || name === null || intro === null) return invalidParameter();
+        const item = published.find((i) => i.cmid === cmid);
+        const isCourseModule = sections().some((s) => s.modules.some((m) => (m as { id?: unknown }).id === cmid));
+        if (item === undefined && !isCourseModule) return moodleError("dml_missing_record_exception", "invalidrecord", "Can't find data record in database table course_modules.");
+        if (item === undefined || item.kind !== "lesson") return pluginError("notstudiumitem", "Studium did not create this item: it does not replace it.");
+        const refused = writeChecks(item.courseId, LESSON_CAPS);
+        if (refused !== null) return refused;
+        const file = draftOf(draftId);
+        if (file === null) return pluginError("invaliddraft", "The uploaded file is not one Studium lesson file.");
+        drafts.delete(draftId);
+        item.file = { filename: file.filename, bytes: file.bytes };
+        item.lessonSha256 = lessonSha256;
+        if (name !== undefined) item.name = name;
+        if (intro !== undefined) item.intro = intro;
+        item.visible = false;
+        return created(item);
+      }
+      case "local_studium_add_quiz": {
+        const courseId = int("courseid"), section = int("section");
+        const name = text("name", 1, 255), intro = text("intro", 0, 10_000), bundleId = bundle(), lessonSha256 = sha("lessonsha256");
+        if (courseId === null || section === null || name === null || intro === null || bundleId === null || lessonSha256 === null) return invalidParameter();
+        const questions: FakeQuizQuestion[] = [];
+        for (let i = 0; params.has(`questions[${i}][name]`); i++) {
+          const q = (k: string) => params.get(`questions[${i}][${k}]`) ?? "";
+          const choices: FakeQuizQuestion["choices"] = [];
+          for (let j = 0; params.has(`questions[${i}][choices][${j}][text]`); j++) {
+            choices.push({ text: q(`choices][${j}][text`), correct: q(`choices][${j}][correct`) === "1" });
+          }
+          questions.push({ name: q("name"), text: q("text"), choices, feedbackCorrect: q("feedbackcorrect"), feedbackIncorrect: q("feedbackincorrect") });
+        }
+        const refused = writeChecks(courseId, QUIZ_CAPS) ?? sectionCheck(section);
+        if (refused !== null) return refused;
+        if (questions.length < 1 || questions.length > 100) return pluginError("invalidquestion", "A quiz holds 1 to 100 questions.");
+        const bad = questions.findIndex((q) =>
+          q.name.length < 1 || q.name.length > 255 || q.text.length > 10_000 || q.feedbackCorrect.length > 5_000 || q.feedbackIncorrect.length > 5_000 ||
+          q.choices.length < 2 || q.choices.length > 6 || q.choices.filter((c) => c.correct).length !== 1 || q.choices.some((c) => c.text.length > 1_000));
+        if (bad !== -1) return pluginError("invalidquestion", `Question ${bad + 1} is not one Moodle can take.`);
+        const item: FakeItem = { cmid: nextCmid++, kind: "quiz", courseId, section, name, intro, visible: false, bundleId, lessonSha256, questions };
+        published.push(item);
+        return { ...created(item), questioncount: questions.length, sumgrades: questions.length, grade: 10 };
+      }
+      case "local_studium_revoke_token": {
+        // A2: only the calling key, and only when it is a key of the plugin's service.
+        if (pluginUserOf(token) === null) return { revoked: 0 };
+        revoked.add(token);
+        return { revoked: 1 };
+      }
+    }
+    return null;
+  };
+
+  const rest = (user: User, fn: string, params: URLSearchParams, token = ""): unknown => {
+    if (PLUGIN_FUNCTIONS.includes(fn) && opensPlugin(token)) return pluginRest(user, token, fn, params);
     const student = user === "student";
     const courseIds = () => [...params.entries()].filter(([k]) => k.startsWith("courseids[")).map(([, v]) => Number(v));
     switch (fn) {
@@ -178,7 +372,8 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         return {
           sitename: "Dockerized_Moodle", ...USERS[user], firstname: "", lastname: "", lang: "en", siteurl: url,
           userpictureurl: `${url}/theme/image.php/boost/core/1/u/f1`,
-          functions: [...READ, "tool_mobile_get_config", "core_user_get_users_by_field"].map((name) => ({ name, version: "2026100500" })),
+          functions: (pluginUserOf(token) !== null ? [...READ, ...PLUGIN_FUNCTIONS] : [...READ, "tool_mobile_get_config", "core_user_get_users_by_field", ...(opensPlugin(token) ? PLUGIN_FUNCTIONS : [])])
+            .map((name) => ({ name, version: "2026100500" })),
           downloadfiles: 1, uploadfiles: 1, release: "5.3.1 (Build: 20261112)", version: "2026100501", mobilecssurl: "",
           advancedfeatures: [], usercanmanageownfiles: true, userquota: 0, usermaxuploadfilesize: -1, userhomepage: 1,
           userprivateaccesskey: "fake-private-access-key-not-a-token", siteid: 1, sitecalendartype: "gregorian", theme: "boost",
@@ -188,7 +383,11 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         return [{ id: 4, shortname: "WSCHK", fullname: "WS Check Course", displayname: "WS Check Course", enrolledusercount: 2, idnumber: "", visible: 1, summary: "", summaryformat: 1, format: "topics", showgrades: true, lang: "", enablecompletion: false, category: 1, progress: null, completed: false, startdate: 1764000000, enddate: 0, marker: 0, lastaccess: null, isfavourite: false, hidden: false, overviewfiles: [] }];
       case "core_course_get_contents": {
         if (params.get("courseid") !== "4") return moodleError("dml_missing_record_exception", "invalidrecordunknown", "Can't find data record in database.");
-        const all = sections();
+        const all = sections().map((s) => {
+          const made = published.filter((i) => i.courseId === 4 && i.section === s.section)
+            .map((i) => mod(i.cmid, i.kind === "lesson" ? "resource" : "quiz", i.name, i.visible ? 1 : 0, i.file === undefined ? {} : { contents: [fileOfItem(i)] }));
+          return made.length === 0 ? s : { ...s, modules: [...s.modules, ...made] };
+        });
         if (!student) return all;
         return all.filter((s) => s.visible === 1).map((s) => ({ ...s, modules: s.modules.filter((m) => m.visible === 1) }));
       }
@@ -214,12 +413,39 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
   };
 
   const readBody = (req: IncomingMessage) =>
-    new Promise<string>((resolve, reject) => {
+    new Promise<Buffer>((resolve, reject) => {
       const chunks: Buffer[] = [];
       req.on("data", (c: Buffer) => chunks.push(c));
-      req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+      req.on("end", () => resolve(Buffer.concat(chunks)));
       req.on("error", reject);
     });
+
+  const page = (res: ServerResponse, status: number, html: string) => {
+    res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(`<html><body>${html}</body></html>`);
+  };
+
+  /** The parameters of the connect page, or null: port 1024-65535, state 32 hex, challenge 43 base64url. */
+  const connectParams = (p: URLSearchParams) => {
+    const port = p.get("port") ?? "", state = p.get("state") ?? "", challenge = p.get("challenge") ?? "";
+    if (!/^\d{4,5}$/.test(port) || Number(port) < 1024 || Number(port) > 65535) return null;
+    if (!/^[0-9a-f]{32}$/.test(state) || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) return null;
+    return { port: Number(port), state, challenge };
+  };
+
+  /** local_studium_exchange_code: every failure is the one error invalidcode (no oracle). The entry goes first. */
+  const exchangeCode = (args: Record<string, unknown>) => {
+    const invalid = [{ error: true, exception: { message: "This connection code is not valid: start again from Studium.", errorcode: "invalidcode" } }];
+    const code = typeof args.code === "string" ? args.code : "", verifier = typeof args.verifier === "string" ? args.verifier : "";
+    const key = sha256hex(code);
+    const entry = pendingCodes.get(key);
+    pendingCodes.delete(key);
+    if (entry === undefined || Date.now() - entry.created > CODE_TTL_MS || !plugin!.connect) return invalid;
+    const computed = Buffer.from(createHash("sha256").update(verifier).digest("base64url"));
+    const stored = Buffer.from(entry.challenge);
+    if (computed.length !== stored.length || !timingSafeEqual(computed, stored)) return invalid;
+    return [{ error: false, data: { token: pluginTokens[entry.user] } }];
+  };
 
   const json = (res: ServerResponse, body: unknown, status = 200) => {
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
@@ -236,11 +462,19 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
   const handle = async (req: IncomingMessage, res: ServerResponse) => {
     const reqUrl = new URL(req.url ?? "/", url);
     const path = reqUrl.pathname;
-    const body = req.method === "POST" ? await readBody(req) : "";
+    const raw = req.method === "POST" ? await readBody(req) : Buffer.alloc(0);
+    const body = raw.toString("utf8");
 
     if (path === "/lib/ajax/service-nologin.php") {
       requests.push({ path, wsfunction: reqUrl.searchParams.get("info") ?? "" });
-      const calls = JSON.parse(body || "[]") as { methodname?: string }[];
+      const calls = JSON.parse(body || "[]") as { methodname?: string; args?: Record<string, unknown> }[];
+      if (plugin !== null && calls[0]?.methodname === "local_studium_get_public_info") {
+        return json(res, [{
+          error: false,
+          data: { component: "local_studium", release: "0.1.0", version: 2026112800, connectenabled: plugin.connect, connecturl: `${url}/local/studium/connect.php`, service: "local_studium" },
+        }]);
+      }
+      if (plugin !== null && calls[0]?.methodname === "local_studium_exchange_code") return json(res, exchangeCode(calls[0].args ?? {}));
       if (calls[0]?.methodname !== "tool_mobile_get_public_config") return json(res, [{ error: true, exception: { errorcode: "servicenotavailable" } }]);
       return json(res, [{
         error: false,
@@ -278,7 +512,63 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       const token = params.get("wstoken") ?? undefined;
       const err = tokenError(token);
       if (err !== null) return json(res, err);
-      return json(res, rest(userOf(token)!, params.get("wsfunction") ?? "", params));
+      return json(res, rest(userOf(token)!, params.get("wsfunction") ?? "", params, token));
+    }
+
+    if (plugin !== null && path === "/webservice/upload.php") {
+      requests.push({ path });
+      if (reqUrl.searchParams.has("token") || reqUrl.searchParams.has("wstoken")) {
+        res.writeHead(400, { "Content-Type": "text/plain" });
+        return res.end("The fake Moodle refuses a token in the address.");
+      }
+      if (req.method !== "POST") {
+        res.writeHead(405, { "Content-Type": "text/plain" });
+        return res.end("POST only.");
+      }
+      let form: FormData;
+      try {
+        form = await new Request(url, { method: "POST", headers: { "Content-Type": req.headers["content-type"] ?? "" }, body: raw }).formData();
+      } catch {
+        return json(res, { error: "Invalid parameter value detected", errorcode: "invalidparameter", stacktrace: null, debuginfo: null, reproductionlink: null });
+      }
+      const tokenField = form.get("token");
+      const token = typeof tokenField === "string" ? tokenField : undefined;
+      const err = tokenError(token);
+      if (err !== null) return json(res, { error: err.message, errorcode: err.errorcode, stacktrace: null, debuginfo: null, reproductionlink: null });
+      const user = userOf(token)!;
+      if (form.get("filearea") !== "draft") return json(res, { error: "Invalid file area", errorcode: "invalidparameter", stacktrace: null, debuginfo: null, reproductionlink: null });
+      const asked = Number(form.get("itemid") ?? "0");
+      const itemId = asked === 0 ? nextDraft++ : asked;
+      const draft = drafts.get(itemId) ?? { userid: USERS[user].userid, files: [] };
+      if (draft.userid !== USERS[user].userid) return json(res, { error: "Invalid draft item", errorcode: "invalidparameter", stacktrace: null, debuginfo: null, reproductionlink: null });
+      const records: unknown[] = [];
+      for (const [, value] of form.entries()) {
+        if (typeof value === "string") continue;
+        const bytes = new Uint8Array(await value.arrayBuffer());
+        draft.files.push({ filename: value.name, bytes });
+        records.push({ component: "user", contextid: 5, userid: String(USERS[user].userid), filearea: "draft", filename: value.name, filepath: "/", itemid: itemId, license: "allrightsreserved", author: USERS[user].fullname, source: "" });
+      }
+      drafts.set(itemId, draft);
+      return json(res, records);
+    }
+
+    if (plugin !== null && path === "/local/studium/connect.php") {
+      requests.push({ path });
+      const p = req.method === "POST" ? new URLSearchParams(body) : reqUrl.searchParams;
+      const ok = connectParams(p);
+      if (ok === null) return page(res, 400, "<p>This connection request is not valid. Start again from Studium.</p>");
+      if (!plugin.connect) return page(res, 403, "<p>Connecting Studium is switched off on this site.</p>");
+      const shown = `${ok.state.slice(0, 4)}-${ok.state.slice(4, 8)}`.toUpperCase();
+      if (req.method !== "POST" || p.get("confirm") !== "1") {
+        return page(res, 200, `<p>Studium on this computer asks to connect to your account. Check that your terminal shows the code <b>${shown}</b>.</p>` +
+          `<form method="post"><input type="hidden" name="confirm" value="1"><button>Connect</button></form>`);
+      }
+      const u = p.get("user");
+      const user: User = u === "student" || u === "noneditor" ? u : "teacher";
+      const code = randomBytes(16).toString("hex");
+      pendingCodes.set(sha256hex(code), { user, challenge: ok.challenge, created: Date.now() });
+      res.writeHead(303, { Location: `http://127.0.0.1:${ok.port}/studium-callback?state=${ok.state}&code=${code}`, "Cache-Control": "no-store" });
+      return res.end();
     }
 
     if (path.startsWith("/webservice/pluginfile.php/")) {
@@ -290,7 +580,9 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       const token = new URLSearchParams(body).get("token") ?? undefined;
       const err = tokenError(token);
       if (err !== null) return json(res, { error: err.message, errorcode: err.errorcode, stacktrace: null, debuginfo: null, reproductionlink: null });
-      const file = files().get(decodeURIComponent(path.slice("/webservice/pluginfile.php/".length)));
+      const filePath = decodeURIComponent(path.slice("/webservice/pluginfile.php/".length));
+      const made = published.find((i) => i.file !== undefined && filePath === `${i.cmid - 70}/mod_resource/content/1/${i.file.filename}`);
+      const file = made === undefined ? files().get(filePath) : { bytes: made.file!.bytes, mimetype: "application/zip", teacherOnly: !made.visible };
       if (file === undefined) return json(res, { error: "Sorry, the requested file could not be found", errorcode: "filenotfound" });
       if (file.teacherOnly && userOf(token) === "student") {
         return json(res, { error: "Course or activity not accessible. (Activity is hidden)", errorcode: "requireloginerror" });
@@ -338,6 +630,35 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
     tokenAddress,
     setToken(state) {
       tokenState = state;
+    },
+    published,
+    callbacks,
+    async approveConnect(connectUrl, user, tamper = {}) {
+      const opened = await fetch(connectUrl, { redirect: "manual" });
+      await opened.body?.cancel();
+      if (opened.status !== 200) return opened.status;
+      const form = new URLSearchParams(new URL(connectUrl).searchParams);
+      form.set("confirm", "1");
+      form.set("user", user);
+      const confirmed = await fetch(`${url}/local/studium/connect.php`, { method: "POST", body: form, redirect: "manual" });
+      await confirmed.body?.cancel();
+      const location = confirmed.headers.get("location");
+      if (confirmed.status !== 303 || location === null) return confirmed.status;
+      const target = new URL(location);
+      if (tamper.state !== undefined) target.searchParams.set("state", tamper.state);
+      if (tamper.code !== undefined) target.searchParams.set("code", tamper.code);
+      callbacks.push(target.toString());
+      const back = await fetch(target, { redirect: "manual" });
+      await back.body?.cancel();
+      return back.status;
+    },
+    expireConnectCodes() {
+      for (const entry of pendingCodes.values()) entry.created -= CODE_TTL_MS + 1000;
+    },
+    setPlugin(p) {
+      if (plugin === null) throw new Error("the fake Moodle was started without the plugin");
+      if (p.writes !== undefined) plugin.writes = p.writes;
+      if (p.connect !== undefined) plugin.connect = p.connect;
     },
     close: () =>
       new Promise<void>((resolve) => {

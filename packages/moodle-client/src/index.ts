@@ -5,6 +5,10 @@ export type { MoodleErrorCode } from "./errors.js";
 export { normalizeSiteUrl, siteKey } from "./site-url.js";
 export { htmlToText } from "./html-text.js";
 export { DEFAULT_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS, MAX_REST_BYTES, MoodleClient, getPublicConfig } from "./client.js";
+export {
+  PLUGIN_ERRORCODES, PLUGIN_FUNCTIONS, PLUGIN_SERVICE, addLessonFile, addQuiz, getPluginInfo, getPluginPublicInfo, replaceLessonFile, revokeToken,
+} from "./plugin.js";
+export type { CourseRights, PluginInfo, PluginPublicInfo, Published, PublishedItem, QuizQuestion } from "./plugin.js";
 export type { PublicConfig } from "./client.js";
 export { MOBILE_SERVICE, launchAddress, newPassport, readTokenAddress } from "./launch.js";
 export { READ_FUNCTIONS, courseContent, getSiteInfo, listCourses, moduleHtml } from "./course.js";

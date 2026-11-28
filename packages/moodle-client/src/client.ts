@@ -69,7 +69,7 @@ function errorFromBody(body: unknown, origin: string, what: string): MoodleError
   const plain: Partial<Record<typeof code, string>> = {
     token_invalid: "the connection key is not valid any more",
     token_expired: "the connection key has expired",
-    access_denied: "this function is not open to the mobile service",
+    access_denied: "this function is not open to this connection",
     not_accessible: "this item is not accessible to this person",
     not_found: "nothing was found",
   };
@@ -221,6 +221,31 @@ export class MoodleClient {
     return { bytes, mimetype };
   }
 
+  /** POST multipart to <site>/webservice/upload.php: the token, filearea=draft, itemid=0 and the file, into a new draft
+   *  area of the person (what the plugin's write functions take as draftitemid). Same origin, no redirect, the download
+   *  time limit; the token is a field of the body, never in the address. An answer that is not a JSON array of one file
+   *  record with its itemid is not_moodle; a JSON error keeps its code. */
+  async uploadDraft(bytes: Uint8Array, filename: string): Promise<{ itemId: number; filename: string }> {
+    const what = "the file upload";
+    const form = new FormData();
+    form.set("token", this.#token);
+    form.set("filearea", "draft");
+    form.set("itemid", "0");
+    form.set("file_1", new Blob([new Uint8Array(bytes)], { type: "application/octet-stream" }), filename);
+    const res = await send(this.#fetch, `${this.siteUrl}/webservice/upload.php`, { method: "POST", body: form }, this.#downloadTimeoutMs, what);
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => undefined);
+      throw notMoodle(this.#origin, what);
+    }
+    const data = await readJson(res, this.#origin, what, this.#downloadTimeoutMs);
+    const error = errorFromBody(data, this.#origin, what);
+    if (error !== null) throw error;
+    const record = Array.isArray(data) && data.length === 1 ? (data[0] as { itemid?: unknown; filename?: unknown } | null) : null;
+    const itemId = Number(record?.itemid);
+    if (record === null || typeof record !== "object" || !Number.isSafeInteger(itemId) || itemId <= 0) throw notMoodle(this.#origin, what);
+    return { itemId, filename: typeof record.filename === "string" ? record.filename : filename };
+  }
+
   toJSON(): { siteUrl: string } {
     return { siteUrl: this.siteUrl };
   }
@@ -234,26 +259,43 @@ export class MoodleClient {
   }
 }
 
+/** One function called without a token through <site>/lib/ajax/service-nologin.php (a POST of one JSON call, the
+ *  arguments in the body, only the function's name in the address). Resolves Moodle's answer to it: its data, or the
+ *  errorcode it refused with. Anything else is not_moodle. Internal to the package. */
+export async function callNoLogin(
+  siteUrl: string,
+  methodname: string,
+  args: Record<string, unknown>,
+  fetchImpl: typeof fetch = globalThis.fetch,
+): Promise<{ ok: true; data: unknown } | { ok: false; errorcode: string }> {
+  const site = normalizeSiteUrl(siteUrl);
+  const origin = new URL(site).origin;
+  const res = await send(
+    fetchImpl,
+    `${site}/lib/ajax/service-nologin.php?info=${methodname}`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([{ index: 0, methodname, args }]) },
+    DEFAULT_TIMEOUT_MS,
+    methodname,
+  );
+  if (!res.ok) {
+    await res.body?.cancel();
+    throw notMoodle(origin, methodname);
+  }
+  const body = await readJson(res, origin, methodname, DEFAULT_TIMEOUT_MS);
+  const first = Array.isArray(body) ? (body[0] as { error?: unknown; data?: unknown; exception?: { errorcode?: unknown } } | undefined) : undefined;
+  if (first === undefined || first === null || typeof first !== "object" || typeof first.error !== "boolean") throw notMoodle(origin, methodname);
+  if (first.error) return { ok: false, errorcode: safeErrorcode(first.exception?.errorcode) };
+  return { ok: true, data: first.data };
+}
+
 /** The site's public configuration, read without a token (tool_mobile_get_public_config). */
 export async function getPublicConfig(siteUrl: string, fetchImpl: typeof fetch = globalThis.fetch): Promise<PublicConfig> {
   const site = normalizeSiteUrl(siteUrl);
   const origin = new URL(site).origin;
   const what = "tool_mobile_get_public_config";
-  const res = await send(
-    fetchImpl,
-    `${site}/lib/ajax/service-nologin.php?info=${what}`,
-    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([{ index: 0, methodname: what, args: {} }]) },
-    DEFAULT_TIMEOUT_MS,
-    what,
-  );
-  if (!res.ok) {
-    await res.body?.cancel();
-    throw notMoodle(origin, what);
-  }
-  const body = await readJson(res, origin, what, DEFAULT_TIMEOUT_MS);
-  const first = Array.isArray(body) ? (body[0] as { error?: unknown; data?: Record<string, unknown> } | undefined) : undefined;
-  const data = first?.data;
-  if (first === undefined || first.error !== false || data === undefined || typeof data.wwwroot !== "string" || typeof data.launchurl !== "string") {
+  const answer = await callNoLogin(site, what, {}, fetchImpl);
+  const data = answer.ok ? (answer.data as Record<string, unknown> | null | undefined) : undefined;
+  if (data === undefined || data === null || typeof data !== "object" || typeof data.wwwroot !== "string" || typeof data.launchurl !== "string") {
     throw notMoodle(origin, what);
   }
   return {
