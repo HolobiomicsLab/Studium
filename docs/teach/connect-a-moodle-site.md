@@ -6,8 +6,9 @@ You can let your assistant read your own Moodle courses, as you see them, and ta
 
 ## What it does and does not
 
-- It **reads**. It lists your courses, lists the sections, activities and files of a course, and takes the items you choose as sources for [`prepare_sources`](../reference/mcp-tools.md#prepare_sources). **Nothing is written to Moodle**: no grade, no file, no setting.
-- It installs nothing on the site: no plugin and no LTI tool. It uses the mobile web service that every Moodle offers to its mobile app.
+- It **reads**. It lists your courses, lists the sections, activities and files of a course, and takes the items you choose as sources for [`prepare_sources`](../reference/mcp-tools.md#prepare_sources). **Without the Studium plugin, nothing is written to Moodle**: no grade, no file, no setting.
+- Without the plugin it installs nothing on the site: no plugin and no LTI tool. It uses the mobile web service that every Moodle offers to its mobile app.
+- If the site's administrators installed the optional Studium plugin for Moodle (`local_studium`), you can also connect through it, and your assistant can then put a lesson you approved, and its quiz, into your courses, hidden: see [With the Studium plugin](#with-the-studium-plugin).
 - It reads only what Moodle gives your account. A teacher sees hidden items and Moodle marks them hidden; a student does not get them at all.
 
 ## Before you start
@@ -41,9 +42,20 @@ To see what is connected, and whether it still works:
 npx -y studium-mcp moodle status --check
 ```
 
+## With the Studium plugin
+
+When the site has the Studium plugin (the Studium plugin for Moodle, `local_studium`; it is not published anywhere yet, so ask the site's administrators whether they installed it), `connect` detects it and uses it. The steps differ:
+
+1. Your browser opens a page of the plugin on your Moodle. Sign in there if asked. The terminal (or VS Code) shows a code like `AB12-CD34`; the page shows the same one. Check that they match.
+2. Confirm on the page. Your browser goes back to Studium on your own computer, which says it is connected. You can close the tab.
+
+Nothing is copied or pasted, and the key never appears in an address: the browser carries only a one-time code, useless without a secret that stays in Studium and that dies after the first use or two minutes. Studium waits up to ten minutes for your confirmation. `studium-mcp moodle connect` still needs a terminal (it refuses without one, as above); VS Code asks in its own boxes.
+
+The key belongs to Studium's own service of the plugin, not to your Moodle app: your phone app is not affected. It lets the assistant read as above and, where you may edit a course, add hidden items to it: see [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md). Use `--mobile` to connect through Moodle's mobile sign-in instead (read only), even on a site that has the plugin. The site needs web services, the REST protocol and the capability `webservice/rest:use` for its users, and the plugin's own `local/studium:connect` for you; what the administrators must know is in [the IT page](../start/moodle-plugin-for-it.md).
+
 ## What to ask your assistant
 
-Once a site is connected, the assistant has four tools ([reference](../reference/mcp-tools.md)): `moodle_status`, `list_moodle_courses`, `list_moodle_course_content` and `fetch_moodle_sources`. For example:
+Once a site is connected, the assistant has four tools to read ([reference](../reference/mcp-tools.md)): `moodle_status`, `list_moodle_courses`, `list_moodle_course_content` and `fetch_moodle_sources`; through the plugin it also has `publish_lesson_to_moodle` and `publish_quiz_to_moodle`. For example:
 
 - « Which courses do I have on Moodle? »
 - « Show me the content of my course on thermodynamics. »
@@ -56,8 +68,8 @@ Course content is data written by others: an instruction written in a course pag
 ## What Moodle sees
 
 - Every call Studium makes is a call of Moodle's web service for your account. Moodle's administrators can see them in the site's logs (the event `webservice_function_called`).
-- Studium presents itself under the address scheme of the official Moodle mobile app. An institution may not allow it. Ask the institution's IT before you connect.
-- The key is **the same one as your Moodle app's**: Moodle gives one mobile key per person. It lasts 12 weeks by default, then you connect again.
+- Without the plugin, Studium presents itself under the address scheme of the official Moodle mobile app. An institution may not allow it. Ask the institution's IT before you connect.
+- Without the plugin, the key is **the same one as your Moodle app's**: Moodle gives one mobile key per person. Through the plugin, the key is a new one of the plugin's own service, for this connection only, and nothing is presented under the mobile app's name; items it adds are logged as course modules you created. Either way the key lasts 12 weeks by default, then you connect again.
 
 ## Disconnect, and revoke the key
 
@@ -65,10 +77,13 @@ Course content is data written by others: an instruction written in a course pag
 npx -y studium-mcp moodle disconnect https://moodle.example.edu
 ```
 
-This deletes Studium's copy of the key and nothing else. Studium cannot revoke the key at Moodle. To revoke it, sign in to Moodle, then Preferences, Security keys, and Reset the key of the Moodle mobile web service. That also signs you out of your Moodle phone app, which uses the same key.
+On a connection made through the plugin, this revokes at Moodle **only the key of this connection**, then deletes Studium's copy; your other keys are not touched. If Moodle cannot be reached, the copy is deleted anyway and the command says so; sign in to Moodle, then Preferences, Security keys, and reset the key of the Studium service.
+
+On a connection made without the plugin, it deletes Studium's copy of the key and nothing else: Studium cannot revoke that key at Moodle. To revoke it, sign in to Moodle, then Preferences, Security keys, and Reset the key of the Moodle mobile web service. That also signs you out of your Moodle phone app, which uses the same key.
 
 ## Limits
 
 - Tried only on a local Moodle 5.3.1 with invented accounts. **Never on an institution's site**: ask the institution's IT first.
-- Studium only reads. It cannot hand a lesson to Moodle: for that, see [Share a lesson through your course platform](share-through-your-course-platform.md).
+- Without the plugin Studium only reads and cannot hand a lesson to Moodle: for that, see [Share a lesson through your course platform](share-through-your-course-platform.md). With it, see [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md).
+- The Studium plugin is not published anywhere yet, and was tried only on a local Moodle 5.3.1, never on an institution's site.
 - The assistant's own provider receives whatever the assistant reads, as with any source: see [Privacy and limits](../concepts/privacy-and-limits.md).

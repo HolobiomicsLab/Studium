@@ -18,7 +18,7 @@ Les deux fichiers serveur partent du même point d'entrée, [`lesson-mcp-entry.t
 
 ## Comment un hôte obtient des panneaux
 
-L'entrée stdio de Codex est `node /chemin/absolu/studium-mcp.cjs`. Un hôte compatible MCP Apps annonce `io.modelcontextprotocol/ui` à l'initialisation. C'est alors seulement que le serveur expose deux ressources `ui://` et annote les trois outils de panneau et `get_workflow_graph`. Sans cette annonce, le serveur propose les mêmes 44 outils, sans métadonnée UI et sans ressource.
+L'entrée stdio de Codex est `node /chemin/absolu/studium-mcp.cjs`. Un hôte compatible MCP Apps annonce `io.modelcontextprotocol/ui` à l'initialisation. C'est alors seulement que le serveur expose deux ressources `ui://` et annote les trois outils de panneau et `get_workflow_graph`. Sans cette annonce, le serveur propose les mêmes 46 outils, sans métadonnée UI et sans ressource.
 
 ## Vérifier un hôte
 
@@ -28,7 +28,7 @@ Lancez la sonde depuis la racine du dépôt, après la compilation ci-dessus :
 STUDIUM_EPHEMERAL=1 node tools/panel-probe.mjs
 ```
 
-La sonde lance deux fois le serveur embarqué, une fois sans et une fois avec la prise en charge de MCP Apps. Elle vérifie que le serveur propose 44 outils, que 4 d'entre eux portent des métadonnées UI et que 2 ressources existent quand le client prend en charge MCP Apps, et qu'aucune n'existe sinon. Elle vérifie que la vue ne contient aucune clé de réponse, que chaque ressource HTML reste sous 1,5 Mo et que la surface est `panel` pour un client qui a négocié MCP Apps, `text` sinon. Elle charge ensuite l'App embarquée dans un DOM, puis réalise le handshake postMessage et un aller-retour d'action.
+La sonde lance deux fois le serveur embarqué, une fois sans et une fois avec la prise en charge de MCP Apps. Elle vérifie que le serveur propose 46 outils, que 4 d'entre eux portent des métadonnées UI et que 2 ressources existent quand le client prend en charge MCP Apps, et qu'aucune n'existe sinon. Elle vérifie que la vue ne contient aucune clé de réponse, que chaque ressource HTML reste sous 1,5 Mo et que la surface est `panel` pour un client qui a négocié MCP Apps, `text` sinon. Elle charge ensuite l'App embarquée dans un DOM, puis réalise le handshake postMessage et un aller-retour d'action.
 
 Deux options modifient l'exécution :
 
