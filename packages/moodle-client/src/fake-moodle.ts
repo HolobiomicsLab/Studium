@@ -475,7 +475,11 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         }]);
       }
       if (plugin !== null && calls[0]?.methodname === "local_studium_exchange_code") return json(res, exchangeCode(calls[0].args ?? {}));
-      if (calls[0]?.methodname !== "tool_mobile_get_public_config") return json(res, [{ error: true, exception: { errorcode: "servicenotavailable" } }]);
+      // An unknown function: Moodle 5.3.1 answers HTTP 200 with a bare object, not an array (external_api.php:191 calls
+      // external_function_info before its try; checked live on two sites).
+      if (calls[0]?.methodname !== "tool_mobile_get_public_config") {
+        return json(res, { error: "Can't find data record in database.", errorcode: "invalidrecordunknown", stacktrace: null, debuginfo: null, reproductionlink: null });
+      }
       return json(res, [{
         error: false,
         data: {

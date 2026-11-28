@@ -41,7 +41,9 @@ async function rest(f: FakeMoodle, token: string, wsfunction: string, params: Re
 }
 async function noLogin(f: FakeMoodle, methodname: string, args: Record<string, unknown> = {}): Promise<Json> {
   const res = await fetch(`${f.url}/lib/ajax/service-nologin.php?info=${methodname}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([{ index: 0, methodname, args }]) });
-  return ((await res.json()) as Json[])[0];
+  const body = (await res.json()) as Json;
+  // A known function answers an array of one; an unknown one, a bare object (Moodle 5.3.1).
+  return Array.isArray(body) ? body[0] : body;
 }
 const functionsOf = (info: Json): string[] => info.functions.map((f: { name: string }) => f.name);
 const challengeOf = (verifier: string) => createHash("sha256").update(verifier).digest("base64url");
@@ -71,7 +73,7 @@ describe("the fake Moodle with no new option", () => {
   it("answers as in lot 1: same functions, no plugin", async () => {
     const f = await fakeWith({ token: TOKEN, studentToken: STUDENT });
     expect(functionsOf(await rest(f, TOKEN, "core_webservice_get_site_info"))).toEqual(LOT1_FUNCTIONS);
-    expect(await noLogin(f, "local_studium_get_public_info")).toMatchObject({ error: true });
+    expect(await noLogin(f, "local_studium_get_public_info")).toMatchObject({ errorcode: "invalidrecordunknown" });
     expect(await rest(f, TOKEN, "local_studium_get_info")).toMatchObject({ errorcode: "accessexception" });
     expect((await noLogin(f, "tool_mobile_get_public_config")).data.enablemobilewebservice).toBe(1);
   });

@@ -261,7 +261,8 @@ export class MoodleClient {
 
 /** One function called without a token through <site>/lib/ajax/service-nologin.php (a POST of one JSON call, the
  *  arguments in the body, only the function's name in the address). Resolves Moodle's answer to it: its data, or the
- *  errorcode it refused with. Anything else is not_moodle. Internal to the package. */
+ *  errorcode it refused with, from the array of a known function or from the bare object Moodle answers for an unknown
+ *  one. Anything else is not_moodle. Internal to the package. */
 export async function callNoLogin(
   siteUrl: string,
   methodname: string,
@@ -282,6 +283,13 @@ export async function callNoLogin(
     throw notMoodle(origin, methodname);
   }
   const body = await readJson(res, origin, methodname, DEFAULT_TIMEOUT_MS);
+  // An unknown function (a site without the plugin, say) answers HTTP 200 with a bare object carrying its errorcode,
+  // not an array (Moodle 5.3.1, external_api.php:191): a refusal, not a sign that this is not Moodle.
+  if (body !== null && typeof body === "object" && !Array.isArray(body)) {
+    const errorcode = safeErrorcode((body as { errorcode?: unknown }).errorcode);
+    if (typeof (body as { errorcode?: unknown }).errorcode === "string" && errorcode !== "") return { ok: false, errorcode };
+    throw notMoodle(origin, methodname);
+  }
   const first = Array.isArray(body) ? (body[0] as { error?: unknown; data?: unknown; exception?: { errorcode?: unknown } } | undefined) : undefined;
   if (first === undefined || first === null || typeof first !== "object" || typeof first.error !== "boolean") throw notMoodle(origin, methodname);
   if (first.error) return { ok: false, errorcode: safeErrorcode(first.exception?.errorcode) };
