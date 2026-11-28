@@ -62,3 +62,42 @@ it("with no site connected, publish_lesson_to_moodle answers no_site and nothing
   expect(injected).not.toHaveBeenCalled();
   expect(existsSync(join(home, "moodle"))).toBe(false);
 });
+
+it("with no site connected, publish_quiz_to_moodle answers no_site and nothing opens a socket", async () => {
+  const home = tempDir("quiz-net-home-");
+  const file = writeLessonFile(tempDir("quiz-net-file-"));
+  const sockets = vi.spyOn(net.Socket.prototype, "connect");
+  const watched = [
+    vi.spyOn(dns, "lookup"), vi.spyOn(dns, "resolve"), vi.spyOn(dns.promises, "lookup"), vi.spyOn(dns.promises, "resolve"),
+    vi.spyOn(dgram, "createSocket"), vi.spyOn(dgram.Socket.prototype, "send"), vi.spyOn(dgram.Socket.prototype, "bind"),
+  ];
+  const globalFetch = vi.spyOn(globalThis, "fetch");
+  const injected = vi.fn<typeof fetch>(async () => { throw new Error("no request was expected"); });
+  const env = { STUDIUM_HOME: home, STUDIUM_EPHEMERAL: "1", BUNDLES_ROOT: tempDir("quiz-net-bundles-"), STUDIUM_MOODLE_DOWNLOADS: tempDir("quiz-net-downloads-"), LITELLM_BASE_URL: "" };
+  const { host } = hostFromEnvironment(env, home);
+  const server = buildMcpServer(host, { moodle: { ...moodleToolsContext(env, home), fetch: injected } });
+  const [clientT, serverT] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverT);
+  const client = new Client({ name: "quiz-network", version: "1" });
+  await client.connect(clientT);
+  try {
+    for (const args of [
+      { course_id: 4, section: 1, lesson_file: file.path },
+      { course_id: 4, section: 1, lesson_file: file.path, preview: true },
+      { site: "https://moodle.example.edu", course_id: 4, section: 1, lesson_file: file.path },
+      { site: "http://127.0.0.1:8080", course_id: 4, section: 1, lesson_file: file.path, preview: true, name: "A quiz" },
+    ] as Json[]) {
+      const result = await client.callTool({ name: "publish_quiz_to_moodle", arguments: args }) as { isError?: boolean; content: Array<{ text?: string }> };
+      expect(result.isError, JSON.stringify(args)).toBe(true);
+      expect(JSON.parse(result.content[0]!.text!)).toMatchObject({ code: "no_site" });
+    }
+  } finally {
+    await client.close();
+    await server.close();
+  }
+  expect(sockets).not.toHaveBeenCalled();
+  for (const spy of watched) expect(spy).not.toHaveBeenCalled();
+  expect(globalFetch).not.toHaveBeenCalled();
+  expect(injected).not.toHaveBeenCalled();
+  expect(existsSync(join(home, "moodle"))).toBe(false);
+});

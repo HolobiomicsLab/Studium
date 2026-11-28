@@ -30,7 +30,7 @@ import { TEACHER_TOOL_NAMES, registerTeacherTools } from "./teacher-tools.js";
 import { FORM_TOOL_NAMES, registerFormTools } from "./form-tools.js";
 import { COMPANION_TOOL_NAMES, registerCompanionTools } from "./companion-tools.js";
 import { MOODLE_TOOL_NAMES, NO_MOODLE, registerMoodleTools, type MoodleToolsContext } from "./moodle-tools.js";
-import { MOODLE_PUBLISH_TOOL_NAMES, registerMoodlePublishTools } from "./moodle-publish-tools.js";
+import { MOODLE_PUBLISH_TOOL_NAMES, MOODLE_QUIZ_TOOL_NAMES, registerMoodlePublishTools } from "./moodle-publish-tools.js";
 import { getBuildInfo, SERVER_VERSION } from "./build-info.js";
 import { PANEL_TOOL_NAMES, UI_EXTENSION, registerPanelTools } from "./panel-tools.js";
 
@@ -38,11 +38,11 @@ import { PANEL_TOOL_NAMES, UI_EXTENSION, registerPanelTools } from "./panel-tool
 export const STUDY_TOOL_NAMES = ["export_concept_map", "get_study_plan", "list_lessons", "rate_recall", "start_review_session"] as const;
 /** Every tool buildMcpServer registers, sorted: the lesson operations, the study tools, the authoring
  * tools, the teacher tools, the form tool (form-tools.ts, a prototype), the panel tools (panel-tools.ts),
- * the companion tool (companion-tools.ts), the Moodle tools (moodle-tools.ts) and the Moodle publish tool
+ * the companion tool (companion-tools.ts), the Moodle tools (moodle-tools.ts) and the Moodle publish tools
  * (moodle-publish-tools.ts). */
 export const TOOL_NAMES: readonly string[] = [
   ...LESSON_TOOL_NAMES, ...STUDY_TOOL_NAMES, ...AUTHORING_TOOL_NAMES, ...TEACHER_TOOL_NAMES, ...FORM_TOOL_NAMES, ...PANEL_TOOL_NAMES,
-  ...COMPANION_TOOL_NAMES, ...MOODLE_TOOL_NAMES, ...MOODLE_PUBLISH_TOOL_NAMES,
+  ...COMPANION_TOOL_NAMES, ...MOODLE_TOOL_NAMES, ...MOODLE_PUBLISH_TOOL_NAMES, ...MOODLE_QUIZ_TOOL_NAMES,
 ].sort();
 
 /** C4 self-rating grades, in FSRS order (lesson-session's SELF_RATING_CHOICES; a test pins the match). */

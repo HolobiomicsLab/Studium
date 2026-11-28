@@ -54,7 +54,8 @@ for (const supportsUi of [false, true]) {
   try {
     await client.connect(transport);
     const tools = (await client.listTools()).tools;
-    assert.equal(tools.length, 45);
+    // + publish_quiz_to_moodle (INT-STUDIUM-066, lot 3) = 46.
+    assert.equal(tools.length, 46);
     const uiTools = tools.filter(tool => tool._meta?.ui);
     assert.equal(uiTools.length, supportsUi ? 4 : 0);
     const resources = (await client.listResources()).resources;
