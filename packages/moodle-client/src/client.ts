@@ -73,6 +73,10 @@ function errorFromBody(body: unknown, origin: string, what: string): MoodleError
     not_accessible: "this item is not accessible to this person",
     not_found: "nothing was found",
   };
+  // The plugin's invalidinput names the field in its message (« name », in English and French alike): kept when it is a
+  // plain field name, so the person learns which value was refused. Nothing else of Moodle's message is repeated.
+  const field = errorcode === "invalidinput" ? /«\s*([a-z0-9_]{1,32})\s*»/.exec(String((body as { message?: unknown; error?: unknown }).message ?? (body as { error?: unknown }).error ?? ""))?.[1] : undefined;
+  if (field !== undefined) return new MoodleError(code, `${origin} refused ${what}: the value of ${field} is not valid (${errorcode}).`, errorcode);
   return new MoodleError(code, `${origin} refused ${what}: ${plain[code] ?? "Moodle answered"} (${errorcode}).`, errorcode);
 }
 

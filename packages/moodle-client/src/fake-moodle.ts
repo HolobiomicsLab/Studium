@@ -252,17 +252,13 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
     };
     const itemsOf = (courseId: number) => published.filter((i) => i.courseId === courseId);
     const writeChecks = (courseId: number, caps: string[]) => {
-      if (!plugin!.writes) return pluginError("writesdisabled", "Studium cannot write to this site: the administrators switched it off.");
+      if (!plugin!.writes) return pluginError("writesdisabled", "Adding resources from Studium is switched off on this site.");
       const c = course(courseId);
       if (c !== null) return c;
       if (!editor) return moodleError("required_capability_exception", "nopermissions", `Sorry, but you do not currently have permissions to do that (${caps[0]}).`);
       return null;
     };
     const sectionCheck = (section: number) => ([0, 1, 2].includes(section) ? null : pluginError("sectionnotfound", "This section does not exist in this course."));
-    const text = (key: string, min: number, max: number) => {
-      const v = params.get(key);
-      return v === null || v.length < min || v.length > max ? null : v;
-    };
     const int = (key: string) => {
       const v = params.get(key);
       return v === null || !/^-?\d+$/.test(v) ? null : Number(v);
@@ -274,8 +270,21 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       return f.filename.endsWith(".studium.zip") && f.bytes.length > 0 ? f : null;
     };
     const created = (item: FakeItem) => ({ cmid: item.cmid, url: `${url}/mod/${item.kind === "lesson" ? "resource" : "quiz"}/view.php?id=${item.cmid}`, courseid: item.courseId, section: item.section, visible: false });
-    const sha = (key: string) => { const v = params.get(key); return v !== null && /^[0-9a-f]{64}$/.test(v) ? v : null; };
-    const bundle = () => { const v = params.get("bundleid"); return v !== null && /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(v) ? v : null; };
+    // validate_parameters refuses (invalidparameter) a value its PARAM type would clean: PARAM_TEXT is strip_tags, which
+    // drops a "<" followed by anything but a space; PARAM_ALPHANUM keeps letters and digits only; PARAM_RAW keeps all.
+    const paramText = (key: string, fallback?: string) => { const v = params.get(key) ?? fallback ?? null; return v !== null && !/<\S/.test(v) ? v : null; };
+    const paramAlnum = (key: string) => { const v = params.get(key); return v !== null && /^[A-Za-z0-9]*$/.test(v) ? v : null; };
+    /** checks::require_inputs: the plugin's own shape checks, invalidinput naming the field. */
+    const inputs = (fields: Record<string, string>) => {
+      for (const [field, v] of Object.entries(fields)) {
+        const ok = field === "name" ? v.trim().length >= 1 && [...v].length <= 255
+          : field === "intro" ? [...v].length <= 10_000
+          : field === "bundleid" ? /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(v)
+          : /^[0-9a-f]{64}$/.test(v);
+        if (!ok) return pluginError("invalidinput", `The value of « ${field} » is not valid.`);
+      }
+      return null;
+    };
 
     switch (fn) {
       case "local_studium_get_info": {
@@ -290,15 +299,17 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
           ...base,
           course: {
             courseid: courseId, canpublishlesson: editor, canpublishquiz: editor, missing,
-            published: itemsOf(courseId).map((i) => ({ cmid: i.cmid, kind: i.kind, bundleid: i.bundleId, lessonsha256: i.lessonSha256, visible: i.visible })),
+            // Only what the caller can see (cm uservisible): a student learns nothing of a hidden module; the teachers,
+            // editing or not, see hidden ones (moodle/course:viewhiddenactivities).
+            published: itemsOf(courseId).filter((i) => i.visible || user !== "student").map((i) => ({ cmid: i.cmid, kind: i.kind, bundleid: i.bundleId, lessonsha256: i.lessonSha256, visible: i.visible })),
           },
         };
       }
       case "local_studium_add_lesson_file": {
         const courseId = int("courseid"), section = int("section"), draftId = int("draftitemid");
-        const name = text("name", 1, 255), intro = text("intro", 0, 10_000), bundleId = bundle(), lessonSha256 = sha("lessonsha256");
+        const name = paramText("name"), intro = paramText("intro"), bundleId = params.get("bundleid"), lessonSha256 = paramAlnum("lessonsha256");
         if (courseId === null || section === null || draftId === null || name === null || intro === null || bundleId === null || lessonSha256 === null) return invalidParameter();
-        const refused = writeChecks(courseId, LESSON_CAPS) ?? sectionCheck(section);
+        const refused = writeChecks(courseId, LESSON_CAPS) ?? sectionCheck(section) ?? inputs({ name, intro, bundleid: bundleId, lessonsha256: lessonSha256 });
         if (refused !== null) return refused;
         const file = draftOf(draftId);
         if (file === null) return pluginError("invaliddraft", "The uploaded file is not one Studium lesson file.");
@@ -310,28 +321,32 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         return created(item);
       }
       case "local_studium_replace_lesson_file": {
-        const cmid = int("cmid"), draftId = int("draftitemid"), lessonSha256 = sha("lessonsha256");
-        const name = params.has("name") ? text("name", 1, 255) : undefined, intro = params.has("intro") ? text("intro", 0, 10_000) : undefined;
+        // The plugin's order: parameters, writes on, the resource module (get_coursemodule_from_id('resource', ...,
+        // MUST_EXIST): invalidrecordunknown), its item, the course and the rights, the inputs (an empty name or intro
+        // keeps the old one), the draft.
+        const cmid = int("cmid"), draftId = int("draftitemid"), lessonSha256 = paramAlnum("lessonsha256");
+        const name = paramText("name", ""), intro = paramText("intro", "");
         if (cmid === null || draftId === null || lessonSha256 === null || name === null || intro === null) return invalidParameter();
-        const item = published.find((i) => i.cmid === cmid);
-        const isCourseModule = sections().some((s) => s.modules.some((m) => (m as { id?: unknown }).id === cmid));
-        if (item === undefined && !isCourseModule) return moodleError("dml_missing_record_exception", "invalidrecord", "Can't find data record in database table course_modules.");
-        if (item === undefined || item.kind !== "lesson") return pluginError("notstudiumitem", "Studium did not create this item: it does not replace it.");
-        const refused = writeChecks(item.courseId, LESSON_CAPS);
+        if (!plugin!.writes) return pluginError("writesdisabled", "Adding resources from Studium is switched off on this site.");
+        const item = published.find((i) => i.cmid === cmid && i.kind === "lesson");
+        const isResource = sections().some((s) => s.modules.some((m) => (m as { id?: unknown }).id === cmid && (m as { modname?: unknown }).modname === "resource"));
+        if (item === undefined && !isResource) return moodleError("dml_missing_record_exception", "invalidrecordunknown", "Can't find data record in database.");
+        if (item === undefined) return pluginError("notstudiumitem", "This resource was not created by Studium, so Studium does not replace it.");
+        const refused = writeChecks(item.courseId, LESSON_CAPS) ?? inputs({ lessonsha256: lessonSha256, ...(name === "" ? {} : { name }), ...(intro === "" ? {} : { intro }) });
         if (refused !== null) return refused;
         const file = draftOf(draftId);
         if (file === null) return pluginError("invaliddraft", "The uploaded file is not one Studium lesson file.");
         drafts.delete(draftId);
         item.file = { filename: file.filename, bytes: file.bytes };
         item.lessonSha256 = lessonSha256;
-        if (name !== undefined) item.name = name;
-        if (intro !== undefined) item.intro = intro;
+        if (name !== "") item.name = name;
+        if (intro !== "") item.intro = intro;
         item.visible = false;
         return created(item);
       }
       case "local_studium_add_quiz": {
         const courseId = int("courseid"), section = int("section");
-        const name = text("name", 1, 255), intro = text("intro", 0, 10_000), bundleId = bundle(), lessonSha256 = sha("lessonsha256");
+        const name = paramText("name"), intro = paramText("intro"), bundleId = params.get("bundleid"), lessonSha256 = paramAlnum("lessonsha256");
         if (courseId === null || section === null || name === null || intro === null || bundleId === null || lessonSha256 === null) return invalidParameter();
         const questions: FakeQuizQuestion[] = [];
         for (let i = 0; params.has(`questions[${i}][name]`); i++) {
@@ -342,7 +357,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
           }
           questions.push({ name: q("name"), text: q("text"), choices, feedbackCorrect: q("feedbackcorrect"), feedbackIncorrect: q("feedbackincorrect") });
         }
-        const refused = writeChecks(courseId, QUIZ_CAPS) ?? sectionCheck(section);
+        const refused = writeChecks(courseId, QUIZ_CAPS) ?? sectionCheck(section) ?? inputs({ name, intro, bundleid: bundleId, lessonsha256: lessonSha256 });
         if (refused !== null) return refused;
         if (questions.length < 1 || questions.length > 100) return pluginError("invalidquestion", "A quiz holds 1 to 100 questions.");
         const bad = questions.findIndex((q) =>

@@ -34,6 +34,12 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const num = (v: unknown): number => (typeof v === "number" ? v : Number(v));
 const bool = (v: unknown): boolean => v === true || Number(v) === 1;
 
+/** A value for a PARAM_TEXT parameter (name, intro): Moodle's validate_parameters refuses with invalidparameter any value
+ *  that strip_tags would change, so a "<" followed by anything but a space becomes "‹" (U+2039). Nothing else changes. */
+export function moodleText(value: string): string {
+  return value.replace(/<(?=\S)/g, "‹");
+}
+
 /** An address on the site's own origin, https (http for 127.0.0.1 only), without credentials. */
 export function onSiteOrigin(address: string, siteUrl: string): boolean {
   try {
@@ -99,7 +105,8 @@ export async function addLessonFile(
   a: { courseId: number; section: number; name: string; intro: string; draftItemId: number; bundleId: string; lessonSha256: string },
 ): Promise<Published> {
   const raw = await client.call<Record<string, unknown>>(PLUGIN_FUNCTIONS.addLesson, {
-    courseid: a.courseId, section: a.section, name: a.name, intro: a.intro, draftitemid: a.draftItemId, bundleid: a.bundleId, lessonsha256: a.lessonSha256,
+    courseid: a.courseId, section: a.section, name: moodleText(a.name), intro: moodleText(a.intro), draftitemid: a.draftItemId, bundleid: a.bundleId,
+    lessonsha256: a.lessonSha256,
   });
   return published(client, PLUGIN_FUNCTIONS.addLesson, raw);
 }
@@ -110,8 +117,8 @@ export async function replaceLessonFile(
   a: { cmid: number; draftItemId: number; lessonSha256: string; name?: string; intro?: string },
 ): Promise<Published> {
   const params: Record<string, string | number> = { cmid: a.cmid, draftitemid: a.draftItemId, lessonsha256: a.lessonSha256 };
-  if (a.name !== undefined) params.name = a.name;
-  if (a.intro !== undefined) params.intro = a.intro;
+  if (a.name !== undefined) params.name = moodleText(a.name);
+  if (a.intro !== undefined) params.intro = moodleText(a.intro);
   const raw = await client.call<Record<string, unknown>>(PLUGIN_FUNCTIONS.replaceLesson, params);
   return published(client, PLUGIN_FUNCTIONS.replaceLesson, raw);
 }
@@ -122,10 +129,10 @@ export async function addQuiz(
   a: { courseId: number; section: number; name: string; intro: string; bundleId: string; lessonSha256: string; questions: QuizQuestion[] },
 ): Promise<Published & { questionCount: number; sumgrades: number; grade: number }> {
   const params: Record<string, string | number> = {
-    courseid: a.courseId, section: a.section, name: a.name, intro: a.intro, bundleid: a.bundleId, lessonsha256: a.lessonSha256,
+    courseid: a.courseId, section: a.section, name: moodleText(a.name), intro: moodleText(a.intro), bundleid: a.bundleId, lessonsha256: a.lessonSha256,
   };
   a.questions.forEach((q, i) => {
-    params[`questions[${i}][name]`] = q.name;
+    params[`questions[${i}][name]`] = moodleText(q.name);
     params[`questions[${i}][text]`] = q.text;
     params[`questions[${i}][feedbackcorrect]`] = q.feedbackCorrect;
     params[`questions[${i}][feedbackincorrect]`] = q.feedbackIncorrect;
