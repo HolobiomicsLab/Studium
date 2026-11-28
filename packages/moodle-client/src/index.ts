@@ -4,7 +4,7 @@ export { MoodleError, codeForMoodleErrorcode } from "./errors.js";
 export type { MoodleErrorCode } from "./errors.js";
 export { normalizeSiteUrl, siteKey } from "./site-url.js";
 export { htmlToText } from "./html-text.js";
-export { DEFAULT_TIMEOUT_MS, MoodleClient, getPublicConfig } from "./client.js";
+export { DEFAULT_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS, MAX_REST_BYTES, MoodleClient, getPublicConfig } from "./client.js";
 export type { PublicConfig } from "./client.js";
 export { MOBILE_SERVICE, launchAddress, newPassport, readTokenAddress } from "./launch.js";
 export { READ_FUNCTIONS, courseContent, getSiteInfo, listCourses, moduleHtml } from "./course.js";

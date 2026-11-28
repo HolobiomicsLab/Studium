@@ -6,7 +6,7 @@
 // for the assistant to extract the text itself; anything else is skipped with its reason. An item
 // over a cap is skipped whole: nothing is cut, and nothing partial is left on disk.
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { constants as fsConstants, copyFileSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import type { MoodleClient } from "./client.js";
 import { type CourseFile, type CourseModule, courseContent, moduleHtml } from "./course.js";
@@ -32,8 +32,19 @@ const TEXT_EXT = new Set([".txt", ".md", ".markdown", ".csv", ".tsv", ".tex", ".
 const TEXT_MIME = new Set(["text/plain", "text/markdown", "text/x-markdown", "text/csv"]);
 const HTML_EXT = new Set([".html", ".htm"]);
 const DOWNLOAD_EXT = new Set([".pdf", ".doc", ".docx", ".odt", ".ppt", ".pptx", ".odp", ".xls", ".xlsx", ".ods", ".rtf"]);
-/** Errors that say the connection itself is broken: every item would fail the same way. */
-const FATAL = new Set(["token_invalid", "token_expired", "unreachable", "timeout", "redirected", "not_moodle"]);
+/** Errors that say the connection as a whole is broken: every item would fail the same way, so the call stops. A site
+ *  unreachable before any item fails in courseContent, before the items are read; any other failure (a time-out or a
+ *  reset during one download, an HTTP error or a redirect on one file, a file-system error on its name) concerns that
+ *  item only, which is skipped with its reason. */
+const FATAL = new Set(["token_invalid", "token_expired"]);
+
+/** The reason of a skipped item for an error that is not a MoodleError: its code only, never its message (which
+ *  holds paths and names). */
+function localReason(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  const safe = typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? ` (${code})` : "";
+  return `the file could not be saved in the downloads folder${safe}`;
+}
 
 type Take = "text" | "html" | "download" | null;
 
@@ -53,39 +64,85 @@ function classify(file: Pick<CourseFile, "path" | "mimetype">): Take {
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 
-/** A file name safe in one folder: no separator, no parent reference, no control character. */
-function safeFileName(name: string, cmid: number): string {
-  const cleaned = [...name]
+/** The longest file name written, in bytes of UTF-8 (file systems allow 255; " (2)" may still be added). */
+export const MAX_FILE_NAME_BYTES = 200;
+/** An extension longer than this is part of the name, not an extension to keep. */
+const MAX_EXTENSION_BYTES = 40;
+/** Names Windows gives to devices, whatever extension follows (the part before the first dot, trailing spaces dropped). */
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/i;
+
+const utf8Bytes = (s: string): number => Buffer.byteLength(s, "utf8");
+
+/** The longest start of `s` within `max` bytes of UTF-8, cut between characters only. */
+function cutToBytes(s: string, max: number): string {
+  let out = "";
+  let used = 0;
+  for (const ch of s) {
+    const n = utf8Bytes(ch);
+    if (used + n > max) break;
+    out += ch;
+    used += n;
+  }
+  return out;
+}
+
+/** A file name safe in one folder on any system: no separator, no parent reference, no control character, no
+ *  leading or trailing dot or space, no Windows device name, at most MAX_FILE_NAME_BYTES with its extension kept. */
+export function safeFileName(name: string, cmid: number): string {
+  const edges = /^[. ]+|[. ]+$/g;
+  let cleaned = [...name]
     .map((ch) => (ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f || '/\\:*?"<>|'.includes(ch) ? "_" : ch))
     .join("")
-    .replace(/^\.+/, "")
-    .trim();
-  return cleaned === "" || cleaned === "." || cleaned === ".." ? `file-${cmid}` : cleaned.slice(0, 200);
+    .replace(edges, "");
+  if (cleaned === "") return `file-${cmid}`;
+  if (WINDOWS_RESERVED.test(cleaned.split(".")[0]!.trimEnd())) cleaned = `_${cleaned}`;
+  let ext = extname(cleaned);
+  if (ext === cleaned || utf8Bytes(ext) > MAX_EXTENSION_BYTES) ext = "";
+  // A cut may leave a dot or a space at the end, which matters only when no extension follows it.
+  let stem = cutToBytes(cleaned.slice(0, cleaned.length - ext.length), MAX_FILE_NAME_BYTES - utf8Bytes(ext));
+  if (ext === "") stem = stem.replace(edges, "");
+  return stem === "" ? `file-${cmid}${ext}` : `${stem}${ext}`;
 }
 
 function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-/** Where the bytes go: the same name, or "name (2).ext" when a different file holds it; an identical file is reused. */
+/** Puts `pending` at `candidate` only if nothing is there: a hard link (atomic, whole file), or where the file
+ *  system has none an exclusive copy. False when a file is already there. */
+function placeExclusive(pending: string, candidate: string): boolean {
+  const exists = (e: unknown) => (e as { code?: string } | null)?.code === "EEXIST";
+  try {
+    linkSync(pending, candidate);
+    return true;
+  } catch (e) {
+    if (exists(e)) return false;
+  }
+  try {
+    copyFileSync(pending, candidate, fsConstants.COPYFILE_EXCL);
+    return true;
+  } catch (e) {
+    if (exists(e)) return false;
+    throw e;
+  }
+}
+
+/** Where the bytes go: the same name, or "name (2).ext" when a different file holds it; an identical file is reused.
+ *  Never overwrites: a file another writer created in the meantime (another Studium server) is kept as it is. */
 function placeFile(dir: string, name: string, bytes: Uint8Array, digest: string): string {
   mkdirSync(dir, { recursive: true });
   const ext = extname(name);
   const stem = name.slice(0, name.length - ext.length);
-  for (let n = 1; ; n += 1) {
-    const candidate = join(dir, n === 1 ? name : `${stem} (${n})${ext}`);
-    if (existsSync(candidate)) {
+  const pending = join(dir, `.${randomBytes(6).toString("hex")}.part`);
+  try {
+    writeFileSync(pending, bytes, { flag: "wx" });
+    for (let n = 1; ; n += 1) {
+      const candidate = join(dir, n === 1 ? name : `${stem} (${n})${ext}`);
+      if (placeExclusive(pending, candidate)) return candidate;
       if (sha256(readFileSync(candidate)) === digest) return candidate;
-      continue;
     }
-    const pending = join(dir, `.${randomBytes(6).toString("hex")}.part`);
-    try {
-      writeFileSync(pending, bytes, { flag: "wx" });
-      renameSync(pending, candidate);
-    } finally {
-      rmSync(pending, { force: true });
-    }
-    return candidate;
+  } finally {
+    rmSync(pending, { force: true });
   }
 }
 
@@ -153,7 +210,12 @@ export async function fetchItems(
     if (take === "download") {
       const digest = sha256(got.bytes);
       const dir = join(opts.downloadsDir, siteKey(client.siteUrl), String(courseId));
-      const path = placeFile(dir, safeFileName(baseName(file.path), item.cmid), got.bytes, digest);
+      let path: string;
+      try {
+        path = placeFile(dir, safeFileName(baseName(file.path), item.cmid), got.bytes, digest);
+      } catch (e) {
+        return skip(base, localReason(e));
+      }
       return { kind: "download", cmid: item.cmid, file: file.path, title, path, bytes: got.bytes.byteLength, sha256: digest, mimetype: got.mimetype ?? file.mimetype, url: module.url };
     }
     let text: string;

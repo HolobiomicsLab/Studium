@@ -81,7 +81,7 @@ export {
 // binds these to the get_authoring_guide, prepare_sources and create_lesson tools.
 export {
   AuthoringInputError, GUIDE_VERSION, LessonDraftSchema, authoringGuide, createLesson, guideLanguageOf, prepareSources,
-  MAX_SOURCES, MAX_SOURCE_CHARS, MAX_TOTAL_SOURCE_CHARS, SOURCE_KINDS, lintBundleData, placeholderPaths,
+  MAX_SOURCES, MAX_SOURCE_CHARS, MAX_TOTAL_SOURCE_CHARS, SOURCE_KINDS, lintBundleData, placeholderPaths, chunkText, DEFAULT_MIN_CHARS,
   discardBuild, unfinishedBuilds, DRAFTS_DIR, UNFINISHED_BUILD_DAYS, BUILD_GRACE_MINUTES,
   type CreateLessonInput, type CreateLessonResult, type LessonDraft, type SourceSet, type LintFinding as BundleLintFinding,
   type SourceFilePolicy, type SourceFileRecord, type UnfinishedBuild,

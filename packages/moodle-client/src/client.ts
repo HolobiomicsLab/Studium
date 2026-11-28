@@ -9,7 +9,12 @@
 import { MoodleError, codeForMoodleErrorcode, safeErrorcode } from "./errors.js";
 import { normalizeSiteUrl } from "./site-url.js";
 
+/** The time limit of a REST call, the whole exchange (the answer read to its end) included. */
 export const DEFAULT_TIMEOUT_MS = 30_000;
+/** The time limit of one file download, read to its end: 10 minutes, so 50 MiB arrives at about 90 KB/s. */
+export const DOWNLOAD_TIMEOUT_MS = 10 * 60_000;
+/** The largest REST answer read: past it, too_large (a course listing is a few hundred kilobytes). */
+export const MAX_REST_BYTES = 20 * 1024 * 1024;
 
 type Param = string | number | readonly (string | number)[];
 
@@ -32,7 +37,7 @@ async function send(fetchImpl: typeof fetch, url: string, init: RequestInit, tim
   } catch (e) {
     const name = (e as { name?: string } | null)?.name;
     if (name === "TimeoutError" || name === "AbortError") {
-      throw new MoodleError("timeout", `${origin} did not answer ${what} within ${Math.round(timeoutMs / 1000)} s.`);
+      throw new MoodleError("timeout", `${origin} did not answer ${what} within ${seconds(timeoutMs)}.`);
     }
     throw new MoodleError("unreachable", `${origin} could not be reached (${what}): check the address and the network.`);
   }
@@ -71,8 +76,58 @@ function errorFromBody(body: unknown, origin: string, what: string): MoodleError
   return new MoodleError(code, `${origin} refused ${what}: ${plain[code] ?? "Moodle answered"} (${errorcode}).`, errorcode);
 }
 
-async function readJson(res: Response, origin: string, what: string): Promise<unknown> {
-  const text = await res.text();
+/** The time limit a request was given, as its message says it. */
+const seconds = (timeoutMs: number): string => (timeoutMs < 1000 ? `${timeoutMs} ms` : `${Math.round(timeoutMs / 1000)} s`);
+
+/** The whole body, at most maxBytes (else the error tooLarge gives); a failure while reading is a MoodleError. */
+async function readBody(res: Response, maxBytes: number, origin: string, what: string, timeoutMs: number, tooLarge: () => MoodleError): Promise<Uint8Array> {
+  const declared = Number(res.headers.get("content-length"));
+  if (res.headers.has("content-length") && Number.isFinite(declared) && declared > maxBytes) {
+    await res.body?.cancel().catch(() => undefined);
+    throw tooLarge();
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  if (res.body !== null) {
+    const reader = res.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw tooLarge();
+        }
+        chunks.push(value);
+      }
+    } catch (e) {
+      if (e instanceof MoodleError) throw e;
+      const name = (e as { name?: string } | null)?.name;
+      if (name === "TimeoutError" || name === "AbortError") {
+        throw new MoodleError("timeout", `${origin} did not finish answering ${what} within ${seconds(timeoutMs)}.`);
+      }
+      throw new MoodleError("unreachable", `The connection to ${origin} was cut while it answered ${what}: try again.`);
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return bytes;
+}
+
+async function readJson(res: Response, origin: string, what: string, timeoutMs: number): Promise<unknown> {
+  const tooLarge = () => new MoodleError("too_large", `${origin} answered ${what} with more than ${MAX_REST_BYTES} bytes; Studium did not read it.`);
+  const bytes = await readBody(res, MAX_REST_BYTES, origin, what, timeoutMs, tooLarge);
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw notMoodle(origin, what);
+  }
   try {
     return JSON.parse(text);
   } catch {
@@ -85,12 +140,15 @@ export class MoodleClient {
   readonly #token: string;
   readonly #fetch: typeof fetch;
   readonly #timeoutMs: number;
+  readonly #downloadTimeoutMs: number;
 
-  constructor(opts: { siteUrl: string; token: string; fetch?: typeof fetch; timeoutMs?: number }) {
+  /** timeoutMs bounds a REST call (DEFAULT_TIMEOUT_MS), downloadTimeoutMs one file download (DOWNLOAD_TIMEOUT_MS). */
+  constructor(opts: { siteUrl: string; token: string; fetch?: typeof fetch; timeoutMs?: number; downloadTimeoutMs?: number }) {
     this.siteUrl = normalizeSiteUrl(opts.siteUrl);
     this.#token = opts.token;
     this.#fetch = opts.fetch ?? globalThis.fetch;
     this.#timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.#downloadTimeoutMs = opts.downloadTimeoutMs ?? DOWNLOAD_TIMEOUT_MS;
   }
 
   get #origin(): string {
@@ -117,7 +175,7 @@ export class MoodleClient {
       await res.body?.cancel();
       throw notMoodle(this.#origin, wsfunction);
     }
-    const data = await readJson(res, this.#origin, wsfunction);
+    const data = await readJson(res, this.#origin, wsfunction, this.#timeoutMs);
     const error = errorFromBody(data, this.#origin, wsfunction);
     if (error !== null) throw error;
     return data as T;
@@ -140,41 +198,16 @@ export class MoodleClient {
       this.#fetch,
       `${target.origin}${target.pathname}`,
       { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: this.#token }).toString() },
-      this.#timeoutMs,
+      this.#downloadTimeoutMs,
       what,
     );
     if (!res.ok) {
-      await res.body?.cancel();
+      await res.body?.cancel().catch(() => undefined);
       throw new MoodleError(res.status === 404 ? "not_found" : "not_moodle", `${this.#origin} answered ${what} with HTTP ${res.status}.`);
     }
     const mimetype = res.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() || null;
     const tooLarge = () => new MoodleError("too_large", `${this.#origin}: the file is larger than ${maxBytes} bytes; it was not downloaded.`);
-    const declared = Number(res.headers.get("content-length"));
-    if (Number.isFinite(declared) && declared > maxBytes) {
-      await res.body?.cancel();
-      throw tooLarge();
-    }
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    if (res.body !== null) {
-      const reader = res.body.getReader();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > maxBytes) {
-          await reader.cancel();
-          throw tooLarge();
-        }
-        chunks.push(value);
-      }
-    }
-    const bytes = new Uint8Array(total);
-    let at = 0;
-    for (const c of chunks) {
-      bytes.set(c, at);
-      at += c.byteLength;
-    }
+    const bytes = await readBody(res, maxBytes, this.#origin, what, this.#downloadTimeoutMs, tooLarge);
     if (mimetype === "application/json") {
       let parsed: unknown = null;
       try {
@@ -217,7 +250,7 @@ export async function getPublicConfig(siteUrl: string, fetchImpl: typeof fetch =
     await res.body?.cancel();
     throw notMoodle(origin, what);
   }
-  const body = await readJson(res, origin, what);
+  const body = await readJson(res, origin, what, DEFAULT_TIMEOUT_MS);
   const first = Array.isArray(body) ? (body[0] as { error?: unknown; data?: Record<string, unknown> } | undefined) : undefined;
   const data = first?.data;
   if (first === undefined || first.error !== false || data === undefined || typeof data.wwwroot !== "string" || typeof data.launchurl !== "string") {

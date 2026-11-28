@@ -17,7 +17,7 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { MAX_SOURCES, MAX_SOURCE_CHARS, MAX_TOTAL_SOURCE_CHARS, resolvePersistence } from "@studium/lesson-session-host";
+import { DEFAULT_MIN_CHARS, MAX_SOURCES, MAX_SOURCE_CHARS, MAX_TOTAL_SOURCE_CHARS, chunkText, resolvePersistence } from "@studium/lesson-session-host";
 import {
   MoodleError, MoodleSiteStore, courseContent, fetchItems, fileTake, getSiteInfo, listCourses, moodleStoreRoot, normalizeSiteUrl,
   type MoodleClient, type SiteInfo, type SiteSummary,
@@ -84,7 +84,11 @@ function failure(error: unknown, site: string | undefined): ToolResult {
       code: error.code, ...(site ? { site } : {}),
     };
   } else {
-    body = { error: (error as Error).message, code: "failed", ...(site ? { site } : {}) };
+    // Not a MoodleError: its message may hold anything (a path, a name, what a library put there), so it is never
+    // quoted; a system error code (EACCES, ENOSPC...) is. Whatever was thrown, even null, gives this one answer.
+    const code = (error as { code?: unknown } | null | undefined)?.code;
+    const named = typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? ` (${code})` : "";
+    body = { error: `Studium could not complete this${named}.`, code: "failed", ...(site ? { site } : {}) };
   }
   return { content: [{ type: "text", text: JSON.stringify(body) }], isError: true };
 }
@@ -214,13 +218,17 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
   server.registerTool("fetch_moodle_sources", {
     description: "Take items the person chose in a Moodle course (list_moodle_course_content) as sources for " +
       "prepare_sources. items: [{cmid, file?}], 1 to 20; file names one file of a module that holds several. The text of " +
-      "a Page, a Label, an Assignment's instructions or a text file comes back in sources, {title, text, url} with the " +
-      "Moodle address as url: pass sources to prepare_sources as they are. A PDF or an office document is downloaded " +
+      "a Page, a Label, an Assignment's instructions or a text file comes back as {title, text, url} with the Moodle " +
+      `address as url. prepare_sources refuses a source without a passage of ${DEFAULT_MIN_CHARS} characters: the texts ` +
+      "long enough are in sources, ready to pass to prepare_sources as they are (source_chars gives their lengths); the " +
+      "shorter ones are in short_texts, each with chars, its length. Join the short texts of one course into one source " +
+      "yourself, each under its own title, with course_url as url, and pass it with the others; or leave them out (a " +
+      `joined text still under ${DEFAULT_MIN_CHARS} characters is left out). A PDF or an office document is downloaded ` +
       "into the person's downloads folder and comes back in downloads with its path: extract its text yourself and pass " +
       "it to prepare_sources as text, with the same title and url. Anything else, or over a limit (the text limits of " +
       `prepare_sources, ${MAX_MOODLE_FILE_BYTES / 1024 / 1024} MiB a file, ${MAX_MOODLE_CALL_BYTES / 1024 / 1024} MiB a call), is in skipped with its reason. ` +
-      "Returns {sources: [{title, text, url}], downloads: [{title, path, bytes, sha256, mimetype, url}], skipped: " +
-      `[{cmid, file?, reason}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
+      "Returns {sources: [{title, text, url}], source_chars, short_texts: [{title, text, url, chars}], min_chars, course_url, " +
+      `downloads: [{title, path, bytes, sha256, mimetype, url}], skipped: [{cmid, file?, reason}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: {
       site: siteArg,
       course_id: courseIdArg,
@@ -247,20 +255,33 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       maxFileBytes: MAX_MOODLE_FILE_BYTES, maxCallBytes: MAX_MOODLE_CALL_BYTES,
     });
     const sources = [];
+    const sourceChars = [];
+    const shortTexts = [];
     const downloads = [];
     const skipped = [];
     for (const item of fetched) {
-      if (item.kind === "text") sources.push({ title: item.title, text: item.text, url: item.url });
+      if (item.kind === "text") {
+        // The test prepare_sources applies: a text from which no passage of DEFAULT_MIN_CHARS survives is refused.
+        if (chunkText(item.text).passages.length > 0) { sources.push({ title: item.title, text: item.text, url: item.url }); sourceChars.push(item.text.length); }
+        else shortTexts.push({ title: item.title, text: item.text, url: item.url, chars: item.text.length });
+      }
       else if (item.kind === "download") {
         downloads.push({ title: item.title, path: item.path, bytes: item.bytes, sha256: item.sha256, mimetype: item.mimetype, url: item.url });
       } else skipped.push(item.file === undefined ? { cmid: item.cmid, reason: item.reason } : { cmid: item.cmid, file: item.file, reason: item.reason });
     }
+    const courseUrl = `${chosen.siteUrl}/course/view.php?id=${course_id}`;
     const next = [
       sources.length ? "Pass sources to prepare_sources as they are." : "",
+      shortTexts.length ? `The texts in short_texts are under ${DEFAULT_MIN_CHARS} characters, which prepare_sources refuses alone: join ` +
+        "the short texts of this course into one source, each under its own title, with course_url as url, and pass it with " +
+        `the others, or leave them out (a joined text still under ${DEFAULT_MIN_CHARS} characters is left out).` : "",
       downloads.length ? "For each download, extract the text of the file at its path yourself and pass it to prepare_sources as {title, text, url} with its title and url." : "",
       skipped.length ? "Tell the person which items were skipped, and why." : "",
     ].filter(Boolean).join(" ");
-    return reply({ sources, downloads, skipped, next_step: next || "Nothing was taken: choose other items with list_moodle_course_content." });
+    return reply({
+      sources, source_chars: sourceChars, short_texts: shortTexts, min_chars: DEFAULT_MIN_CHARS, course_url: courseUrl, downloads, skipped,
+      next_step: next || "Nothing was taken: choose other items with list_moodle_course_content.",
+    });
   }));
 
   return [...MOODLE_TOOL_NAMES];
