@@ -38,10 +38,18 @@ const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const num = (v: unknown): number => (typeof v === "number" ? v : Number(v));
 const bool = (v: unknown): boolean => v === true || Number(v) === 1;
 
-/** A value for a PARAM_TEXT parameter (name, intro): Moodle's validate_parameters refuses with invalidparameter any value
- *  that strip_tags would change, so a "<" followed by anything but a space becomes "‹" (U+2039). Nothing else changes. */
+/** A value for a PARAM_TEXT parameter (a name, an intro, a question's name) as Moodle takes it unchanged: its
+ *  validate_parameters refuses (invalidparameter) a value that clean_param would change, and PARAM_TEXT drops NUL,
+ *  U+FFFE and U+FFFF (fix_utf8) and reads as a tag start every « < » not followed by an ASCII space, tab, line feed,
+ *  carriage return, form feed or vertical tab, a « < » at the end included (PHP's strip_tags). So those three characters
+ *  are dropped and such a « < » becomes « ‹ » (U+2039); a lone surrogate becomes the U+FFFD the request would carry
+ *  anyway. Nothing else changes, so what a preview shows of the result is what Moodle stores. The cases are pinned
+ *  against Moodle 5.3.1 in moodle-text.test.ts. */
 export function moodleText(value: string): string {
-  return value.replace(/<(?=\S)/g, "‹");
+  return value
+    .replace(/[\u{D800}-\u{DFFF}]/gu, "\u{FFFD}")
+    .replace(/[\x00\u{FFFE}\u{FFFF}]/gu, "")
+    .replace(/<(?![ \t\n\r\f\v])/g, "‹");
 }
 
 /** An address on the site's own origin, https (http for 127.0.0.1 only), without credentials. */

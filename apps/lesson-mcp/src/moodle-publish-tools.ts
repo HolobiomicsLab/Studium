@@ -16,7 +16,7 @@ import { isAbsolute } from "node:path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { PublishCheckError, packInstruction, readPublishableLesson, type PublishableLesson } from "@studium/lesson-session-host";
-import { MoodleError, PLUGIN_FUNCTIONS, addLessonFile, addQuiz, getPluginInfo, replaceLessonFile, type MoodleClient } from "@studium/moodle-client";
+import { MoodleError, PLUGIN_FUNCTIONS, addLessonFile, addQuiz, getPluginInfo, moodleText, replaceLessonFile, type MoodleClient } from "@studium/moodle-client";
 import { REPOSITORY_URL } from "./feedback.js";
 import {
   DATA_NOTICE, MoodleToolError, NEVER_ASK, connectHint, courseIdArg, failure, reply, siteAccess, siteArg,
@@ -108,6 +108,19 @@ function lessonShown(lesson: PublishableLesson) {
   };
 }
 
+/** The texts sent to Moodle, as Moodle's PARAM_TEXT takes them unchanged (moodleText), and the ones that differ from
+ *  what they were made from (review m1): the preview shows these very texts, so nothing the person did not see is
+ *  sent. Each entry is [field, the text it was made from, the text before moodleText]. */
+function sentTexts(entries: [field: string, source: string, text: string][]): { texts: Record<string, string>; adjusted: string[] } {
+  const texts: Record<string, string> = {};
+  const adjusted: string[] = [];
+  for (const [field, source, text] of entries) {
+    texts[field] = moodleText(text);
+    if (texts[field] !== source) adjusted.push(field);
+  }
+  return { texts, adjusted };
+}
+
 /** The plugin's information on the course (one request): writes on and the course known, else a refusal. */
 async function pluginCourse(client: MoodleClient, courseId: number, siteUrl: string) {
   const plugin = await getPluginInfo(client, courseId);
@@ -157,12 +170,15 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       "fingerprint recomputed from the lesson it holds) and exactly those bytes are uploaded: a folder, a lesson.json, an " +
       "unapproved, edited or self-study lesson is refused. An approval is a record, not a signature. section: the section " +
       "number from list_moodle_course_content. First call with preview: true, which checks everything and writes nothing: " +
-      "announce to the person the title, reviewer, review date, fingerprint, course and section it returns, and publish (the " +
+      "announce to the person the title, reviewer, review date, fingerprint, course and section it returns, and texts (the " +
+      "name and description exactly as Moodle will get them); when adjusted is not empty, say which texts were changed so " +
+      "that Moodle takes them (a « < » Moodle would read as a tag becomes « ‹ »). Publish (the " +
       "same call without preview) only once they agree. The item is always created hidden; there is no way to create it " +
       "visible. replace_cmid replaces the file of this lesson where Studium published it in this course, and hides it " +
       "again. After the call, give the person url and tell them the item is hidden: showing it to students is their " +
       "gesture in Moodle. Returns {site_url, course_id, section, cmid?, url?, visible: false, replaced, preview, lesson: " +
-      "{title, bundle_id, reviewer, reviewed_at, fingerprint, file, bytes, archive_sha256}, already_published: [{cmid, kind, " +
+      "{title, bundle_id, reviewer, reviewed_at, fingerprint, file, bytes, archive_sha256}, texts: {name?, intro}, adjusted: " +
+      "[field], already_published: [{cmid, kind, " +
       `visible}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: {
       site: siteArg,
@@ -201,28 +217,35 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       }
     }
 
+    const intro = packInstruction({
+      title: plainLine(summary.title), reviewer: plainLine(reviewer), date: plainLine(reviewedAt.trim().slice(0, 10)), fingerprint,
+      file: lesson.fileName, language,
+    });
+    const resourceName = name === undefined ? title : plainLine(name).slice(0, MAX_NAME) || title;
+    // A replacement without name keeps the resource's name: no name is sent.
+    const sendsName = replace_cmid === undefined || name !== undefined;
+    const { texts, adjusted } = sentTexts([
+      ...(sendsName ? [["name", name ?? summary.title, resourceName] as [string, string, string]] : []),
+      ["intro", intro, intro],
+    ]);
     const shown = {
       site_url: siteUrl, course_id, section, visible: false as const, replaced: replace_cmid !== undefined, preview: preview === true,
-      lesson: lessonFields,
+      lesson: lessonFields, texts, adjusted,
       already_published: sameBundle.map((p) => ({ cmid: p.cmid, kind: p.kind, visible: p.visible })),
     };
     if (preview === true) {
       return reply({
         ...shown,
         next_step: "Nothing was published: this was a preview. Tell the person the lesson's title, reviewer, review date and " +
-          "fingerprint, the course and the section, and publish (the same call without preview) only once they agree.",
+          "fingerprint, the course and the section, the texts as Moodle will get them and any adjusted, and publish (the same " +
+          "call without preview) only once they agree.",
       });
     }
 
-    const intro = packInstruction({
-      title: plainLine(summary.title), reviewer: plainLine(reviewer), date: plainLine(reviewedAt.trim().slice(0, 10)), fingerprint,
-      file: lesson.fileName, language,
-    });
-    const resourceName = name === undefined ? title : plainLine(name).slice(0, MAX_NAME) || title;
     const draft = await client.uploadDraft(lesson.bytes, lesson.fileName);
     const done = replace_cmid === undefined
-      ? await addLessonFile(client, { courseId: course_id, section, name: resourceName, intro, draftItemId: draft.itemId, bundleId, lessonSha256: summary.lessonSha256 })
-      : await replaceLessonFile(client, { cmid: replace_cmid, draftItemId: draft.itemId, lessonSha256: summary.lessonSha256, intro, ...(name === undefined ? {} : { name: resourceName }) });
+      ? await addLessonFile(client, { courseId: course_id, section, name: texts["name"]!, intro: texts["intro"]!, draftItemId: draft.itemId, bundleId, lessonSha256: summary.lessonSha256 })
+      : await replaceLessonFile(client, { cmid: replace_cmid, draftItemId: draft.itemId, lessonSha256: summary.lessonSha256, intro: texts["intro"]!, ...(name === undefined ? {} : { name: texts["name"]! }) });
     return reply({
       ...shown, section: replace_cmid === undefined ? section : done.section, cmid: done.cmid, url: done.url,
       next_step: `${replace_cmid === undefined ? "The lesson is in the course" : "The lesson's file was replaced"}, hidden: give the person ${done.url} ` +
@@ -240,12 +263,15 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       "left and named in left with its reason. An approval is a record, not a signature. section: the section number from " +
       "list_moodle_course_content. First call with preview: true, which checks everything and writes nothing: announce the " +
       "title, reviewer, review date, fingerprint, course, section, the questions sent and the scenes left, and publish (the " +
-      "same call without preview) only once they agree. When key_warning is present, tell the person: the lesson file in that " +
+      "same call without preview) only once they agree; announce too the texts (the quiz's name, description and question " +
+      "names exactly as Moodle will get them) and, when adjusted is not empty, which texts were changed so that Moodle " +
+      "takes them (a « < » Moodle would read as a tag becomes « ‹ »). When key_warning is present, tell the person: the lesson file in that " +
       "course holds the answers. The quiz is always created hidden; there is no way to create it visible. After the call, " +
       "give the person url and tell them the quiz is hidden: showing it to students is their gesture in Moodle; Moodle grades " +
       "it and Studium receives nothing. Returns {site_url, course_id, section, cmid?, url?, visible: false, preview, lesson: " +
       "{title, bundle_id, reviewer, reviewed_at, fingerprint, file, bytes, archive_sha256}, sent: [scene_id], left: " +
-      `[{scene_id, type, reason}], question_count, grade?, key_warning?, next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
+      "[{scene_id, type, reason}], question_count, texts: {name, intro, questions: [{scene_id, name}]}, adjusted: [field], " +
+      `grade?, key_warning?, next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: {
       site: siteArg,
       course_id: courseIdArg,
@@ -270,9 +296,23 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
     const course = await pluginCourse(client, course_id, siteUrl);
     if (!course.canPublishQuiz) throw noRight("a quiz", course_id, course.missing);
     const lessonFile = course.published.find((p) => p.kind === "lesson" && p.bundleId === bundleId);
+    const suffix = language === "fr" ? " — test" : " — quiz";
+    const byDefault = `${title.slice(0, MAX_NAME - suffix.length)}${suffix}`;
+    const quizName = name === undefined ? byDefault : plainLine(name).slice(0, MAX_NAME) || byDefault;
+    const intro = quizIntro({ title: plainLine(lesson.summary.title), reviewer: plainLine(reviewer), date: plainLine(reviewedAt.trim().slice(0, 10)), fingerprint, language });
+    const sceneTitle = new Map(lesson.lesson.scenes.map((s) => [s.id, String((s as { title?: unknown }).title ?? "")]));
+    const { texts: quizTexts, adjusted } = sentTexts([
+      ["name", name ?? `${lesson.summary.title}${suffix}`, quizName],
+      ["intro", intro, intro],
+      ...questions.map((q) => [`questions[${q.sceneId}].name`, sceneTitle.get(q.sceneId) ?? q.name, q.name] as [string, string, string]),
+    ]);
+    const texts = {
+      name: quizTexts["name"]!, intro: quizTexts["intro"]!,
+      questions: questions.map((q) => ({ scene_id: q.sceneId, name: quizTexts[`questions[${q.sceneId}].name`]! })),
+    };
     const shown = {
       site_url: siteUrl, course_id, section, visible: false as const, preview: preview === true, lesson: lessonFields,
-      sent: questions.map((q) => q.sceneId), left, question_count: questions.length,
+      sent: questions.map((q) => q.sceneId), left, question_count: questions.length, texts, adjusted,
       ...(lessonFile === undefined ? {} : {
         key_warning: `The lesson file in this course holds the answer keys of these questions (cmid ${lessonFile.cmid}): ` +
           "students who download it can read them. Tell the person before they show the quiz.",
@@ -282,18 +322,14 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       return reply({
         ...shown,
         next_step: "Nothing was published: this was a preview. Tell the person the lesson's title, reviewer, review date and " +
-          "fingerprint, the course and the section, the questions sent and the scenes left, and publish (the same call without " +
-          "preview) only once they agree.",
+          "fingerprint, the course and the section, the questions sent and the scenes left, the texts as Moodle will get them " +
+          "and any adjusted, and publish (the same call without preview) only once they agree.",
       });
     }
 
-    const suffix = language === "fr" ? " — test" : " — quiz";
-    const byDefault = `${title.slice(0, MAX_NAME - suffix.length)}${suffix}`;
-    const quizName = name === undefined ? byDefault : plainLine(name).slice(0, MAX_NAME) || byDefault;
-    const intro = quizIntro({ title: plainLine(lesson.summary.title), reviewer: plainLine(reviewer), date: plainLine(reviewedAt.trim().slice(0, 10)), fingerprint, language });
     const done = await addQuiz(client, {
-      courseId: course_id, section, name: quizName, intro, bundleId, lessonSha256: lesson.summary.lessonSha256,
-      questions: questions.map(({ sceneId: _sceneId, ...q }) => q),
+      courseId: course_id, section, name: texts.name, intro: texts.intro, bundleId, lessonSha256: lesson.summary.lessonSha256,
+      questions: questions.map(({ sceneId: _sceneId, ...q }, i) => ({ ...q, name: texts.questions[i]!.name })),
     });
     return reply({
       ...shown, cmid: done.cmid, url: done.url, question_count: done.questionCount, grade: done.grade,

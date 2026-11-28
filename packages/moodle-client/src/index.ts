@@ -6,7 +6,7 @@ export { normalizeSiteUrl, siteKey } from "./site-url.js";
 export { htmlToText } from "./html-text.js";
 export { DEFAULT_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS, MAX_REST_BYTES, MoodleClient, getPublicConfig } from "./client.js";
 export {
-  PLUGIN_ERRORCODES, PLUGIN_FUNCTIONS, PLUGIN_SERVICE, addLessonFile, addQuiz, getPluginInfo, getPluginPublicInfo, replaceLessonFile, revokeToken,
+  PLUGIN_ERRORCODES, PLUGIN_FUNCTIONS, PLUGIN_SERVICE, addLessonFile, addQuiz, getPluginInfo, getPluginPublicInfo, moodleText, replaceLessonFile, revokeToken,
 } from "./plugin.js";
 export type { CourseRights, PluginInfo, PluginPublicInfo, Published, PublishedItem, QuizQuestion } from "./plugin.js";
 export type { PublicConfig } from "./client.js";

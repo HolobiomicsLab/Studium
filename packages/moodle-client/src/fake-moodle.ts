@@ -102,6 +102,20 @@ function moodleError(exception: string, errorcode: string, message: string) {
   return { exception: `core\\exception\\${exception}`, errorcode, message };
 }
 
+/** Whether Moodle 5.3.1's validate_parameters keeps a PARAM_TEXT value (it refuses, invalidparameter, one that
+ *  clean_param would change). PARAM_TEXT is fix_utf8, which drops NUL, U+FFFE and U+FFFF, then PHP's strip_tags, which
+ *  reads a « < » as the start of a tag unless an ASCII space, tab, line feed, carriage return, form feed or vertical tab
+ *  follows it (C's isspace), so a « < » at the end of the text, or before a no-break or other Unicode space, starts one
+ *  too; nothing else is changed. Evidence: core's param::clean_param_value_text and fix_utf8 (lib/classes/param.php,
+ *  lib/moodlelib.php), and clean_param run on the container studium-moodle-l2-app on 28 Nov 2026, recorded case by case
+ *  in moodle-text.test.ts. One deliberate narrowing: Moodle keeps well-formed multilang markup (<span lang="…"
+ *  class="multilang">, <lang lang="…">), which this check refuses; the client never sends it. Written from Moodle's
+ *  rule, not from the client's moodleText. */
+export function paramTextKeeps(value: string): boolean {
+  if (/[\x00\u{FFFE}\u{FFFF}]/u.test(value)) return false;
+  return !/<(?![ \t\n\r\f\v])/.test(value);
+}
+
 export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMoodle> {
   const requests: FakeMoodle["requests"] = [];
   let tokenState: "valid" | "expired" | "revoked" = "valid";
@@ -276,9 +290,9 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       return f.filename.endsWith(".studium.zip") && f.bytes.length > 0 ? f : null;
     };
     const created = (item: FakeItem) => ({ cmid: item.cmid, url: `${url}/mod/${item.kind === "lesson" ? "resource" : "quiz"}/view.php?id=${item.cmid}`, courseid: item.courseId, section: item.section, visible: false });
-    // validate_parameters refuses (invalidparameter) a value its PARAM type would clean: PARAM_TEXT is strip_tags, which
-    // drops a "<" followed by anything but a space; PARAM_ALPHANUM keeps letters and digits only; PARAM_RAW keeps all.
-    const paramText = (key: string, fallback?: string) => { const v = params.get(key) ?? fallback ?? null; return v !== null && !/<\S/.test(v) ? v : null; };
+    // validate_parameters refuses (invalidparameter) a value its PARAM type would clean: PARAM_TEXT as paramTextKeeps
+    // says; PARAM_ALPHANUM keeps letters and digits only; PARAM_RAW keeps all.
+    const paramText = (key: string, fallback?: string) => { const v = params.get(key) ?? fallback ?? null; return v !== null && paramTextKeeps(v) ? v : null; };
     const paramAlnum = (key: string) => { const v = params.get(key); return v !== null && /^[A-Za-z0-9]*$/.test(v) ? v : null; };
     /** checks::require_inputs: the plugin's own shape checks, invalidinput naming the field. */
     const inputs = (fields: Record<string, string>) => {
@@ -365,6 +379,8 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
           }
           questions.push({ name: q("name"), text: q("text"), choices, feedbackCorrect: q("feedbackcorrect"), feedbackIncorrect: q("feedbackincorrect") });
         }
+        // A question's name is PARAM_TEXT too (add_quiz.php): validate_parameters refuses the whole call before any check.
+        if (questions.some((q) => !paramTextKeeps(q.name))) return invalidParameter();
         const refused = writeChecks(courseId, QUIZ_CAPS) ?? sectionCheck(section) ?? inputs({ name, intro, bundleid: bundleId, lessonsha256: lessonSha256 });
         if (refused !== null) return refused;
         // quiz_builder::validate: $a is the 1-based position of the first refused question, 0 for none, 101 for too many.
