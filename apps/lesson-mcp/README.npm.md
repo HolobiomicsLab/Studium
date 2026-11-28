@@ -100,7 +100,7 @@ says what is stored and how to erase it.
 
 ## What it offers
 
-40 tools, two prompts and server instructions that tell the assistant to wait for your own answers:
+44 tools, two prompts and server instructions that tell the assistant to wait for your own answers:
 play a lesson, review over days, build a lesson from sources you chose, show the concept map, and, for
 teachers, review a lesson draft and read a class report. The full list is in the
 [MCP tools reference](https://github.com/HolobiomicsLab/studium/blob/main/docs/reference/mcp-tools.md).

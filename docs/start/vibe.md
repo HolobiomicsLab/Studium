@@ -75,7 +75,7 @@ window (SSH, WSL, containers) the command does not run.
 
 ### What you get
 
-The check lists 40 tools. In the run described under Limits, Vibe read a file of course notes, built a
+The check lists 44 tools. In the run described under Limits, Vibe read a file of course notes, built a
 lesson of 8 steps on 4 concepts whose quotations Studium accepted at the first `create_lesson` call,
 started it, relayed each step and passed a quiz answer to Studium, which graded it against the key. The
 complete example is [vibe.toml](../examples/vibe.toml).
