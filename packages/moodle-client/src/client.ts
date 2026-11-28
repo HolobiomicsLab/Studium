@@ -1,0 +1,235 @@
+// packages/moodle-client/src/client.ts
+//
+// The only code that sends a token to Moodle. REST calls go to <site>/webservice/rest/server.php as a
+// POST form (wstoken in the body, moodlewsrestformat=json); downloads go to the same origin, under
+// /webservice/pluginfile.php only, the token in the POST body as "token" (both accepted by Moodle
+// 5.3.1, probed). No redirect is followed (spec N1): a 3xx is an error naming the target origin.
+// The token sits in a private field: JSON.stringify and util.inspect show the site only, and no
+// error message carries it.
+import { MoodleError, codeForMoodleErrorcode, safeErrorcode } from "./errors.js";
+import { normalizeSiteUrl } from "./site-url.js";
+
+export const DEFAULT_TIMEOUT_MS = 30_000;
+
+type Param = string | number | readonly (string | number)[];
+
+export interface PublicConfig {
+  wwwroot: string;
+  sitename: string;
+  typeoflogin: number;
+  launchurl: string;
+  enablewebservices: boolean;
+  enablemobilewebservice: boolean;
+  maintenanceenabled: boolean;
+}
+
+/** One HTTP request with the package's rules: no redirect, a timeout, errors that name the origin only. */
+async function send(fetchImpl: typeof fetch, url: string, init: RequestInit, timeoutMs: number, what: string): Promise<Response> {
+  const origin = new URL(url).origin;
+  let res: Response;
+  try {
+    res = await fetchImpl(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
+  } catch (e) {
+    const name = (e as { name?: string } | null)?.name;
+    if (name === "TimeoutError" || name === "AbortError") {
+      throw new MoodleError("timeout", `${origin} did not answer ${what} within ${Math.round(timeoutMs / 1000)} s.`);
+    }
+    throw new MoodleError("unreachable", `${origin} could not be reached (${what}): check the address and the network.`);
+  }
+  if (res.status >= 300 && res.status < 400) {
+    const location = res.headers.get("location");
+    let target = "another address";
+    if (location !== null) {
+      try {
+        target = new URL(location, url).origin;
+      } catch {
+        // an unreadable Location: the message names no target
+      }
+    }
+    await res.body?.cancel();
+    throw new MoodleError("redirected", `${origin} redirected ${what} to ${target}; Studium follows no redirect. Check that the address is the Moodle site's own.`);
+  }
+  return res;
+}
+
+function notMoodle(origin: string, what: string): MoodleError {
+  return new MoodleError("not_moodle", `${origin} did not answer ${what} as Moodle does: is this the address of a Moodle site?`);
+}
+
+function errorFromBody(body: unknown, origin: string, what: string): MoodleError | null {
+  if (body === null || typeof body !== "object" || Array.isArray(body)) return null;
+  const errorcode = safeErrorcode((body as { errorcode?: unknown }).errorcode);
+  if (errorcode === "") return null;
+  const code = codeForMoodleErrorcode(errorcode);
+  const plain: Partial<Record<typeof code, string>> = {
+    token_invalid: "the connection key is not valid any more",
+    token_expired: "the connection key has expired",
+    access_denied: "this function is not open to the mobile service",
+    not_accessible: "this item is not accessible to this person",
+    not_found: "nothing was found",
+  };
+  return new MoodleError(code, `${origin} refused ${what}: ${plain[code] ?? "Moodle answered"} (${errorcode}).`, errorcode);
+}
+
+async function readJson(res: Response, origin: string, what: string): Promise<unknown> {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw notMoodle(origin, what);
+  }
+}
+
+export class MoodleClient {
+  readonly siteUrl: string;
+  readonly #token: string;
+  readonly #fetch: typeof fetch;
+  readonly #timeoutMs: number;
+
+  constructor(opts: { siteUrl: string; token: string; fetch?: typeof fetch; timeoutMs?: number }) {
+    this.siteUrl = normalizeSiteUrl(opts.siteUrl);
+    this.#token = opts.token;
+    this.#fetch = opts.fetch ?? globalThis.fetch;
+    this.#timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  }
+
+  get #origin(): string {
+    return new URL(this.siteUrl).origin;
+  }
+
+  async call<T>(wsfunction: string, params: Record<string, Param> = {}): Promise<T> {
+    const body = new URLSearchParams();
+    body.set("wstoken", this.#token);
+    body.set("wsfunction", wsfunction);
+    body.set("moodlewsrestformat", "json");
+    for (const [key, value] of Object.entries(params)) {
+      if (Array.isArray(value)) value.forEach((v, i) => body.append(`${key}[${i}]`, String(v)));
+      else body.append(key, String(value));
+    }
+    const res = await send(
+      this.#fetch,
+      `${this.siteUrl}/webservice/rest/server.php`,
+      { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() },
+      this.#timeoutMs,
+      wsfunction,
+    );
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw notMoodle(this.#origin, wsfunction);
+    }
+    const data = await readJson(res, this.#origin, wsfunction);
+    const error = errorFromBody(data, this.#origin, wsfunction);
+    if (error !== null) throw error;
+    return data as T;
+  }
+
+  async download(fileUrl: string, maxBytes: number): Promise<{ bytes: Uint8Array; mimetype: string | null }> {
+    const what = "a file download";
+    let target: URL;
+    try {
+      target = new URL(fileUrl);
+    } catch {
+      throw new MoodleError("other_origin", `A file is downloaded only from ${this.#origin}, under /webservice/pluginfile.php.`);
+    }
+    const prefix = `${new URL(this.siteUrl).pathname.replace(/\/$/, "")}/webservice/pluginfile.php/`;
+    const rawPath = fileUrl.slice(target.origin.length).split(/[?#]/)[0] ?? "";
+    if (target.origin !== this.#origin || !target.pathname.startsWith(prefix) || /(^|\/)\.\.?(\/|$)/.test(rawPath) || /%2e%2e/i.test(rawPath)) {
+      throw new MoodleError("other_origin", `A file is downloaded only from ${this.#origin}, under /webservice/pluginfile.php.`);
+    }
+    const res = await send(
+      this.#fetch,
+      `${target.origin}${target.pathname}`,
+      { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: this.#token }).toString() },
+      this.#timeoutMs,
+      what,
+    );
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw new MoodleError(res.status === 404 ? "not_found" : "not_moodle", `${this.#origin} answered ${what} with HTTP ${res.status}.`);
+    }
+    const mimetype = res.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() || null;
+    const tooLarge = () => new MoodleError("too_large", `${this.#origin}: the file is larger than ${maxBytes} bytes; it was not downloaded.`);
+    const declared = Number(res.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      await res.body?.cancel();
+      throw tooLarge();
+    }
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    if (res.body !== null) {
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          throw tooLarge();
+        }
+        chunks.push(value);
+      }
+    }
+    const bytes = new Uint8Array(total);
+    let at = 0;
+    for (const c of chunks) {
+      bytes.set(c, at);
+      at += c.byteLength;
+    }
+    if (mimetype === "application/json") {
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        // a JSON file that does not parse is still a file
+      }
+      const error = errorFromBody(parsed, this.#origin, what);
+      if (error !== null) throw error;
+    }
+    return { bytes, mimetype };
+  }
+
+  toJSON(): { siteUrl: string } {
+    return { siteUrl: this.siteUrl };
+  }
+
+  toString(): string {
+    return `MoodleClient(${this.siteUrl})`;
+  }
+
+  [Symbol.for("nodejs.util.inspect.custom")](): string {
+    return `MoodleClient { siteUrl: ${JSON.stringify(this.siteUrl)} }`;
+  }
+}
+
+/** The site's public configuration, read without a token (tool_mobile_get_public_config). */
+export async function getPublicConfig(siteUrl: string, fetchImpl: typeof fetch = globalThis.fetch): Promise<PublicConfig> {
+  const site = normalizeSiteUrl(siteUrl);
+  const origin = new URL(site).origin;
+  const what = "tool_mobile_get_public_config";
+  const res = await send(
+    fetchImpl,
+    `${site}/lib/ajax/service-nologin.php?info=${what}`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([{ index: 0, methodname: what, args: {} }]) },
+    DEFAULT_TIMEOUT_MS,
+    what,
+  );
+  if (!res.ok) {
+    await res.body?.cancel();
+    throw notMoodle(origin, what);
+  }
+  const body = await readJson(res, origin, what);
+  const first = Array.isArray(body) ? (body[0] as { error?: unknown; data?: Record<string, unknown> } | undefined) : undefined;
+  const data = first?.data;
+  if (first === undefined || first.error !== false || data === undefined || typeof data.wwwroot !== "string" || typeof data.launchurl !== "string") {
+    throw notMoodle(origin, what);
+  }
+  return {
+    wwwroot: data.wwwroot,
+    sitename: typeof data.sitename === "string" ? data.sitename : "",
+    typeoflogin: Number(data.typeoflogin),
+    launchurl: data.launchurl,
+    enablewebservices: Number(data.enablewebservices) === 1,
+    enablemobilewebservice: Number(data.enablemobilewebservice) === 1,
+    maintenanceenabled: Number(data.maintenanceenabled) === 1,
+  };
+}
