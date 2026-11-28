@@ -77,6 +77,12 @@ function errorFromBody(body: unknown, origin: string, what: string): MoodleError
   // plain field name, so the person learns which value was refused. Nothing else of Moodle's message is repeated.
   const field = errorcode === "invalidinput" ? /«\s*([a-z0-9_]{1,32})\s*»/.exec(String((body as { message?: unknown; error?: unknown }).message ?? (body as { error?: unknown }).error ?? ""))?.[1] : undefined;
   if (field !== undefined) return new MoodleError(code, `${origin} refused ${what}: the value of ${field} is not valid (${errorcode}).`, errorcode);
+  // invalidquestion's $a is the 1-based position of the refused question (0: none, 101: too many), first number of
+  // the message in English and French alike.
+  const position = errorcode === "invalidquestion" ? /(\d{1,3})/.exec(String((body as { message?: unknown }).message ?? ""))?.[1] : undefined;
+  if (position !== undefined) {
+    return new MoodleError(code, `${origin} refused ${what}: Moodle cannot take question ${position} (0: no question; 101: more than 100) (${errorcode}).`, errorcode);
+  }
   return new MoodleError(code, `${origin} refused ${what}: ${plain[code] ?? "Moodle answered"} (${errorcode}).`, errorcode);
 }
 

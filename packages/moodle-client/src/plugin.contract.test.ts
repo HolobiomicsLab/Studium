@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MoodleClient } from "./client.js";
 import { MoodleError } from "./errors.js";
 import { type FakeMoodle, startFakeMoodle } from "./fake-moodle.js";
-import { addLessonFile, getPluginInfo, replaceLessonFile } from "./plugin.js";
+import { addLessonFile, addQuiz, getPluginInfo, type QuizQuestion, replaceLessonFile } from "./plugin.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
@@ -107,6 +107,36 @@ describe("replace_lesson_file as the plugin runs it", () => {
     const draft = await c.uploadDraft(zip(), "photosynthesis.studium.zip");
     await replaceLessonFile(c, { cmid: first.cmid, draftItemId: draft.itemId, lessonSha256: SHA, name: "" });
     expect(fake.published[0]!.name).toBe("Photosynthesis");
+  });
+});
+
+describe("add_quiz as quiz_builder::validate checks it (plugin f325cc8)", () => {
+  const q = (over: Partial<QuizQuestion> = {}): QuizQuestion => ({
+    name: "Q", text: "Which?", feedbackCorrect: "", feedbackIncorrect: "",
+    choices: [{ text: "right", correct: true }, { text: "wrong", correct: false }], ...over,
+  });
+  const quiz = (questions: QuizQuestion[]) =>
+    addQuiz(client(PLUGIN), { courseId: 4, section: 1, name: "Quiz", intro: "", bundleId: "photosynthesis", lessonSha256: SHA, questions });
+
+  it("refuses a blank text, a blank choice or a blank name with invalidquestion naming its 1-based position", async () => {
+    for (const bad of [q({ text: "" }), q({ text: "   " }), q({ choices: [{ text: "right", correct: true }, { text: " ", correct: false }] }), q({ name: "  " })]) {
+      const e = await failure(quiz([q(), bad]));
+      expect(e.moodleErrorcode).toBe("invalidquestion");
+      expect(e.message).toContain("question 2");
+    }
+    expect(fake.published).toEqual([]);
+  });
+
+  it("names position 101 for too many questions", async () => {
+    const e = await failure(quiz(Array.from({ length: 101 }, () => q())));
+    expect(e.moodleErrorcode).toBe("invalidquestion");
+    expect(e.message).toContain("question 101");
+  });
+
+  it("a REST call without questions is core's invalidparameter, before any other check", async () => {
+    fake.setPlugin({ writes: false });
+    const raw = await rest(PLUGIN, "local_studium_add_quiz", { courseid: "4", section: "1", name: "Quiz", intro: "", bundleid: "photosynthesis", lessonsha256: SHA });
+    expect(raw).toMatchObject({ errorcode: "invalidparameter" });
   });
 });
 

@@ -354,6 +354,8 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         const courseId = int("courseid"), section = int("section");
         const name = paramText("name"), intro = paramText("intro"), bundleId = params.get("bundleid"), lessonSha256 = paramAlnum("lessonsha256");
         if (courseId === null || section === null || name === null || intro === null || bundleId === null || lessonSha256 === null) return invalidParameter();
+        // questions is a required external_multiple_structure: absent, validate_parameters refuses (invalidparameter).
+        if (![...params.keys()].some((k) => k.startsWith("questions["))) return invalidParameter();
         const questions: FakeQuizQuestion[] = [];
         for (let i = 0; params.has(`questions[${i}][name]`); i++) {
           const q = (k: string) => params.get(`questions[${i}][${k}]`) ?? "";
@@ -365,11 +367,16 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         }
         const refused = writeChecks(courseId, QUIZ_CAPS) ?? sectionCheck(section) ?? inputs({ name, intro, bundleid: bundleId, lessonsha256: lessonSha256 });
         if (refused !== null) return refused;
-        if (questions.length < 1 || questions.length > 100) return pluginError("invalidquestion", "A quiz holds 1 to 100 questions.");
+        // quiz_builder::validate: $a is the 1-based position of the first refused question, 0 for none, 101 for too many.
+        const invalidQuestion = (at: number) => pluginError("invalidquestion", `Question ${at} cannot be added to a Moodle quiz (0: no question).`);
+        if (questions.length < 1) return invalidQuestion(0);
+        if (questions.length > 100) return invalidQuestion(101);
+        const len = (s: string) => [...s].length;
         const bad = questions.findIndex((q) =>
-          q.name.length < 1 || q.name.length > 255 || q.text.length > 10_000 || q.feedbackCorrect.length > 5_000 || q.feedbackIncorrect.length > 5_000 ||
-          q.choices.length < 2 || q.choices.length > 6 || q.choices.filter((c) => c.correct).length !== 1 || q.choices.some((c) => c.text.length > 1_000));
-        if (bad !== -1) return pluginError("invalidquestion", `Question ${bad + 1} is not one Moodle can take.`);
+          q.name.trim().length < 1 || len(q.name) > 255 || q.text.trim().length < 1 || len(q.text) > 10_000 ||
+          len(q.feedbackCorrect) > 5_000 || len(q.feedbackIncorrect) > 5_000 || q.choices.length < 2 || q.choices.length > 6 ||
+          q.choices.some((c) => c.text.trim().length < 1 || len(c.text) > 1_000) || q.choices.filter((c) => c.correct).length !== 1);
+        if (bad !== -1) return invalidQuestion(bad + 1);
         const item: FakeItem = { cmid: nextCmid++, kind: "quiz", courseId, section, name, intro, visible: false, bundleId, lessonSha256, questions };
         published.push(item);
         return { ...created(item), questioncount: questions.length, sumgrades: questions.length, grade: 10 };

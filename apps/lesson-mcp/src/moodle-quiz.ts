@@ -3,8 +3,8 @@
 // Which scenes of an approved lesson become the questions of a Moodle quiz (INT-STUDIUM-066, lot 3; plan
 // 2026-11-28-connecteur-moodle-lots2-3, task S7, spec F11). Pure. A quiz scene becomes one single-choice question:
 // its title, question, choices (text and correct only), feedback_correct and feedback_incorrect. Its hints never leave
-// Studium. Every other scene is left, and so is a quiz scene the plugin would refuse (not exactly one correct choice,
-// a text over the plugin's caps, beyond its 100 questions), each with its reason, so the tool can say what was not sent.
+// Studium. Every other scene is left, and so is a quiz scene the plugin would refuse (a blank title, question or
+// choice, not exactly one correct choice, a text over the plugin's caps, beyond its 100 questions), each with its reason, so the tool can say what was not sent.
 import type { PublishableLesson } from "@studium/lesson-session-host";
 import type { QuizQuestion } from "@studium/moodle-client";
 
@@ -28,6 +28,10 @@ const tooLong = (what: string, cap: number) => `its ${what} is longer than the M
 
 /** Why the plugin would refuse this quiz scene, or null. */
 function refusal(scene: QuizSceneShape): string | null {
+  // quiz_builder::is_valid (plugin f325cc8) refuses the whole quiz for a blank name, text or choice.
+  if (scene.title.trim() === "") return "its title is blank, and a Moodle question needs a name";
+  if (scene.question.trim() === "") return "its question is blank, and the Moodle plugin takes a question of 1 to 10000 characters";
+  if (scene.choices.some((c) => c.text.trim() === "")) return "one of its choices is blank, and the Moodle plugin takes no blank choice";
   const correct = scene.choices.filter((c) => c.correct).length;
   if (correct !== 1) {
     return `a Moodle question from Studium has exactly one correct choice; this scene has ${correct === 0 ? "none" : correct}`;
