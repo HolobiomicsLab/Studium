@@ -10,10 +10,14 @@ import { join } from "node:path";
 import { MoodleClient } from "./client.js";
 import { READ_FUNCTIONS, type SiteInfo } from "./course.js";
 import { MOBILE_SERVICE } from "./launch.js";
+import { PLUGIN_SERVICE } from "./plugin.js";
 import { normalizeSiteUrl, siteKey } from "./site-url.js";
 
 export const SITE_SCHEMA = "studium/moodle-site/1";
 export const PLUGIN_FUNCTION = "local_studium_get_info";
+
+/** How the key was obtained: lot 1's mobile service, or the plugin local_studium's own service (lot 2). */
+export type Route = "mobile" | "plugin";
 
 export interface SiteSummary {
   siteUrl: string;
@@ -21,7 +25,7 @@ export interface SiteSummary {
   fullname: string;
   username: string;
   release: string;
-  route: "mobile";
+  route: Route;
   plugin: boolean;
   missingFunctions: string[];
   connectedAt: string;
@@ -32,7 +36,7 @@ interface SiteFile {
   siteUrl: string;
   token: string;
   service: string;
-  route: "mobile";
+  route: Route;
   connectedAt: string;
   info: SiteInfo;
 }
@@ -57,7 +61,7 @@ function summarize(file: SiteFile): SiteSummary {
     fullname: file.info.fullname,
     username: file.info.username,
     release: file.info.release,
-    route: "mobile",
+    route: file.route === "plugin" ? "plugin" : "mobile",
     plugin: functions.has(PLUGIN_FUNCTION),
     missingFunctions: READ_FUNCTIONS.filter((f) => !functions.has(f)),
     connectedAt: file.connectedAt,
@@ -122,11 +126,12 @@ export class MoodleSiteStore {
     return found === null ? null : summarize(found.file);
   }
 
-  save(siteUrl: string, token: string, info: SiteInfo): string {
+  save(siteUrl: string, token: string, info: SiteInfo, route: Route = "mobile"): string {
     const site = normalizeSiteUrl(siteUrl);
     mkdirSync(this.#root, { recursive: true, mode: 0o700 });
     if (process.platform !== "win32") chmodSync(this.#root, 0o700);
-    const content: SiteFile = { schema: SITE_SCHEMA, siteUrl: site, token, service: MOBILE_SERVICE, route: "mobile", connectedAt: new Date().toISOString(), info };
+    const service = route === "plugin" ? PLUGIN_SERVICE : MOBILE_SERVICE;
+    const content: SiteFile = { schema: SITE_SCHEMA, siteUrl: site, token, service, route, connectedAt: new Date().toISOString(), info };
     const path = this.#path(site);
     const pending = join(this.#root, `.${siteKey(site)}.${randomBytes(6).toString("hex")}.tmp`);
     try {

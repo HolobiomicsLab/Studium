@@ -527,7 +527,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       }
       let form: FormData;
       try {
-        form = await new Request(url, { method: "POST", headers: { "Content-Type": req.headers["content-type"] ?? "" }, body: raw }).formData();
+        form = await new Request(url, { method: "POST", headers: { "Content-Type": req.headers["content-type"] ?? "" }, body: new Uint8Array(raw) }).formData();
       } catch {
         return json(res, { error: "Invalid parameter value detected", errorcode: "invalidparameter", stacktrace: null, debuginfo: null, reproductionlink: null });
       }
