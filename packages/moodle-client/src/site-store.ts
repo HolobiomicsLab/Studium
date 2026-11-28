@@ -95,22 +95,31 @@ export class MoodleSiteStore {
   }
 
   open(siteUrl: string, fetchImpl?: typeof fetch): { client: MoodleClient; info: SiteInfo } | null {
+    const found = this.#fileOf(siteUrl);
+    if (found === null) return null;
+    const { file } = found;
+    const site = file.siteUrl;
+    const client = new MoodleClient(fetchImpl === undefined ? { siteUrl: site, token: file.token } : { siteUrl: site, token: file.token, fetch: fetchImpl });
+    return { client, info: file.info };
+  }
+
+  /** The saved file of exactly this site (its stored siteUrl is the address asked), or null. */
+  #fileOf(siteUrl: string): { path: string; file: SiteFile } | null {
     let site: string;
     try {
       site = normalizeSiteUrl(siteUrl);
     } catch {
       return null;
     }
-    const file = this.#read(this.#path(site));
-    if (file === null || file.siteUrl !== site) return null;
-    const client = new MoodleClient(fetchImpl === undefined ? { siteUrl: site, token: file.token } : { siteUrl: site, token: file.token, fetch: fetchImpl });
-    return { client, info: file.info };
+    const path = this.#path(site);
+    const file = this.#read(path);
+    return file === null || file.siteUrl !== site ? null : { path, file };
   }
 
   /** The summary of a saved site, or null. */
   summary(siteUrl: string): SiteSummary | null {
-    const file = this.#read(this.#path(siteUrl));
-    return file === null ? null : summarize(file);
+    const found = this.#fileOf(siteUrl);
+    return found === null ? null : summarize(found.file);
   }
 
   save(siteUrl: string, token: string, info: SiteInfo): string {
@@ -129,10 +138,11 @@ export class MoodleSiteStore {
     return path;
   }
 
+  /** Deletes the file of exactly this site; false when none is saved for this address. */
   remove(siteUrl: string): boolean {
-    const path = this.#path(siteUrl);
-    if (!existsSync(path)) return false;
-    rmSync(path);
+    const found = this.#fileOf(siteUrl);
+    if (found === null) return false;
+    rmSync(found.path);
     return true;
   }
 }
