@@ -19,6 +19,7 @@ const GROUPS = [
   ["form", "Form tool (prototype)", "Answer screens and quizzes in forms the client shows, with no model turn in between."],
   ["panel", "Panel tools", "Open a lesson as a panel the host renders next to the conversation, and act on it."],
   ["companion", "Companion tool", "Tell the agent what the learner did on a panel or in forms since it last looked."],
+  ["moodle", "Moodle tools", "Read the courses of a Moodle site the person connected; nothing is written to Moodle."],
 ];
 
 /** The first sentence of a description, for the summary table. */
