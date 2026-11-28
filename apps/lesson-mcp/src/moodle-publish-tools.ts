@@ -174,12 +174,13 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       "name and description exactly as Moodle will get them); when adjusted is not empty, say which texts were changed so " +
       "that Moodle takes them (a « < » Moodle would read as a tag becomes « ‹ »). Publish (the " +
       "same call without preview) only once they agree. The item is always created hidden; there is no way to create it " +
-      "visible. replace_cmid replaces the file of this lesson where Studium published it in this course, and hides it " +
+      "visible. When key_warning is present, tell the person: a quiz of this lesson is in that course and the file holds its " +
+      "answers. replace_cmid replaces the file of this lesson where Studium published it in this course, and hides it " +
       "again. After the call, give the person url and tell them the item is hidden: showing it to students is their " +
       "gesture in Moodle. Returns {site_url, course_id, section, cmid?, url?, visible: false, replaced, preview, lesson: " +
       "{title, bundle_id, reviewer, reviewed_at, fingerprint, file, bytes, archive_sha256}, texts: {name?, intro}, adjusted: " +
       "[field], already_published: [{cmid, kind, " +
-      `visible}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
+      `visible}], key_warning?, next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: {
       site: siteArg,
       course_id: courseIdArg,
@@ -228,10 +229,16 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       ...(sendsName ? [["name", name ?? summary.title, resourceName] as [string, string, string]] : []),
       ["intro", intro, intro],
     ]);
+    // O6 in the other direction (review m5): the quiz is already there, and this file holds its answer keys.
+    const quizHere = sameBundle.find((p) => p.kind === "quiz");
     const shown = {
       site_url: siteUrl, course_id, section, visible: false as const, replaced: replace_cmid !== undefined, preview: preview === true,
       lesson: lessonFields, texts, adjusted,
       already_published: sameBundle.map((p) => ({ cmid: p.cmid, kind: p.kind, visible: p.visible })),
+      ...(quizHere === undefined ? {} : {
+        key_warning: `A quiz of this lesson is in this course (cmid ${quizHere.cmid}), and this lesson file holds its answer keys: ` +
+          "students who download the file can read them. Tell the person before they show the file.",
+      }),
     };
     if (preview === true) {
       return reply({
