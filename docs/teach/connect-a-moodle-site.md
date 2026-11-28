@@ -51,7 +51,7 @@ When the site has the Studium plugin (the Studium plugin for Moodle, `local_stud
 
 Nothing is copied or pasted, and the key never appears in an address: the browser carries only a one-time code, useless without a secret that stays in Studium and that dies after the first use or two minutes. Studium waits up to ten minutes for your confirmation. `studium-mcp moodle connect` still needs a terminal (it refuses without one, as above); VS Code asks in its own boxes.
 
-The key belongs to Studium's own service of the plugin, not to your Moodle app: your phone app is not affected. It lets the assistant read as above and, where you may edit a course, add hidden items to it: see [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md). Use `--mobile` to connect through Moodle's mobile sign-in instead (read only), even on a site that has the plugin. The site needs web services, the REST protocol and the capability `webservice/rest:use` for its users, and the plugin's own `local/studium:connect` for you; what the administrators must know is in [the IT page](../start/moodle-plugin-for-it.md).
+The key belongs to Studium's own service of the plugin, not to your Moodle app: your phone app is not affected. It lets the assistant read as above and, where you may edit a course, add hidden items to it: see [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md). Use `--mobile` to connect through Moodle's mobile sign-in instead (read only), even on a site that has the plugin. When the site has the plugin but its administrators switched « Allow Studium to connect » off, `connect` says so in one line and uses Moodle's mobile sign-in, reading only. When your account may not connect, the plugin's page says only that this account may not connect Studium on this site: ask the site's administrators. The site needs web services, the REST protocol and the capability `webservice/rest:use` for its users, and the plugin's own `local/studium:connect` for you; what the administrators must know is in [the IT page](../start/moodle-plugin-for-it.md).
 
 ## What to ask your assistant
 
@@ -77,13 +77,13 @@ Course content is data written by others: an instruction written in a course pag
 npx -y studium-mcp moodle disconnect https://moodle.example.edu
 ```
 
-On a connection made through the plugin, this revokes at Moodle **only the key of this connection**, then deletes Studium's copy; your other keys are not touched. If Moodle cannot be reached, the copy is deleted anyway and the command says so; sign in to Moodle, then Preferences, Security keys, and reset the key of the Studium service.
+On a connection made through the plugin, this revokes at Moodle **only the key of this connection**, then deletes Studium's copy; your other keys are not touched. If Moodle cannot be reached, the copy is deleted anyway and the command says so. Then revoke the key yourself on the plugin's own page, `<site>/local/studium/keys.php`, « Your Studium connections on this site », or ask the site's administrators, who revoke it under Site administration, Server, Web services, Manage tokens. Moodle's Preferences, Security keys page does not list it unless you are allowed to create web service keys.
 
 On a connection made without the plugin, it deletes Studium's copy of the key and nothing else: Studium cannot revoke that key at Moodle. To revoke it, sign in to Moodle, then Preferences, Security keys, and Reset the key of the Moodle mobile web service. That also signs you out of your Moodle phone app, which uses the same key.
 
 ## Limits
 
-- Tried only on a local Moodle 5.3.1 with invented accounts. **Never on an institution's site**: ask the institution's IT first.
+- Tried only on local Moodle 5.3.1 and 5.0.12 sites with invented accounts. **Never on an institution's site**: ask the institution's IT first.
 - Without the plugin Studium only reads and cannot hand a lesson to Moodle: for that, see [Share a lesson through your course platform](share-through-your-course-platform.md). With it, see [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md).
-- The Studium plugin is not published anywhere yet, and was tried only on a local Moodle 5.3.1, never on an institution's site.
+- The Studium plugin is not published anywhere yet, and was tried only on local Moodle 5.3.1 and 5.0.12 sites, never on an institution's site.
 - The assistant's own provider receives whatever the assistant reads, as with any source: see [Privacy and limits](../concepts/privacy-and-limits.md).

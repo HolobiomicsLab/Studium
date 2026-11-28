@@ -7,7 +7,7 @@ Cette page s'adresse aux administrateurs d'un site Moodle et à la personne char
 ## État
 
 - Le plugin n'est publié nulle part pour l'instant : son dépôt n'a pas d'adresse publique, et il n'y a pas de téléchargement à citer. Ne l'installez qu'à partir d'une copie qu'on vous a remise et que vous avez lue.
-- Il a été essayé seulement sur un Moodle 5.3.1 local avec des comptes inventés, jamais sur le site d'un établissement. Essayez-le d'abord sur un site de test.
+- Il a été essayé seulement sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés, jamais sur le site d'un établissement. Essayez-le d'abord sur un site de test.
 
 ## Ce qu'il fait
 
@@ -26,7 +26,7 @@ Tout ce qu'il crée est **masqué** ; aucun réglage ni appel ne le crée visibl
 | Sept fonctions de service web | `local_studium_get_public_info` et `local_studium_exchange_code` (appelables sans session : elles ne portent aucune donnée personnelle et la seconde exige un code à usage unique et son vérificateur), puis `local_studium_get_info`, `local_studium_add_lesson_file`, `local_studium_replace_lesson_file`, `local_studium_add_quiz` et `local_studium_revoke_token` |
 | Un service externe | « Studium » (nom court `local_studium`) : les fonctions ci-dessus, sauf les deux premières, et les six fonctions de lecture que Studium utilise sur tout site (informations du site, cours de la personne, contenu d'un cours, pages, étiquettes et devoirs). Ses clés peuvent télécharger et téléverser des fichiers |
 | Deux capacités | `local/studium:connect`, au niveau du système, accordée par défaut à tout utilisateur authentifié ; `local/studium:publish`, au niveau du cours, accordée par défaut aux rôles enseignant avec droits d'édition et gestionnaire |
-| Deux interrupteurs | « autoriser les connexions » et « autoriser les écritures », actifs par défaut, dans la page de réglages du plugin (`enableconnect` et `enablewrites`) |
+| Deux interrupteurs | « Autoriser Studium à se connecter » et « Autoriser Studium à ajouter des ressources », actifs par défaut, dans la page de réglages du plugin (`enableconnect` et `enablewrites`) |
 | Une table | `local_studium_item` : pour chaque élément que le plugin a créé, l'identifiant du module, le cours, son type (leçon ou test), l'identifiant et l'empreinte de la leçon, et des dates. **Aucun identifiant d'utilisateur et aucune donnée personnelle.** Un observateur supprime la ligne quand le module est supprimé |
 | Un événement | `token_issued`, déclenché quand une connexion crée une clé |
 
@@ -34,9 +34,10 @@ Le fournisseur de confidentialité du plugin est le fournisseur nul : il ne stoc
 
 ## Ce qu'il faut sur le site
 
-- Les services web activés, le protocole **REST** activé, et la capacité `webservice/rest:use` pour les utilisateurs qui se connecteront. Sans eux, la page du plugin dit à la personne pourquoi elle ne peut pas se connecter.
+- Les services web activés, le protocole **REST** activé, et la capacité `webservice/rest:use` pour les utilisateurs qui se connecteront. Quand un compte ne peut pas se connecter, par exemple sans `webservice/rest:use` ou avec le service désactivé, la page du plugin dit seulement que ce compte ne peut pas connecter Studium sur ce site ; elle ne dit pas pourquoi, vérifiez donc ces réglages vous-même.
+- Sur les sites essayés, activer le réglage des services web mobiles de Moodle a aussi accordé `webservice/rest:use` aux utilisateurs authentifiés. Si vous l'activez, ou l'avez activé pour l'application Moodle, tout utilisateur authentifié peut utiliser REST.
 - `local/studium:connect` du plugin pour se connecter et `local/studium:publish` pour publier, en plus des droits propres à Moodle pour ajouter une ressource Fichier ou un test et une question à un cours (`moodle/course:manageactivities`, `mod/resource:addinstance`, `mod/quiz:addinstance`, `moodle/question:add`). Un étudiant et un enseignant sans droits d'édition ne peuvent pas publier.
-- Dans Moodle 5.1 et suivants, dont le code web est sous `public/`, le dossier du plugin est `public/local/studium` ; ailleurs `local/studium`.
+- Sur Moodle 5.3, dont le code web est sous `public/`, le dossier du plugin est `public/local/studium`. Sur Moodle 5.0, le code web n'est pas sous `public/`, et le dossier est `local/studium`. Ce sont les deux versions essayées, 5.3.1 et 5.0.12 ; vérifiez où votre version range ses plugins locaux.
 
 ## Comment une connexion se passe
 
@@ -60,11 +61,11 @@ Studium garde sa copie de la clé dans un fichier privé de l'ordinateur de l'en
 
 | Pour | Faire |
 |---|---|
-| Arrêter toute publication | décocher l'interrupteur des écritures dans les réglages du plugin ; les fonctions d'écriture répondent que les écritures sont désactivées |
-| Arrêter les nouvelles connexions | décocher l'interrupteur des connexions ; la page de connexion et l'échange du code refusent |
+| Arrêter toute publication | décocher « Autoriser Studium à ajouter des ressources » dans les réglages du plugin ; les fonctions d'écriture répondent que les écritures sont désactivées |
+| Arrêter les nouvelles connexions | décocher « Autoriser Studium à se connecter » ; la page de connexion et l'échange du code refusent, et Studium se rabat sur la connexion mobile de Moodle, en lecture seule, là où le service mobile est actif |
 | Arrêter d'un coup toutes les clés du plugin | désactiver le service externe « Studium » (Administration du site, Serveur, Services web, Services externes) |
 | Révoquer une clé, en administrateur | Administration du site, Serveur, Services web, Gérer les jetons : supprimer le jeton du service Studium |
-| Révoquer une clé, en tant que personne | `studium-mcp moodle disconnect <site>`, qui révoque **seulement la clé de cette connexion** chez Moodle et supprime la copie de Studium ; ou, dans Moodle, Préférences, Clés de sécurité : réinitialiser la clé du service Studium |
+| Révoquer une clé, en tant que personne | `studium-mcp moodle disconnect <site>`, qui révoque **seulement la clé de cette connexion** chez Moodle et supprime la copie de Studium ; ou la page propre du plugin, `/local/studium/keys.php`, « Your Studium connections on this site ». Pas Préférences, Clés de sécurité : Moodle n'y montre les clés qu'aux utilisateurs qui ont `moodle/webservice:createtoken` |
 | Retirer le plugin | révoquer d'abord les clés, puis désinstaller le plugin comme tout plugin Moodle ; la table part avec lui, et les éléments qu'il a créés restent dans les cours comme des éléments Moodle ordinaires |
 
 `disconnect` ne touche jamais les autres clés de la personne, comme celle de l'application Moodle.
@@ -72,5 +73,5 @@ Studium garde sa copie de la clé dans un fichier privé de l'ordinateur de l'en
 ## Limites
 
 - Cette page décrit le plugin. Ce n'est pas une déclaration de conformité.
-- Essayé seulement sur un Moodle 5.3.1 local avec des comptes inventés ; pas sur le site d'un établissement, ni sur une autre version de Moodle, ni sur une grappe de serveurs web.
+- Essayé seulement sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés ; pas sur le site d'un établissement, ni sur une autre version de Moodle, ni sur une grappe de serveurs web.
 - La page de réglages du plugin et le chemin des administrateurs vers les jetons sont ceux de Moodle 5.3.1 ; vérifiez les noms sur votre version.

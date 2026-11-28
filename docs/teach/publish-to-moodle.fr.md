@@ -37,9 +37,10 @@ Après avoir approuvé et empaqueté une leçon modifiée, demandez à l'assista
 
 Demandez le test du même fichier de leçon : « Publie le test de cette leçon dans la section 2. » L'assistant montre d'abord un aperçu, puis publie quand vous êtes d'accord.
 
-- **Ce qui part.** Chaque étape de test qui a exactement un choix correct devient une question à choix unique : son titre, sa question, ses choix (texte et lequel est correct) et son retour pour une bonne et une mauvaise réponse. Les questions vont dans la banque de questions propre au test. Le test s'appelle « &lt;titre de la leçon&gt; — test » sauf si vous donnez un nom, et il est masqué.
+- **Ce qui part.** Chaque étape de test qui a exactement un choix correct devient une question à choix unique : son titre, sa question, ses choix (texte et lequel est correct) et son retour pour une bonne et une mauvaise réponse. Les questions vont dans la banque de questions propre au test. Sauf si vous donnez un nom, le test s'appelle « &lt;titre de la leçon&gt; — test » pour une leçon en français et « &lt;titre de la leçon&gt; — quiz » pour une leçon en anglais. Il est masqué.
 - **Ce qui ne part pas.** Les indices restent dans Studium. Tout autre type d'étape est laissé de côté, de même qu'une étape de test sans choix correct unique ou dont un texte dépasse ce que le plugin accepte, et toute question au-delà de 100. L'aperçu liste ce qui est envoyé et ce qui est laissé, chacun avec sa raison. Une leçon sans étape de test utilisable est refusée.
 - **Moodle note, Studium ne reçoit rien.** Les réponses et les notes restent dans Moodle, sous ses propres règles ; rien ne revient à Studium, et les vues de classe de Studium ne les voient pas.
+- **Un test de la même leçon déjà là.** L'aperçu et la réponse le disent et le nomment. Un second test est permis, donc l'appel en ajoute quand même un : ne publiez que si vous en voulez deux.
 - **Un avertissement sur les clés.** Le fichier de la leçon contient les réponses. Quand le fichier de la même leçon est dans le même cours, l'assistant vous prévient au lieu de refuser : les étudiants qui le téléchargent peuvent lire les réponses du test. Prévenez vos étudiants, ou retirez le fichier de ce cours, avant d'afficher le test.
 
 ## Quand il refuse
@@ -49,10 +50,10 @@ Demandez le test du même fichier de leçon : « Publie le test de cette leçon 
 | `plugin_missing` | Le site n'a pas le plugin Studium, ou il a été installé après votre connexion : reconnectez-vous, ou partagez le fichier à la main |
 | `not_a_lesson_file`, `no_approval`, `stale_approval`, `incomplete_approval`, `self_study`, `too_large` | Le fichier n'est pas une leçon approuvée et empaquetée : approuvez de nouveau et empaquetez de nouveau |
 | `not_a_pack_file` | Le fichier contient autre chose que ce que `pack` écrit, il peut donc porter d'autres données : empaquetez de nouveau la leçon et déposez ce fichier-là |
-| `writes_disabled` | Les administrateurs du site ont désactivé les écritures du plugin |
+| `writes_disabled` | Les administrateurs du site ont désactivé « Autoriser Studium à ajouter des ressources » |
 | `permission_denied` | Vous n'êtes pas enseignant avec droits d'édition de ce cours ; le message nomme ce qui vous manque |
 | `not_accessible` | Le site n'a donné aucune information sur ce cours pour votre compte |
-| `section_not_found` | Cette section n'existe pas dans le cours |
+| `section_not_found` | Cette section n'existe pas dans le cours. Studium le vérifie avant de téléverser quoi que ce soit |
 | `already_published` | Cette leçon est déjà dans le cours : demandez de remplacer l'élément que la réponse nomme |
 | `not_studium_item` | L'élément à remplacer n'est pas cette leçon telle que Studium l'a publiée dans ce cours |
 | `no_quiz_scenes` | La leçon n'a aucune étape de test que Moodle puisse prendre |
@@ -67,6 +68,6 @@ Chaque appel est un appel du service web de Moodle pour votre compte, journalis�
 ## Limites
 
 - Le plugin n'est publié nulle part pour l'instant et s'installe à la main.
-- Essayé seulement sur un Moodle 5.3.1 local avec des comptes inventés. **Jamais sur le site d'un établissement** : demandez d'abord au service informatique de l'établissement.
+- Essayé seulement sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés. **Jamais sur le site d'un établissement** : demandez d'abord au service informatique de l'établissement.
 - Il écrit un fichier et un test, rien d'autre : ni note, ni réglage, ni donnée d'étudiant. Il ne lit et n'écrit que ce que vos propres droits Moodle permettent.
 - Le fournisseur de votre assistant reçoit tout ce que l'assistant lit, comme pour toute source : voir [Confidentialité et limites](../concepts/privacy-and-limits.fr.md).

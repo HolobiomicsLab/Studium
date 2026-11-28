@@ -7,7 +7,7 @@ This page is for the administrators of a Moodle site and for the person responsi
 ## Status
 
 - The plugin is not published anywhere yet: its repository has no public address, and there is no download to name. Install it only from a copy you were given and have read.
-- It was tried on a local Moodle 5.3.1 with invented accounts only, never on an institution's site. Run it first on a test site.
+- It was tried on local Moodle 5.3.1 and 5.0.12 sites with invented accounts only, never on an institution's site. Run it first on a test site.
 
 ## What it does
 
@@ -26,7 +26,7 @@ Everything it creates is **hidden**; there is no setting or call that creates it
 | Seven web service functions | `local_studium_get_public_info` and `local_studium_exchange_code` (callable without a session: they carry no personal data and the second needs a one-time code and its verifier), then `local_studium_get_info`, `local_studium_add_lesson_file`, `local_studium_replace_lesson_file`, `local_studium_add_quiz` and `local_studium_revoke_token` |
 | One external service | « Studium » (shortname `local_studium`): the functions above, except the first two, and the six read functions Studium uses on any site (site information, the person's courses, course contents, pages, labels and assignments). Its keys can download and upload files |
 | Two capabilities | `local/studium:connect`, at system level, allowed to every authenticated user by default; `local/studium:publish`, at course level, allowed to the editing teacher and manager roles by default |
-| Two switches | « enable connections » and « enable writes », both on by default, in the plugin's settings page (`enableconnect` and `enablewrites`) |
+| Two switches | « Allow Studium to connect » and « Allow Studium to add resources », both on by default, in the plugin's settings page (`enableconnect` and `enablewrites`) |
 | One table | `local_studium_item`: for each item the plugin created, the module id, the course, its kind (lesson or quiz), the lesson's identifier and digest, and times. **No user id and no personal data.** An observer deletes the row when the module is deleted |
 | One event | `token_issued`, triggered when a connection creates a key |
 
@@ -34,9 +34,10 @@ The plugin's privacy provider is the null provider: it stores nothing about a pe
 
 ## What the site needs
 
-- Web services enabled, the **REST** protocol enabled, and the capability `webservice/rest:use` for the users who will connect. Without them the plugin's page tells the person why it cannot connect.
+- Web services enabled, the **REST** protocol enabled, and the capability `webservice/rest:use` for the users who will connect. When an account cannot connect, for instance without `webservice/rest:use` or with the service disabled, the plugin's page says only that this account may not connect Studium on this site; it does not say why, so check these settings yourself.
+- On the sites tried, enabling Moodle's mobile web services setting also granted `webservice/rest:use` to authenticated users. If you enable it, or have enabled it for the Moodle app, every authenticated user may use REST.
 - The plugin's own `local/studium:connect` for connecting and `local/studium:publish` for publishing, on top of Moodle's own rights for adding a File resource or a quiz and a question to a course (`moodle/course:manageactivities`, `mod/resource:addinstance`, `mod/quiz:addinstance`, `moodle/question:add`). A student and a non-editing teacher cannot publish.
-- In Moodle 5.1 and later, whose web code sits under `public/`, the plugin's folder is `public/local/studium`; elsewhere `local/studium`.
+- On Moodle 5.3, whose web code sits under `public/`, the plugin's folder is `public/local/studium`. On Moodle 5.0 the web code is not under `public/`, and the folder is `local/studium`. These are the two versions tried, 5.3.1 and 5.0.12; check where your version keeps its local plugins.
 
 ## How a connection works
 
@@ -60,11 +61,11 @@ Studium keeps its copy of the key in a private file on the teacher's computer, r
 
 | To | Do |
 |---|---|
-| Stop publishing everywhere | untick the writes switch in the plugin's settings; the write functions answer that writes are off |
-| Stop new connections | untick the connections switch; the connect page and the code exchange refuse |
+| Stop publishing everywhere | untick « Allow Studium to add resources » in the plugin's settings; the write functions answer that writes are off |
+| Stop new connections | untick « Allow Studium to connect »; the connect page and the code exchange refuse, and Studium falls back to Moodle's mobile sign-in, reading only, where the mobile service is on |
 | Stop every key of the plugin at once | disable the « Studium » external service (Site administration, Server, Web services, External services) |
 | Revoke one key, as an administrator | Site administration, Server, Web services, Manage tokens: delete the token of the Studium service |
-| Revoke one key, as the person | `studium-mcp moodle disconnect <site>`, which revokes **only the key of that connection** at Moodle and deletes Studium's copy; or, in Moodle, Preferences, Security keys: reset the key of the Studium service |
+| Revoke one key, as the person | `studium-mcp moodle disconnect <site>`, which revokes **only the key of that connection** at Moodle and deletes Studium's copy; or the plugin's own page `/local/studium/keys.php`, « Your Studium connections on this site ». Not Preferences, Security keys: Moodle lists keys there only to users with `moodle/webservice:createtoken` |
 | Remove the plugin | revoke the keys first, then uninstall the plugin as any Moodle plugin; the table goes with it, and the items it created stay in the courses as ordinary Moodle items |
 
 `disconnect` never touches the person's other keys, such as the Moodle app's.
@@ -72,5 +73,5 @@ Studium keeps its copy of the key in a private file on the teacher's computer, r
 ## Limits
 
 - This page describes the plugin. It is not a compliance statement.
-- Tried only on a local Moodle 5.3.1 with invented accounts; not on an institution's site, another Moodle version or a cluster of web servers.
+- Tried only on local Moodle 5.3.1 and 5.0.12 sites with invented accounts; not on an institution's site, another Moodle version or a cluster of web servers.
 - The plugin's settings page and the administrators' path to the tokens are the ones of Moodle 5.3.1; check the names on your version.

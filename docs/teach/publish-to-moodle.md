@@ -37,9 +37,10 @@ After you approve and pack a changed lesson, ask the assistant to replace the pu
 
 Ask for the quiz of the same lesson file: « Publish the quiz of this lesson in section 2. » The assistant previews first, then publishes once you agree.
 
-- **What leaves.** Each quiz step with exactly one correct choice becomes one single-choice question: its title, its question, its choices (text and which is correct) and its feedback for a right and a wrong answer. The questions go into the quiz's own question bank. The quiz is named « &lt;lesson title&gt; — quiz » unless you give a name, and it is hidden.
+- **What leaves.** Each quiz step with exactly one correct choice becomes one single-choice question: its title, its question, its choices (text and which is correct) and its feedback for a right and a wrong answer. The questions go into the quiz's own question bank. Unless you give a name, the quiz is named « &lt;lesson title&gt; — quiz » for an English lesson and « &lt;lesson title&gt; — test » for a French one. It is hidden.
 - **What does not leave.** The hints stay in Studium. Every other kind of step is left out, and so is a quiz step with no single correct choice or with a text longer than the plugin takes, and any question beyond 100. The preview lists what is sent and what is left, each with its reason. A lesson with no usable quiz step is refused.
 - **Moodle grades it, Studium receives nothing.** Answers and grades stay in Moodle, under Moodle's own rules; nothing comes back to Studium, and the class views of Studium do not see them.
+- **A quiz of the same lesson already there.** The preview and the answer say so and name it. A second quiz is allowed, so the call still adds one: publish only if you want two.
 - **A warning about the keys.** The lesson file holds the answers. When the lesson file of the same lesson is in the same course, the assistant warns you instead of refusing: students who download it can read the answers of the quiz. Tell your students, or keep the file out of that course, before you show the quiz.
 
 ## When it refuses
@@ -49,10 +50,10 @@ Ask for the quiz of the same lesson file: « Publish the quiz of this lesson in 
 | `plugin_missing` | The site has no Studium plugin, or it was installed after you connected: connect again, or share the file by hand |
 | `not_a_lesson_file`, `no_approval`, `stale_approval`, `incomplete_approval`, `self_study`, `too_large` | The file is not an approved, packed lesson: approve again and pack again |
 | `not_a_pack_file` | The file holds something other than what `pack` writes, so it may carry other data: pack the lesson again and publish that file |
-| `writes_disabled` | The site's administrators switched the plugin's writes off |
+| `writes_disabled` | The site's administrators switched « Allow Studium to add resources » off |
 | `permission_denied` | You are not an editing teacher of that course; the message names what you lack |
 | `not_accessible` | The site gave no information on that course for your account |
-| `section_not_found` | There is no such section in the course |
+| `section_not_found` | There is no such section in the course. Studium checks it before it uploads anything |
 | `already_published` | This lesson is already in the course: ask to replace the item the answer names |
 | `not_studium_item` | The item to replace is not this lesson as Studium published it in this course |
 | `no_quiz_scenes` | The lesson has no quiz step that Moodle can take |
@@ -67,6 +68,6 @@ Every call is a call of Moodle's web service for your account, logged by the sit
 ## Limits
 
 - The plugin is not published anywhere yet and is installed by hand.
-- Tried only on a local Moodle 5.3.1 with invented accounts. **Never on an institution's site**: ask the institution's IT first.
+- Tried only on local Moodle 5.3.1 and 5.0.12 sites with invented accounts. **Never on an institution's site**: ask the institution's IT first.
 - It writes a file and a quiz, nothing else: no grade, no setting, no student data. It reads and writes only what your own Moodle rights allow.
 - The assistant's own provider receives whatever the assistant reads, as with any source: see [Privacy and limits](../concepts/privacy-and-limits.md).
