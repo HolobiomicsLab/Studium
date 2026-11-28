@@ -78,7 +78,13 @@ const seen = {
   openDialogOptions: [] as Json[],
   // INT-STUDIUM-066, lot 1: the options of each input box, and the addresses handed to the browser.
   inputBoxes: [] as Json[], opened: [] as string[],
+  // Lot 2, S6: the options of each progress notice.
+  progress: [] as Json[],
 };
+/** Lot 2, S6: what the fake browser does when the extension opens an address (the plugin route's confirmation), and the
+ *  cancel button of the progress notice that is showing. */
+let openExternalHook: ((url: string) => Promise<unknown> | void) | undefined;
+let progressCancel: (() => void) | undefined;
 interface FakeWatcher { base: string; pattern: string; create: Array<(u: unknown) => void>; change: Array<(u: unknown) => void>; del: Array<(u: unknown) => void>; disposed: boolean }
 let infoAnswer: ((message: string, items: string[]) => string | undefined) = () => undefined;
 const windowStateListeners: Array<(state: { focused: boolean }) => void> = [];
@@ -131,7 +137,11 @@ function fakePanel(viewType?: string) {
 const globalStateData = new Map<string, unknown>();
 const fakeVscode: Json = {
   __esModule: true,
-  env: { language: "en", openExternal: async (uri: FakeUri) => { seen.opened.push(uri.fsPath); return true; } },
+  env: {
+    language: "en", remoteName: undefined as string | undefined,
+    openExternal: async (uri: FakeUri) => { seen.opened.push(uri.fsPath); if (openExternalHook) await openExternalHook(uri.fsPath); return true; },
+  },
+  ProgressLocation: { SourceControl: 1, Window: 10, Notification: 15 },
   Uri: FakeUri, EventEmitter: FakeEmitter,
   RelativePattern: class { constructor(public base: unknown, public pattern: string) {} },
   McpStdioServerDefinition: FakeMcpStdioServerDefinition,
@@ -211,6 +221,13 @@ const fakeVscode: Json = {
     },
     showQuickPick: async (items: Json[], options?: Json) => { seen.quickPickOptions.push(options ?? {}); return quickPickAnswer(items); },
     showOpenDialog: async (options?: Json) => { seen.openDialogOptions.push(options ?? {}); return openDialogAnswer ? [new FakeUri(openDialogAnswer)] : undefined; },
+    withProgress: async (options: Json, task: (progress: Json, token: Json) => Promise<unknown>) => {
+      seen.progress.push(options);
+      const listeners: Array<() => void> = [];
+      const token = { isCancellationRequested: false, onCancellationRequested: (listener: () => void) => { listeners.push(listener); return noop(); } };
+      progressCancel = () => { token.isCancellationRequested = true; for (const listener of listeners) listener(); };
+      try { return await task({ report() {} }, token); } finally { progressCancel = undefined; }
+    },
     showInputBox: async (options?: Json) => { seen.inputBoxes.push(options ?? {}); return inputBoxAnswer(options ?? {}, seen.inputBoxes.length - 1); },
     showNotebookDocument: async () => ({}),
     createWebviewPanel: (viewType: string) => { const p = fakePanel(viewType); seen.panels.push(p); return p; },
@@ -1475,6 +1492,72 @@ async function main() {
         expect(!everythingShown().includes(token), "still no token anywhere the person can see");
       } finally {
         inputBoxAnswer = () => undefined;
+        await moodle.close();
+      }
+    }
+  }
+
+  // Lot 2, S6: the plugin route of « Studium: Connect a Moodle site… » against the fake Moodle with the plugin. The
+  // browser confirms by the fake (approveConnect), so no paste box is shown; cancelling the progress writes nothing; a
+  // refused exchange saves nothing; in a remote window the mobile path runs.
+  {
+    const connect = seen.commands.get("studium.connectMoodle");
+    if (connect) {
+      const token = Array.from({ length: 4 }, () => Math.random().toString(16).slice(2, 10).padEnd(8, "0")).join("");
+      const pluginToken = Array.from({ length: 4 }, () => Math.random().toString(16).slice(2, 10).padEnd(8, "0")).join("");
+      const moodle = await startFakeMoodle({ token, plugin: {}, pluginToken });
+      const siteFolder = join(isolation.studiumHome, "moodle");
+      const siteFiles = () => (existsSync(siteFolder) ? readdirSync(siteFolder).filter((n) => n.endsWith(".json")) : []);
+      const savedRoute = () => (siteFiles().length === 1 ? (JSON.parse(readFileSync(join(siteFolder, siteFiles()[0]!), "utf8")) as { route?: string }).route : undefined);
+      const everythingShown = () => JSON.stringify([seen.infos, seen.errors, seen.outputLines, seen.opened.map((u) => u.split("?")[0]), seen.progress, seen.inputBoxes.map((b) => [b.prompt, b.placeHolder, b.value])]);
+      const addressOnly = (from: number) => (_options: Json, index: number) => (index === from ? moodle.url : undefined);
+      try {
+        rmSync(siteFolder, { recursive: true, force: true });
+        // The whole flow: the address, the browser confirms, the key is exchanged. No paste box.
+        const boxesBefore = seen.inputBoxes.length, infosBefore = seen.infos.length, openedBefore = seen.opened.length, progressBefore = seen.progress.length;
+        inputBoxAnswer = addressOnly(boxesBefore);
+        openExternalHook = (url) => moodle.approveConnect(url, "teacher");
+        await connect();
+        expect(seen.inputBoxes.length === boxesBefore + 1, "the plugin route shows the address box only, no paste box");
+        expect(seen.opened.length === openedBefore + 1 && seen.opened.at(-1)!.startsWith(moodle.url + "/local/studium/connect.php?"), `the browser is opened on the plugin's connect page (got ${(seen.opened.at(-1) ?? "").split("?")[0]})`);
+        const openedUrl = new URL(seen.opened.at(-1) ?? "http://x/");
+        expect(openedUrl.searchParams.get("state")?.length === 32 && /^[A-Za-z0-9_-]{43}$/.test(openedUrl.searchParams.get("challenge") ?? ""), "the address carries a state and a challenge");
+        expect(siteFiles().length === 1 && savedRoute() === "plugin", `the site file appears under the isolated STUDIUM_HOME with route plugin (got ${JSON.stringify(siteFiles())}, ${savedRoute()})`);
+        expect(seen.progress.length === progressBefore + 1 && seen.progress.at(-1)?.cancellable === true && seen.progress.at(-1)?.location === 15, "a cancellable notification waits for the confirmation");
+        const wanted = (openedUrl.searchParams.get("state") ?? "").slice(0, 8).toUpperCase();
+        expect(String(seen.progress.at(-1)?.title).includes(`${wanted.slice(0, 4)}-${wanted.slice(4)}`), `the notification carries the code the page shows (got ${seen.progress.at(-1)?.title})`);
+        expect(seen.infos.length === infosBefore + 1 && /plugin/i.test(seen.infos.at(-1) ?? "") && /hidden|masqué/.test(seen.infos.at(-1) ?? ""), `the person is told the site is connected through the plugin (got ${seen.infos.at(-1)})`);
+        expect(!everythingShown().includes(pluginToken) && !everythingShown().includes(token), "no message, prompt or log line holds a key");
+        expect(!JSON.stringify(seen.opened).includes(pluginToken) && !moodle.callbacks.join(" ").includes(pluginToken), "no address holds the key");
+
+        // Cancelling the notification writes nothing and says nothing is wrong.
+        rmSync(siteFolder, { recursive: true, force: true });
+        const cancelFrom = seen.inputBoxes.length, errorsBefore = seen.errors.length, infosCancel = seen.infos.length;
+        inputBoxAnswer = addressOnly(cancelFrom);
+        openExternalHook = () => { progressCancel?.(); };
+        await connect();
+        expect(siteFiles().length === 0, "cancelling the progress writes nothing");
+        expect(seen.errors.length === errorsBefore && seen.infos.length === infosCancel, "and neither an error nor a success is shown");
+
+        // A code that expired before the exchange: refused by its Moodle errorcode, nothing saved.
+        const expiredFrom = seen.inputBoxes.length;
+        inputBoxAnswer = addressOnly(expiredFrom);
+        openExternalHook = async (url) => { await moodle.approveConnect(url, "teacher"); moodle.expireConnectCodes(); };
+        await connect();
+        expect(siteFiles().length === 0 && /invalidcode/.test(seen.errors.at(-1) ?? ""), `an expired code is refused by its errorcode, nothing saved (got ${seen.errors.at(-1)})`);
+        expect(!everythingShown().includes(pluginToken), "still no key anywhere the person can see");
+
+        // A remote window (the browser is not on the machine of the loopback): the mobile path runs.
+        const remoteFrom = seen.inputBoxes.length, progressRemote = seen.progress.length, openedRemote = seen.opened.length;
+        fakeVscode.env.remoteName = "ssh-remote";
+        openExternalHook = undefined;
+        inputBoxAnswer = (_options, index) => (index === remoteFrom ? moodle.url : moodle.tokenAddress(new URL(seen.opened.at(-1) ?? "http://x/").searchParams.get("passport") ?? "", "teacher"));
+        try { await connect(); } finally { fakeVscode.env.remoteName = undefined; }
+        expect(seen.inputBoxes.length === remoteFrom + 2 && seen.progress.length === progressRemote, "in a remote window the paste box is shown and no waiting notice");
+        expect(seen.opened.at(openedRemote)?.startsWith(moodle.url + "/admin/tool/mobile/launch.php?") === true && savedRoute() === "mobile", `and the site is saved by the mobile route (got ${savedRoute()})`);
+      } finally {
+        inputBoxAnswer = () => undefined;
+        openExternalHook = undefined;
         await moodle.close();
       }
     }
