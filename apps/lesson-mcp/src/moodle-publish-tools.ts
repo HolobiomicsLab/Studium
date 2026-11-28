@@ -35,11 +35,15 @@ export const SHARE_BY_HAND_PAGE = `${REPOSITORY_URL}/blob/main/docs/teach/share-
 const FINGERPRINT_LENGTH = 12;
 const MAX_NAME = 255;
 
-/** The plugin's errorcodes (MoodleError.moodleErrorcode) and the tool's codes for them (plan P10). */
-const PLUGIN_CODES: Readonly<Record<string, string>> = {
+/** The plugin's errorcodes (MoodleError.moodleErrorcode) and the tool's codes for them (plan P10). invalidinput and
+ *  invaliddraft are the plugin's own checks of a value's shape and of the upload; the tools send values that pass
+ *  them, so either means a bug or a plugin stricter than this release knows. */
+export const PLUGIN_TOOL_CODES: Readonly<Record<string, string>> = {
   writesdisabled: "writes_disabled", nopermissions: "permission_denied", sectionnotfound: "section_not_found",
   alreadypublished: "already_published", notstudiumitem: "not_studium_item", invalidquestion: "invalid_question",
+  invalidinput: "invalid_input", invaliddraft: "invalid_draft",
 };
+const PLUGIN_CODES = PLUGIN_TOOL_CODES;
 
 /** A refusal that carries more than a message (already_published names the cmid). */
 class PublishRefusal extends MoodleToolError {

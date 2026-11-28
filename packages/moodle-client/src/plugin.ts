@@ -21,7 +21,11 @@ export const PLUGIN_FUNCTIONS = {
 } as const;
 
 /** The plugin's errorcodes the tools translate. */
-export const PLUGIN_ERRORCODES = ["writesdisabled", "nopermissions", "sectionnotfound", "invaliddraft", "alreadypublished", "notstudiumitem", "invalidquestion"] as const;
+export const PLUGIN_ERRORCODES = [
+  "writesdisabled", "nopermissions", "sectionnotfound", "invalidinput", "invaliddraft", "alreadypublished", "notstudiumitem", "invalidquestion",
+  // The code exchange's one error (no oracle); only finishPluginConnect meets it.
+  "invalidcode",
+] as const;
 
 export interface PluginPublicInfo { release: string; version: number; connectEnabled: boolean; connectUrl: string; service: string }
 export interface PublishedItem { cmid: number; kind: "lesson" | "quiz"; bundleId: string; lessonSha256: string; visible: boolean }
