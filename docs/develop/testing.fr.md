@@ -48,6 +48,7 @@ Suites à connaître :
 | Suite | Ce qu'elle établit |
 |---|---|
 | `apps/lesson-mcp/src/learn-and-review.e2e.test.ts` | de « je veux apprendre X » à la première question en six appels d'outils Studium, puis une révision une semaine plus tard après redémarrage du serveur |
+| `packages/moodle-client` et `apps/lesson-mcp/src/moodle-*.test.ts` | le connecteur Moodle face à un faux Moodle (`@studium/moodle-client/fake-moodle`) qui écoute sur 127.0.0.1 et répond comme Moodle 5.3 : aucun test n'atteint un vrai site, aucun n'écrit sous `~/.studium` ou `~/Downloads`, et l'un cherche la clé dans toutes les sorties des outils. Face à un vrai Moodle, le connecteur se vérifie à la main, sur un site local avec des comptes inventés, hors de la CI |
 | `packages/lesson-session-host` (`host.*.test.ts`, `public-scene.test.ts`) | masquage des clés, libération des passages à la sortie de scène, plan d'étude, état durable |
 | `apps/lesson-server` (`server.redaction.test.ts`) | le serveur HTTP n'envoie jamais de clé de réponse |
 | `apps/teacher-dashboard` | pages du tableau de bord et alternatives textuelles des graphiques (Vitest) ; `pnpm --filter @studium/teacher-dashboard test:e2e` lance les tests d'intégration Playwright |

@@ -47,6 +47,7 @@ Notable suites:
 | Suite | What it proves |
 |---|---|
 | `apps/lesson-mcp/src/learn-and-review.e2e.test.ts` | from "learn X" to the first question in six Studium tool calls, then a review a week later after a server restart |
+| `packages/moodle-client` and `apps/lesson-mcp/src/moodle-*.test.ts` | the Moodle connector against a fake Moodle (`@studium/moodle-client/fake-moodle`) that listens on 127.0.0.1 and answers as Moodle 5.3 does: no test reaches a real site, none writes under `~/.studium` or `~/Downloads`, and one searches every output of the tools for the token. Against a real Moodle the connector is checked by hand, on a local site with invented accounts, outside CI |
 | `packages/lesson-session-host` (`host.*.test.ts`, `public-scene.test.ts`) | redaction of answer keys, release of passages on leave, study plan, durable state |
 | `apps/lesson-server` (`server.redaction.test.ts`) | the HTTP server never sends an answer key |
 | `apps/teacher-dashboard` | dashboard pages and chart text alternatives (Vitest); `pnpm --filter @studium/teacher-dashboard test:e2e` runs Playwright integration tests |
