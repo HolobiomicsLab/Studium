@@ -10,7 +10,7 @@ import {
   inspectLessonArchiveBytes, LessonArchiveError, MAX_ARCHIVE_FILE_BYTES, type LessonArchiveErrorCode, type LessonArchiveSummary,
 } from "./lesson-archive.js";
 
-export type PublishRefusal = "not_a_lesson_file" | "no_approval" | "stale_approval" | "incomplete_approval" | "self_study";
+export type PublishRefusal = "not_a_lesson_file" | "not_a_pack_file" | "no_approval" | "stale_approval" | "incomplete_approval" | "self_study";
 
 export class PublishCheckError extends Error {
   readonly code: PublishRefusal | LessonArchiveErrorCode;
@@ -35,7 +35,9 @@ const LESSON_FILE_SUFFIX = ".studium.zip";
 /**
  * A regular file named *.studium.zip, passing route A's archive check, whose approval.json is recorded, matches the
  * lesson.json bytes it holds (the digest is recomputed from the archive, never taken from the record), carries a
- * reviewed_at, and whose lesson is not a self-study one. Throws PublishCheckError; a route A failure keeps its
+ * reviewed_at, and whose lesson is not a self-study one. An archive holding any member pack does not write (anything but
+ * lesson.json, approval.json and files under assets/) is not_a_pack_file: route A's import drops such members, but the
+ * course would hand the whole file to its students, class telemetry or contributions included (review M1). Throws PublishCheckError; a route A failure keeps its
  * LessonArchiveError code under PublishCheckError.
  */
 export async function readPublishableLesson(path: string): Promise<PublishableLesson> {
@@ -61,6 +63,11 @@ export async function readPublishableLesson(path: string): Promise<PublishableLe
     throw error;
   }
   const { summary, lesson } = checked;
+  if (summary.ignoredMembers !== 0) {
+    throw new PublishCheckError("not_a_pack_file",
+      "this file was not made by pack: it holds " + summary.ignoredMembers + " member" + (summary.ignoredMembers === 1 ? "" : "s") +
+      " pack never writes (beside lesson.json, approval.json and assets/), and may hold other data, such as a class's telemetry: pack the lesson with Studium and publish the file pack writes");
+  }
   if (!summary.approval.recorded) throw new PublishCheckError("no_approval", "the lesson file has no approval record: approve the lesson, then pack it again");
   if (!summary.approval.matches) throw new PublishCheckError("stale_approval", "the approval record is not for this lesson (edited since approval, or not its approval): approve again, then pack again");
   if (!summary.approval.reviewed_at?.trim()) throw new PublishCheckError("incomplete_approval", "the approval record has no review date: approve again, then pack again");

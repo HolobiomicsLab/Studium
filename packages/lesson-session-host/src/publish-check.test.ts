@@ -150,3 +150,36 @@ describe("readPublishableLesson", () => {
     expect(await refusal(unsafe.path)).toBe("unsafe_member");
   });
 });
+
+describe("readPublishableLesson, an archive pack did not write (review M1)", () => {
+  // A lesson folder zipped by hand (Finder's « Compress », renamed): lesson.json, approval.json and assets/ as pack
+  // writes them, and also what pack never puts in a lesson file, such as the class telemetry, the contributions and
+  // Finder's own file. Route A's import drops those members; a course would hand them to every student.
+  const handZipped = () => packed({
+    members: [
+      { name: "assets/fig.txt", content: Buffer.from("figure") },
+      { name: "reviews/telemetry.jsonl", content: Buffer.from('{"learner":"x"}\n') },
+      { name: "community/contribution.json", content: Buffer.from("{}") },
+      { name: ".DS_Store", content: Buffer.from("finder") },
+    ],
+  });
+
+  it("refuses an approved archive holding any member pack does not write: not_a_pack_file", async () => {
+    expect(await refusal(handZipped().path)).toBe("not_a_pack_file");
+  });
+
+  it("says the file was not made by pack and may hold other data", async () => {
+    try { await readPublishableLesson(handZipped().path); throw new Error("expected a refusal"); }
+    catch (error) {
+      expect(error).toBeInstanceOf(PublishCheckError);
+      const message = (error as PublishCheckError).message;
+      expect(message).toContain("not made by pack");
+      expect(message).toContain("other data");
+    }
+  });
+
+  it("refuses one stray member as well", async () => {
+    const made = packed({ members: [{ name: "notes.txt", content: Buffer.from("x") }] });
+    expect(await refusal(made.path)).toBe("not_a_pack_file");
+  });
+});
