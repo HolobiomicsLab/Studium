@@ -16,6 +16,7 @@ après l'[installation](../start/installation.fr.md) (`pnpm install` et un `.ven
 | [`interaction_report.py`](#interaction_reportpy) | Rapport d'usage agrégé de l'interface à deux voies à partir de la télémétrie consentie. |
 | [`pytest_all.py`](#pytest_allpy) | Toutes les suites de tests Python, un processus chacune. |
 | [`studium-mcp import`](#studium-mcp-import) | Mettre un fichier de leçon venu d'une page de cours dans votre bibliothèque, sans VS Code. |
+| [`studium-mcp moodle`](#studium-mcp-moodle) | Connecter Studium à votre propre compte Moodle pour que votre assistant puisse lire vos cours. |
 
 ## experience_packet.py
 
@@ -206,3 +207,15 @@ npx -y studium-mcp import --help
 - La bibliothèque est `<STUDIUM_HOME>/library` (`~/.studium/library` par défaut), le dossier que lit `play` : voir [Configuration](configuration.fr.md).
 
 Code de sortie : `0` importée ou déjà présente, `1` rien n'a été importé (refusée, déclinée ou personne à qui demander), `2` une erreur d'usage.
+
+## studium-mcp moodle
+
+Connecte Studium à votre propre compte Moodle pour que votre assistant puisse lire vos cours ; il ne fait que lire, rien n'est écrit dans Moodle. Comme `import`, il n'a besoin que de Node.js 20 ou plus récent. Le parcours complet, avec ce que Moodle voit et la façon de révoquer la clé, est dans [Connecter Studium à votre site Moodle](../teach/connect-a-moodle-site.fr.md).
+
+```bash
+npx -y studium-mcp moodle connect <site> [--no-browser]   # il faut un terminal ; --no-browser affiche l'adresse à ouvrir
+npx -y studium-mcp moodle status [<site>] [--check]       # --check demande à chaque site si la clé fonctionne encore
+npx -y studium-mcp moodle disconnect <site>               # ne supprime que la copie de la clé gardée par Studium
+```
+
+`<site>` est `https://…`, ou `http://` pour `127.0.0.1` seulement. La clé est enregistrée dans `<STUDIUM_HOME>/moodle/` (lisible par vous seul), jamais affichée, et valable 12 semaines par défaut ; c'est la même que celle de votre application Moodle, et seul Moodle peut la révoquer. La commande n'écrit qu'en anglais et n'appelle que le site que vous nommez. Code de sortie : `0` fait, `1` rien n'a été fait ou un `--check` a échoué, `2` une erreur d'usage.
