@@ -5,6 +5,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { SessionHost, resolvePersistence, type PersistenceConfig } from "@studium/lesson-session-host";
 import { buildMcpServer } from "./server.js";
+import { moodleToolsContext } from "./moodle-tools.js";
 import { SERVER_VERSION } from "./build-info.js";
 import { REPOSITORY_URL } from "./feedback.js";
 import { runPlay } from "./play.js";
@@ -180,7 +181,7 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
     ...(player ? { browserLink: (learnerId: string, bundleRef: string, language?: string) => player.linkFor(learnerId, bundleRef, language) } : {}),
   });
   served.host = host;
-  const server = buildMcpServer(host);
+  const server = buildMcpServer(host, { moodle: moodleToolsContext(process.env, homedir()) });
   const transport = new StdioServerTransport();
   await server.connect(transport);
   // MCP servers communicate over stdio — do NOT write logs to stdout (it corrupts the JSON-RPC stream). Use stderr.

@@ -5,7 +5,10 @@
 // start_review_session, rate_recall, and export_concept_map since 2026-11-06), the authoring tools (authoring-tools.ts: get_authoring_guide,
 // prepare_sources, create_lesson) and the teacher tools (teacher-tools.ts: review_lesson,
 // class_report) — the instructions a harness reads at connection, and the `learn` and `review`
-// prompts. get_server_info lists exactly the tools registered here.
+// prompts. Since INT-STUDIUM-066 (lot 1), also the four Moodle tools (moodle-tools.ts: moodle_status,
+// list_moodle_courses, list_moodle_course_content, fetch_moodle_sources), which read a Moodle site the
+// person connected; with no site connected they make no request. get_server_info lists exactly the tools
+// registered here.
 //
 // Lead decision I-11 keeps authoring, teacher and most study tools MCP-only. Owner exception of
 // 2026-11-05: HTTP also exposes rate_recall because its own lesson transition requests that rating;
@@ -25,17 +28,18 @@ import { AUTHORING_TOOL_NAMES, registerAuthoringTools } from "./authoring-tools.
 import { TEACHER_TOOL_NAMES, registerTeacherTools } from "./teacher-tools.js";
 import { FORM_TOOL_NAMES, registerFormTools } from "./form-tools.js";
 import { COMPANION_TOOL_NAMES, registerCompanionTools } from "./companion-tools.js";
+import { MOODLE_TOOL_NAMES, NO_MOODLE, registerMoodleTools, type MoodleToolsContext } from "./moodle-tools.js";
 import { getBuildInfo, SERVER_VERSION } from "./build-info.js";
 import { PANEL_TOOL_NAMES, UI_EXTENSION, registerPanelTools } from "./panel-tools.js";
 
 /** C1 study tools, defined in this file. */
 export const STUDY_TOOL_NAMES = ["export_concept_map", "get_study_plan", "list_lessons", "rate_recall", "start_review_session"] as const;
 /** Every tool buildMcpServer registers, sorted: the lesson operations, the study tools, the authoring
- * tools, the teacher tools, the form tool (form-tools.ts, a prototype), the panel tools (panel-tools.ts)
- * and the companion tool (companion-tools.ts). */
+ * tools, the teacher tools, the form tool (form-tools.ts, a prototype), the panel tools (panel-tools.ts),
+ * the companion tool (companion-tools.ts) and the Moodle tools (moodle-tools.ts). */
 export const TOOL_NAMES: readonly string[] = [
   ...LESSON_TOOL_NAMES, ...STUDY_TOOL_NAMES, ...AUTHORING_TOOL_NAMES, ...TEACHER_TOOL_NAMES, ...FORM_TOOL_NAMES, ...PANEL_TOOL_NAMES,
-  ...COMPANION_TOOL_NAMES,
+  ...COMPANION_TOOL_NAMES, ...MOODLE_TOOL_NAMES,
 ].sort();
 
 /** C4 self-rating grades, in FSRS order (lesson-session's SELF_RATING_CHOICES; a test pins the match). */
@@ -272,11 +276,12 @@ function authoringRoot(host: SessionHost): string {
 }
 
 /** How prepare_sources reads a source the assistant names by path (INT-STUDIUM-064): a relative path from
- * the folder the server was started in, `~/` from the user's home, and never a file of the library or the
- * data folder (lessons with their keys, the learner's progress and pseudonym secret). Local files only:
- * the server fetches nothing from the network. */
-function sourceFilePolicy(host: SessionHost): SourceFilePolicy {
-  const refusedRoots = [host.libraryRoot, host.persistence().data_dir].filter((root): root is string => !!root);
+ * the folder the server was started in, `~/` from the user's home, and never a file of the library, the
+ * data folder (lessons with their keys, the learner's progress and pseudonym secret) or the Moodle token
+ * folder (<STUDIUM_HOME>/moodle, INT-STUDIUM-066). Local files only: prepare_sources fetches nothing from
+ * the network; Moodle content comes through fetch_moodle_sources. */
+function sourceFilePolicy(host: SessionHost, moodle: MoodleToolsContext): SourceFilePolicy {
+  const refusedRoots = [host.libraryRoot, host.persistence().data_dir, moodle.storeRoot()].filter((root): root is string => !!root);
   return { base: process.cwd(), refusedRoots };
 }
 
@@ -350,7 +355,10 @@ function registerPrompts(server: McpServer): void {
 
 /** The MCP server over `host`: lesson operations, study, authoring and teacher tools, instructions and
  * prompts. */
-export function buildMcpServer(host: SessionHost): McpServer {
+/** `opts.moodle`: where the Moodle tools find the connected sites (moodleToolsContext); without it they are
+ * registered all the same and answer that no site is connected. */
+export function buildMcpServer(host: SessionHost, opts: { moodle?: MoodleToolsContext } = {}): McpServer {
+  const moodle = opts.moodle ?? NO_MOODLE;
   const server = new McpServer({ name: "studium-lesson", version: SERVER_VERSION }, { instructions: serverInstructions(host) });
   const panels = registerPanelTools(server, host);
   const registered: string[] = [...panels.names];
@@ -388,7 +396,7 @@ export function buildMcpServer(host: SessionHost): McpServer {
     // (learn-and-review.e2e.test.ts proves it through this server).
     onLessonWritten: () => {},
     judge: () => host.judge,
-    sourceFiles: () => sourceFilePolicy(host),
+    sourceFiles: () => sourceFilePolicy(host, moodle),
     draftLearner: (learnerId) => host.draftLearnerOf(learnerId),
     offer: (learnerId, courseRef) => host.lessonOffer(courseRef, learnerId, offerClient()),
   }));
@@ -397,6 +405,7 @@ export function buildMcpServer(host: SessionHost): McpServer {
   }));
   registered.push(...registerFormTools(server, host));
   registered.push(...registerCompanionTools(server, host));
+  registered.push(...registerMoodleTools(server, moodle));
   registerPrompts(server);
   logStartup(registered.length);
   return server;
