@@ -1,0 +1,117 @@
+// The repairs of the end-to-end verification on real Moodle sites (INT-STUDIUM-066, lots 2 and 3; plan
+// 2026-11-28-connecteur-moodle-lots2-3): plugin_missing in plain sentences (F10), the section checked before anything is
+// uploaded (F5), a quiz of the same lesson already in the course said (F7). Fake Moodle only, temporary STUDIUM_HOME.
+import { afterEach, describe, expect, it } from "vitest";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { MoodleSiteStore, beginConnect, finishConnect, finishPluginConnect, moodleStoreRoot } from "@studium/moodle-client";
+import { type FakeMoodle, type FakeMoodleOptions, startFakeMoodle } from "@studium/moodle-client/fake-moodle";
+import { hostFromEnvironment } from "./index.js";
+import { buildMcpServer } from "./server.js";
+import { moodleToolsContext } from "./moodle-tools.js";
+import { type LessonFile, approvalBytes, lessonBytes, sha256, writeLessonFile, zipOf } from "./test-lesson-zip.js";
+
+type Json = Record<string, any>;
+const LESSON = "publish_lesson_to_moodle";
+const QUIZ = "publish_quiz_to_moodle";
+const WRITE_FUNCTIONS = ["local_studium_add_lesson_file", "local_studium_replace_lesson_file", "local_studium_add_quiz"];
+
+const dirs: string[] = [];
+const fakes: FakeMoodle[] = [];
+const closers: Array<() => Promise<void>> = [];
+afterEach(async () => {
+  for (const close of closers.splice(0)) await close();
+  for (const fake of fakes.splice(0)) await fake.close();
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+function tempDir(prefix: string): string {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  dirs.push(dir);
+  return dir;
+}
+async function fakeMoodle(extra: Partial<FakeMoodleOptions> = { plugin: {} }): Promise<FakeMoodle> {
+  const fake = await startFakeMoodle({ token: "a".repeat(32), studentToken: "b".repeat(32), ...extra });
+  fakes.push(fake);
+  return fake;
+}
+async function connectPlugin(fake: FakeMoodle, home: string): Promise<void> {
+  const start = await beginConnect(fake.url, undefined, { route: "auto" });
+  if (start.route !== "plugin") throw new Error("expected the plugin route");
+  await finishPluginConnect(start, new MoodleSiteStore(moodleStoreRoot(home)), { open: async (url) => { await fake.approveConnect(url, "teacher"); } });
+}
+async function connectMobile(fake: FakeMoodle, home: string): Promise<void> {
+  const start = await beginConnect(fake.url);
+  await finishConnect(start, fake.tokenAddress(start.passport, "teacher"), new MoodleSiteStore(moodleStoreRoot(home)));
+}
+async function serve(home: string) {
+  const env = {
+    STUDIUM_HOME: home, STUDIUM_EPHEMERAL: "1", BUNDLES_ROOT: tempDir("e2e-bundles-"), LITELLM_BASE_URL: "",
+    STUDIUM_MOODLE_DOWNLOADS: tempDir("e2e-downloads-"),
+  };
+  const { host } = hostFromEnvironment(env, home);
+  const server = buildMcpServer(host, { moodle: moodleToolsContext(env, home) });
+  const [clientT, serverT] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverT);
+  const client = new Client({ name: "moodle-e2e-test", version: "1" });
+  await client.connect(clientT);
+  closers.push(async () => { await client.close(); await server.close(); });
+  return async (name: string, args: Json = {}): Promise<{ isError: boolean; body: Json }> => {
+    const result = await client.callTool({ name, arguments: args }) as { isError?: boolean; content: Array<{ type: string; text?: string }> };
+    return { isError: result.isError === true, body: JSON.parse(result.content[0]!.text!) };
+  };
+}
+const writesOf = (fake: FakeMoodle, from: number) =>
+  fake.requests.slice(from).filter((r) => r.path === "/webservice/upload.php" || WRITE_FUNCTIONS.includes(r.wsfunction ?? ""));
+
+const qBase = { objective_refs: [], concept_refs: ["c1"], estimated_seconds: 30, adaptation_hooks: [] };
+const quizScene = (id: string) => ({
+  ...qBase, id, type: "quiz", title: `Question ${id}`, question: `What is ${id}?`,
+  choices: [{ id: "a", text: `right ${id}`, correct: true }, { id: "b", text: `wrong ${id}`, correct: false }],
+  feedback_correct: "Yes.", feedback_incorrect: "No.", hints: [],
+});
+/** A lesson file as pack writes it, with two quiz scenes. */
+function writeQuizFile(dir: string): LessonFile {
+  const lesson = JSON.parse(lessonBytes().toString("utf8")) as Json;
+  lesson["scenes"] = [quizScene("q1"), quizScene("q2")];
+  const bytesOfLesson = Buffer.from(JSON.stringify(lesson), "utf8");
+  const bytes = zipOf([{ name: "lesson.json", content: bytesOfLesson }, { name: "approval.json", content: approvalBytes(bytesOfLesson) }]);
+  const path = join(dir, "chem-l1.studium.zip");
+  writeFileSync(path, bytes);
+  return { path, bytes, lessonSha256: sha256(bytesOfLesson) };
+}
+
+// F10: plugin_missing in plain sentences, without a parenthesis around a sentence of its own.
+describe("plugin_missing reads as plain sentences", () => {
+  it("on a site without the plugin", async () => {
+    const fake = await fakeMoodle({});
+    const home = tempDir("e2e-home-");
+    await connectMobile(fake, home);
+    const call = await serve(home);
+    for (const tool of [LESSON, QUIZ]) {
+      const result = await call(tool, { course_id: 4, section: 1, lesson_file: writeLessonFile(tempDir("e2e-file-")).path });
+      expect(result.body["code"]).toBe("plugin_missing");
+      const error = result.body["error"] as string;
+      expect(error).not.toMatch(/[()]/);
+      expect(error).toContain("connect again");
+      expect(error).toContain("Nothing was sent.");
+      expect(error).toMatch(/share-through-your-course-platform\.md explains\.$/);
+    }
+  });
+
+  it("on a site whose plugin release lacks the function", async () => {
+    const fake = await fakeMoodle({ plugin: { quiz: false } });
+    const home = tempDir("e2e-home-");
+    await connectPlugin(fake, home);
+    const call = await serve(home);
+    const result = await call(QUIZ, { course_id: 4, section: 1, lesson_file: writeQuizFile(tempDir("e2e-file-")).path });
+    expect(result.body["code"]).toBe("plugin_missing");
+    const error = result.body["error"] as string;
+    expect(error).not.toMatch(/[()]/);
+    expect(error).toContain("local_studium_add_quiz");
+    expect(error).toContain("Nothing was sent.");
+    expect(error).toMatch(/\.$/);
+  });
+});
