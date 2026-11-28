@@ -55,8 +55,10 @@ export interface FakeMoodleOptions {
   fileUrlOrigin?: string;
   pdfBytes?: Uint8Array;
   /** The plugin local_studium is installed (absent: no plugin, as in lot 1). writes and connect are its two settings
-   *  (on by default); mobileMember adds its functions to the mobile service (the fallback). */
-  plugin?: { writes?: boolean; connect?: boolean; mobileMember?: boolean };
+   *  (on by default); mobileMember adds its functions to the mobile service (the fallback); quiz: false is a plugin
+   *  release without local_studium_add_quiz (the real plugin's current one): its service lists no such function and
+   *  Moodle answers a call to it as a function it does not have. */
+  plugin?: { writes?: boolean; connect?: boolean; mobileMember?: boolean; quiz?: boolean };
   /** Keys of the plugin's service, for the teacher (7), the student (8) and a non-editing teacher (9); invented when absent. */
   pluginToken?: string;
   pluginStudentToken?: string;
@@ -103,7 +105,11 @@ function moodleError(exception: string, errorcode: string, message: string) {
 export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMoodle> {
   const requests: FakeMoodle["requests"] = [];
   let tokenState: "valid" | "expired" | "revoked" = "valid";
-  const plugin = opts.plugin === undefined ? null : { writes: opts.plugin.writes !== false, connect: opts.plugin.connect !== false, mobileMember: opts.plugin.mobileMember === true };
+  const plugin = opts.plugin === undefined ? null : {
+    writes: opts.plugin.writes !== false, connect: opts.plugin.connect !== false, mobileMember: opts.plugin.mobileMember === true, quiz: opts.plugin.quiz !== false,
+  };
+  /** The functions of the plugin release installed. */
+  const pluginFunctions = plugin === null || plugin.quiz ? PLUGIN_FUNCTIONS : PLUGIN_FUNCTIONS.filter((f) => f !== "local_studium_add_quiz");
   const pluginTokens: Record<User, string> = {
     teacher: opts.pluginToken ?? randomBytes(16).toString("hex"),
     student: opts.pluginStudentToken ?? randomBytes(16).toString("hex"),
@@ -241,7 +247,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
   /** The plugin's REST functions (null: not one of them). Checks in the plugin's order: parameters, writes on, the course
    *  (validate_context), the capabilities, the section. */
   const pluginRest = (user: User, token: string, fn: string, params: URLSearchParams): unknown => {
-    if (!PLUGIN_FUNCTIONS.includes(fn)) return null;
+    if (!pluginFunctions.includes(fn)) return null;
     const invalidParameter = () => moodleError("invalid_parameter_exception", "invalidparameter", "Invalid parameter value detected");
     const pluginError = (errorcode: string, message: string) => moodleError("moodle_exception", errorcode, message);
     const editor = user === "teacher";
@@ -379,7 +385,11 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
   };
 
   const rest = (user: User, fn: string, params: URLSearchParams, token = ""): unknown => {
-    if (PLUGIN_FUNCTIONS.includes(fn) && opensPlugin(token)) return pluginRest(user, token, fn, params);
+    if (pluginFunctions.includes(fn) && opensPlugin(token)) return pluginRest(user, token, fn, params);
+    // A function the site does not have: external_function_info(MUST_EXIST) in the web service server.
+    if (fn.startsWith("local_studium_") && !pluginFunctions.includes(fn) && plugin !== null) {
+      return moodleError("dml_missing_record_exception", "invalidrecord", "Can't find data record in database table external_functions.");
+    }
     const student = user === "student";
     const courseIds = () => [...params.entries()].filter(([k]) => k.startsWith("courseids[")).map(([, v]) => Number(v));
     switch (fn) {
@@ -387,7 +397,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         return {
           sitename: "Dockerized_Moodle", ...USERS[user], firstname: "", lastname: "", lang: "en", siteurl: url,
           userpictureurl: `${url}/theme/image.php/boost/core/1/u/f1`,
-          functions: (pluginUserOf(token) !== null ? [...READ, ...PLUGIN_FUNCTIONS] : [...READ, "tool_mobile_get_config", "core_user_get_users_by_field", ...(opensPlugin(token) ? PLUGIN_FUNCTIONS : [])])
+          functions: (pluginUserOf(token) !== null ? [...READ, ...pluginFunctions] : [...READ, "tool_mobile_get_config", "core_user_get_users_by_field", ...(opensPlugin(token) ? pluginFunctions : [])])
             .map((name) => ({ name, version: "2026100500" })),
           downloadfiles: 1, uploadfiles: 1, release: "5.3.1 (Build: 20261112)", version: "2026100501", mobilecssurl: "",
           advancedfeatures: [], usercanmanageownfiles: true, userquota: 0, usermaxuploadfilesize: -1, userhomepage: 1,

@@ -72,7 +72,14 @@ async function checkedLesson(path: string): Promise<PublishableLesson> {
 
 /** The site's saved information lists the plugin functions the tool needs (no request), else plugin_missing. */
 function requirePlugin(functions: readonly string[], needed: string[], siteUrl: string): void {
-  if (!needed.every((f) => functions.includes(f))) {
+  const lacking = needed.filter((f) => !functions.includes(f));
+  if (lacking.length > 0 && functions.includes(PLUGIN_FUNCTIONS.info)) {
+    // The plugin is there, but its release (or its service) lacks this function: a release before the quiz, say.
+    throw new MoodleToolError("plugin_missing",
+      `The Studium plugin on ${siteUrl} does not offer ${lacking.join(", ")}: its release is older than this tool, or its service lacks the function. ` +
+      `Nothing was sent. The site's administrators update the plugin; the person then connects again (${connectHint(siteUrl)}).`);
+  }
+  if (lacking.length > 0) {
     throw new MoodleToolError("plugin_missing",
       `${siteUrl} has no Studium plugin, or it was installed after the person connected: they connect again (${connectHint(siteUrl)}) ` +
       `Meanwhile they can share the lesson file by hand, as ${SHARE_BY_HAND_PAGE} explains.`);
