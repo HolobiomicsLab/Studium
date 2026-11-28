@@ -88,6 +88,7 @@ async function connect(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   const start = await beginConnect(args.site ?? '', deps.fetch);
   if (start.config.typeoflogin === 1) {
     print('This site lets people sign in with a password. Studium never asks for your password: sign in on the Moodle page that opens, as you do for the Moodle app.');
+    print('That page works only right after you sign in: if you are already signed in to Moodle in this browser, sign out of Moodle there first.');
   }
   print(`Site: ${shownText(start.config.sitename, 200)} (${shownText(start.siteUrl, 300)})`);
   print('Sign in on this page, then copy the link that starts with moodlemobile://token= (right-click the "Click here if the app does not open automatically" link):');
@@ -96,7 +97,12 @@ async function connect(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
     try { deps.openBrowser(start.launch); print('Opening your browser. If it does not open, open the address above in your browser.'); }
     catch { print('Could not open a browser: open the address above in your browser.'); }
   }
-  const pasted = await deps.askHidden('Paste the link here (nothing is shown): ');
+  let pasted: string;
+  try { pasted = await deps.askHidden('Paste the link here (nothing is shown): '); }
+  catch (error) {
+    if (error instanceof PromptCancelled) { print('Cancelled: nothing was saved.'); return CANCELLED_EXIT; }
+    throw error;
+  }
   const { summary, file } = await finishConnect(start, pasted, storeOf(deps), deps.fetch);
   print('Connected.');
   for (const line of summaryLines(summary)) print(line);
@@ -135,7 +141,7 @@ function disconnect(args: MoodleArgs, deps: MoodleDeps): number {
   return 0;
 }
 
-/** Runs the command; the exit code: 0 done, 1 nothing was done or a check failed. */
+/** Runs the command; the exit code: 0 done, 1 nothing was done or a check failed, CANCELLED_EXIT the person cancelled. */
 export async function runMoodleCommand(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   try {
     if (args.verb === 'connect') return await connect(args, deps);
@@ -149,26 +155,63 @@ export async function runMoodleCommand(args: MoodleArgs, deps: MoodleDeps): Prom
 
 const CTRL_C = String.fromCharCode(3);
 const CTRL_D = String.fromCharCode(4);
+const ESC = String.fromCharCode(27);
 const DELETE = String.fromCharCode(127);
 
-/** Reads a line from the terminal without echo (raw mode); Ctrl+C or Ctrl+D ends it. */
-function askHiddenOnTerminal(question: string): Promise<string> {
-  const input = process.stdin;
-  process.stdout.write(question);
+/** The person cancelled the prompt (Ctrl+C, Ctrl+D, or standard input ended before anything was typed). */
+export class PromptCancelled extends Error {
+  constructor() { super('cancelled'); this.name = 'PromptCancelled'; }
+}
+
+/** The exit code of a connect the person cancelled at the prompt (as a shell gives for Ctrl+C). */
+export const CANCELLED_EXIT = 130;
+
+/** The streams the hidden prompt reads and writes: process.stdin and process.stdout, or a test's. */
+export interface HiddenPromptIO {
+  input: NodeJS.EventEmitter & { resume(): unknown; pause(): unknown; setRawMode?: (mode: boolean) => unknown; isRaw?: boolean };
+  output: { write(text: string): unknown };
+}
+
+/** Reads a line from the terminal without echo (raw mode). A newline before anything is typed is skipped (a paste
+ *  that starts with one); the first newline after it ends the line. Escape sequences (arrow keys, bracketed-paste
+ *  marks) and other control keys do not enter the line. Ctrl+C or Ctrl+D rejects with PromptCancelled; the end of
+ *  the input gives what was typed (PromptCancelled when nothing was); an input error rejects. Raw mode is always
+ *  put back as it was. */
+export function askHiddenOnTerminal(question: string, io: HiddenPromptIO = { input: process.stdin, output: process.stdout }): Promise<string> {
+  const { input, output } = io;
+  output.write(question);
   return new Promise((accept, reject) => {
     let line = '';
-    const done = (finish: () => void): void => {
-      input.off('data', onData); input.setRawMode(false); input.pause(); process.stdout.write('\n'); finish();
+    // 0: text; 1: after ESC; 2: inside a CSI sequence (ESC [ ... final byte); 3: after ESC O (one more key).
+    let escape = 0;
+    let settled = false;
+    const wasRaw = input.isRaw === true;
+    const finish = (settle: () => void): void => {
+      if (settled) return;
+      settled = true;
+      input.off('data', onData); input.off('end', onEnd); input.off('error', onError);
+      try { input.setRawMode?.(wasRaw); } catch { /* the terminal is gone: nothing to restore */ }
+      try { input.pause(); output.write('\n'); } finally { settle(); }
     };
-    const onData = (chunk: Buffer): void => {
-      for (const ch of chunk.toString('utf8')) {
-        if (ch === '\r' || ch === '\n') return done(() => accept(line));
-        if (ch === CTRL_C || ch === CTRL_D) return done(() => reject(new Error('cancelled')));
-        if (ch === DELETE || ch === '\b') line = line.slice(0, -1);
-        else line += ch;
+    const onData = (chunk: Buffer | string): void => {
+      for (const ch of typeof chunk === 'string' ? chunk : chunk.toString('utf8')) {
+        const code = ch.codePointAt(0)!;
+        if (escape === 1) { escape = ch === '[' ? 2 : ch === 'O' ? 3 : 0; continue; }
+        if (escape === 2) { if (code >= 0x40 && code <= 0x7e) escape = 0; continue; }
+        if (escape === 3) { escape = 0; continue; }
+        if (ch === ESC) { escape = 1; continue; }
+        if (ch === CTRL_C || ch === CTRL_D) return finish(() => reject(new PromptCancelled()));
+        if (ch === '\r' || ch === '\n') { if (line.trim() !== '') return finish(() => accept(line)); line = ''; continue; }
+        if (ch === DELETE || ch === '\b') { line = [...line].slice(0, -1).join(''); continue; }
+        if (code < 0x20 || (code >= 0x80 && code < 0xa0)) continue;
+        line += ch;
       }
     };
-    input.setRawMode(true); input.resume(); input.on('data', onData);
+    const onEnd = (): void => finish(() => (line.trim() !== '' ? accept(line) : reject(new PromptCancelled())));
+    const onError = (): void => finish(() => reject(new Error('the terminal could not be read')));
+    try { input.setRawMode?.(true); } catch { /* not a terminal after all: the line is still read */ }
+    input.on('data', onData); input.on('end', onEnd); input.on('error', onError);
+    input.resume();
   });
 }
 
@@ -200,8 +243,7 @@ export async function runMoodle(argv: readonly string[]): Promise<void> {
   catch (error) { process.stderr.write(`studium-mcp moodle: ${error instanceof Error ? error.message : String(error)}\n`); process.exitCode = 2; return; }
   process.exitCode = await runMoodleCommand(args, {
     env: process.env, home: homedir(), interactive: process.stdin.isTTY === true,
-    // A cancelled prompt gives an empty line, which finishConnect refuses as not an address.
-    askHidden: async question => { try { return await askHiddenOnTerminal(question); } catch { return ''; } },
+    askHidden: question => askHiddenOnTerminal(question),
     openBrowser: openInBrowser,
     print: line => process.stdout.write(`${line}\n`),
   });
