@@ -172,10 +172,22 @@ function askHiddenOnTerminal(question: string): Promise<string> {
   });
 }
 
+/** The program and argv that open `url` in the person's browser. No shell on any platform: on win32 `cmd /c start`
+ *  would read each `&` of the launch address as a command separator (and `^`, `%` as its own syntax), so the
+ *  address goes, as one argument, to url.dll's FileProtocolHandler, by its absolute path (a rundll32.exe in the
+ *  current folder is never the one run). */
+export function browserCommand(url: string, platform: NodeJS.Platform = process.platform,
+  env: Readonly<Record<string, string | undefined>> = process.env): { command: string; args: string[]; shell: false } {
+  if (platform === 'win32') {
+    const systemRoot = env['SystemRoot'] ?? env['SYSTEMROOT'] ?? 'C:\\Windows';
+    return { command: `${systemRoot}\\System32\\rundll32.exe`, args: ['url.dll,FileProtocolHandler', url], shell: false };
+  }
+  return { command: platform === 'darwin' ? 'open' : 'xdg-open', args: [url], shell: false };
+}
+
 function openInBrowser(url: string): void {
-  const [command, args]: [string, string[]] = process.platform === 'darwin' ? ['open', [url]]
-    : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
-  const child = spawn(command, args, { stdio: 'ignore', detached: true });
+  const { command, args, shell } = browserCommand(url);
+  const child = spawn(command, args, { stdio: 'ignore', detached: true, shell, windowsHide: true });
   child.on('error', () => { /* the address is printed: the person opens it */ });
   child.unref();
 }
