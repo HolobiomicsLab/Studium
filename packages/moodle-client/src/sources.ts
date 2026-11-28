@@ -1,0 +1,177 @@
+// packages/moodle-client/src/sources.ts
+//
+// From course items the person chose to sources for prepare_sources. Text is read where Moodle has it
+// (a Page's content, a Label's or an Assignment's intro, a text file in strict UTF-8, an HTML file);
+// a PDF or an office document is downloaded byte for byte into <downloadsDir>/<site key>/<course>/,
+// for the assistant to extract the text itself; anything else is skipped with its reason. An item
+// over a cap is skipped whole: nothing is cut, and nothing partial is left on disk.
+import { createHash, randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { extname, join } from "node:path";
+import type { MoodleClient } from "./client.js";
+import { type CourseFile, type CourseModule, courseContent, moduleHtml } from "./course.js";
+import { MoodleError } from "./errors.js";
+import { htmlToText } from "./html-text.js";
+import { siteKey } from "./site-url.js";
+
+export type FetchedItem =
+  | { kind: "text"; cmid: number; file?: string; title: string; text: string; url: string }
+  | { kind: "download"; cmid: number; file: string; title: string; path: string; bytes: number; sha256: string; mimetype: string | null; url: string }
+  | { kind: "skipped"; cmid: number; file?: string; reason: string };
+
+export interface FetchOptions {
+  downloadsDir: string;
+  maxItems: number;
+  maxTextChars: number;
+  maxTotalChars: number;
+  maxFileBytes: number;
+  maxCallBytes: number;
+}
+
+const TEXT_EXT = new Set([".txt", ".md", ".markdown", ".csv", ".tsv", ".tex", ".rst"]);
+const TEXT_MIME = new Set(["text/plain", "text/markdown", "text/x-markdown", "text/csv"]);
+const HTML_EXT = new Set([".html", ".htm"]);
+const DOWNLOAD_EXT = new Set([".pdf", ".doc", ".docx", ".odt", ".ppt", ".pptx", ".odp", ".xls", ".xlsx", ".ods", ".rtf"]);
+/** Errors that say the connection itself is broken: every item would fail the same way. */
+const FATAL = new Set(["token_invalid", "token_expired", "unreachable", "timeout", "redirected", "not_moodle"]);
+
+type Take = "text" | "html" | "download" | null;
+
+export function fileTake(file: Pick<CourseFile, "path" | "mimetype">): "text" | "download" | null {
+  const take = classify(file);
+  return take === "html" ? "text" : take;
+}
+
+function classify(file: Pick<CourseFile, "path" | "mimetype">): Take {
+  const ext = extname(file.path).toLowerCase();
+  const mime = (file.mimetype ?? "").toLowerCase();
+  if (HTML_EXT.has(ext) || mime === "text/html") return "html";
+  if (TEXT_EXT.has(ext) || TEXT_MIME.has(mime)) return "text";
+  if (DOWNLOAD_EXT.has(ext) || mime === "application/pdf") return "download";
+  return null;
+}
+
+const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
+
+/** A file name safe in one folder: no separator, no parent reference, no control character. */
+function safeFileName(name: string, cmid: number): string {
+  const cleaned = [...name]
+    .map((ch) => (ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f || '/\\:*?"<>|'.includes(ch) ? "_" : ch))
+    .join("")
+    .replace(/^\.+/, "")
+    .trim();
+  return cleaned === "" || cleaned === "." || cleaned === ".." ? `file-${cmid}` : cleaned.slice(0, 200);
+}
+
+function sha256(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+/** Where the bytes go: the same name, or "name (2).ext" when a different file holds it; an identical file is reused. */
+function placeFile(dir: string, name: string, bytes: Uint8Array, digest: string): string {
+  mkdirSync(dir, { recursive: true });
+  const ext = extname(name);
+  const stem = name.slice(0, name.length - ext.length);
+  for (let n = 1; ; n += 1) {
+    const candidate = join(dir, n === 1 ? name : `${stem} (${n})${ext}`);
+    if (existsSync(candidate)) {
+      if (sha256(readFileSync(candidate)) === digest) return candidate;
+      continue;
+    }
+    const pending = join(dir, `.${randomBytes(6).toString("hex")}.part`);
+    try {
+      writeFileSync(pending, bytes, { flag: "wx" });
+      renameSync(pending, candidate);
+    } finally {
+      rmSync(pending, { force: true });
+    }
+    return candidate;
+  }
+}
+
+export async function fetchItems(
+  client: MoodleClient,
+  courseId: number,
+  items: readonly { cmid: number; file?: string }[],
+  opts: FetchOptions,
+): Promise<FetchedItem[]> {
+  const modules = new Map<number, CourseModule>();
+  for (const section of await courseContent(client, courseId)) for (const m of section.modules) modules.set(m.cmid, m);
+  let totalChars = 0;
+  let callBytes = 0;
+  const out: FetchedItem[] = [];
+
+  const skip = (item: { cmid: number; file?: string }, reason: string): FetchedItem =>
+    item.file === undefined ? { kind: "skipped", cmid: item.cmid, reason } : { kind: "skipped", cmid: item.cmid, file: item.file, reason };
+
+  const keepText = (base: { cmid: number; file?: string }, title: string, text: string, url: string): FetchedItem => {
+    if (text.trim() === "") return skip(base, "it holds no text");
+    if (text.length > opts.maxTextChars) return skip(base, `its text is longer than ${opts.maxTextChars} characters`);
+    if (totalChars + text.length > opts.maxTotalChars) return skip(base, `the texts of this call would go over ${opts.maxTotalChars} characters`);
+    totalChars += text.length;
+    return base.file === undefined ? { kind: "text", cmid: base.cmid, title, text, url } : { kind: "text", cmid: base.cmid, file: base.file, title, text, url };
+  };
+
+  const one = async (item: { cmid: number; file?: string }, index: number): Promise<FetchedItem> => {
+    if (index >= opts.maxItems) return skip(item, `over the limit of ${opts.maxItems} items for one call`);
+    const module = modules.get(item.cmid);
+    if (module === undefined) return skip(item, "not in this course, or not visible to you");
+
+    if (item.file === undefined && module.hasText) {
+      return keepText(item, module.name, htmlToText(await moduleHtml(client, courseId, module)), module.url);
+    }
+    let file: CourseFile | undefined;
+    if (item.file !== undefined) {
+      const wanted = item.file;
+      file = module.files.find((f) => f.path === wanted || f.path === `/${wanted}`);
+      if (file === undefined) return skip(item, "this module has no file of that name");
+    } else if (module.files.length === 1) {
+      file = module.files[0];
+    } else if (module.files.length > 1) {
+      return skip(item, `this module holds ${module.files.length} files: name the file to take`);
+    }
+    if (file === undefined) return skip(item, "this module has no text or file Studium reads");
+
+    const base = { cmid: item.cmid, file: file.path };
+    const take = classify(file);
+    if (take === null) return skip(base, `Studium does not read this kind of file (${file.mimetype ?? (extname(file.path) || "no extension")})`);
+    const title = module.files.length === 1 ? module.name : `${module.name}: ${baseName(file.path)}`;
+    const fileCap = () => `the file is larger than ${opts.maxFileBytes} bytes`;
+    const callCap = () => `the files of this call would go over ${opts.maxCallBytes} bytes for one call`;
+    if (file.size > opts.maxFileBytes) return skip(base, fileCap());
+    if (callBytes + file.size > opts.maxCallBytes) return skip(base, callCap());
+    const limit = Math.min(opts.maxFileBytes, opts.maxCallBytes - callBytes);
+    let got: { bytes: Uint8Array; mimetype: string | null };
+    try {
+      got = await client.download(file.fileUrl, limit);
+    } catch (e) {
+      if (e instanceof MoodleError && e.code === "too_large") return skip(base, limit < opts.maxFileBytes ? callCap() : fileCap());
+      throw e;
+    }
+    callBytes += got.bytes.byteLength;
+
+    if (take === "download") {
+      const digest = sha256(got.bytes);
+      const dir = join(opts.downloadsDir, siteKey(client.siteUrl), String(courseId));
+      const path = placeFile(dir, safeFileName(baseName(file.path), item.cmid), got.bytes, digest);
+      return { kind: "download", cmid: item.cmid, file: file.path, title, path, bytes: got.bytes.byteLength, sha256: digest, mimetype: got.mimetype ?? file.mimetype, url: module.url };
+    }
+    let text: string;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(got.bytes);
+    } catch {
+      return skip(base, "the file is not UTF-8 text");
+    }
+    return keepText(base, title, take === "html" ? htmlToText(text) : text, module.url);
+  };
+
+  for (const [index, item] of items.entries()) {
+    try {
+      out.push(await one(item, index));
+    } catch (e) {
+      if (!(e instanceof MoodleError) || FATAL.has(e.code)) throw e;
+      out.push(skip(item, e.message));
+    }
+  }
+  return out;
+}
