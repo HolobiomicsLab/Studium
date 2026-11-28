@@ -16,7 +16,7 @@ export type { CourseFile, CourseModule, CourseSection, CourseSummary, SiteInfo }
 export { MoodleSiteStore, PLUGIN_FUNCTION, SITE_SCHEMA, moodleStoreRoot } from "./site-store.js";
 export type { Route, SiteSummary } from "./site-store.js";
 export { PLUGIN_CONNECT_TIMEOUT_MS, beginConnect, finishConnect, finishPluginConnect } from "./connect.js";
-export type { ConnectStart, MobileStart, PluginStart } from "./connect.js";
+export type { ConnectStart, MobileStart, PluginStart, PreviousKey } from "./connect.js";
 export { CALLBACK_PATH, listenForCode } from "./loopback.js";
 export type { CodeListener } from "./loopback.js";
 export { fetchItems, fileTake } from "./sources.js";

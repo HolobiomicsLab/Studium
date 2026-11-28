@@ -130,6 +130,10 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
     noneditor: opts.noneditingToken ?? randomBytes(16).toString("hex"),
   };
   const revoked = new Set<string>();
+  /** Keys issued by later connections: the plugin makes a fresh key per connection (generate_token), so a person who
+   *  connects again holds a new key; the first exchange of each person gives the key above, which tests compare. */
+  const laterTokens = new Map<string, User>();
+  const exchanged = new Set<User>();
   const published: FakeItem[] = [];
   const callbacks: string[] = [];
   const drafts = new Map<number, { userid: number; files: { filename: string; bytes: Uint8Array }[] }>();
@@ -233,7 +237,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
   /** The key of the plugin's service, when the plugin is installed and the key is not revoked. */
   const pluginUserOf = (token: string): User | null => {
     if (plugin === null || revoked.has(token)) return null;
-    return (Object.keys(pluginTokens) as User[]).find((u) => pluginTokens[u] === token) ?? null;
+    return (Object.keys(pluginTokens) as User[]).find((u) => pluginTokens[u] === token) ?? laterTokens.get(token) ?? null;
   };
 
   const userOf = (token: string | undefined): User | null => {
@@ -495,7 +499,13 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
     const computed = Buffer.from(createHash("sha256").update(verifier).digest("base64url"));
     const stored = Buffer.from(entry.challenge);
     if (computed.length !== stored.length || !timingSafeEqual(computed, stored)) return invalid;
-    return [{ error: false, data: { token: pluginTokens[entry.user] } }];
+    let token = pluginTokens[entry.user];
+    if (exchanged.has(entry.user)) {
+      token = randomBytes(16).toString("hex");
+      laterTokens.set(token, entry.user);
+    }
+    exchanged.add(entry.user);
+    return [{ error: false, data: { token } }];
   };
 
   const json = (res: ServerResponse, body: unknown, status = 200) => {

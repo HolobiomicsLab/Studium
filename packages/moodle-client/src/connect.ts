@@ -16,7 +16,7 @@ import { getSiteInfo } from "./course.js";
 import { MoodleError } from "./errors.js";
 import { launchAddress, newPassport, readTokenAddress } from "./launch.js";
 import { listenForCode } from "./loopback.js";
-import { getPluginPublicInfo, PLUGIN_FUNCTIONS, type PluginPublicInfo } from "./plugin.js";
+import { getPluginPublicInfo, PLUGIN_FUNCTIONS, revokeToken, type PluginPublicInfo } from "./plugin.js";
 import { PLUGIN_FUNCTION, type MoodleSiteStore, type SiteSummary } from "./site-store.js";
 import { normalizeSiteUrl } from "./site-url.js";
 
@@ -24,6 +24,11 @@ export interface MobileStart { route: "mobile"; siteUrl: string; config: PublicC
 /** code: the first 8 hexadecimal characters of the state as XXXX-XXXX, which the plugin's page shows too. */
 export interface PluginStart { route: "plugin"; siteUrl: string; config: PublicConfig; plugin: PluginPublicInfo; state: string; code: string }
 export type ConnectStart = MobileStart | PluginStart;
+
+/** What became of the plugin-route key this site had saved, when a plugin-route connection replaced it (review m6):
+ *  none, there was none (or it was a key of the mobile route, which is the Moodle app's too and is left alone);
+ *  revoked at Moodle; gone, Moodle had already dropped it; not_revoked, the revocation failed and it may still be live. */
+export type PreviousKey = "none" | "revoked" | "gone" | "not_revoked";
 
 /** How long finishPluginConnect waits for the person to confirm in the browser. */
 export const PLUGIN_CONNECT_TIMEOUT_MS = 10 * 60_000;
@@ -98,12 +103,13 @@ export async function finishConnect(
 /** The plugin route: listens on 127.0.0.1, calls open(<connect page>?port=&state=&challenge=), waits for the callback
  *  (PLUGIN_CONNECT_TIMEOUT_MS by default), exchanges the code with the verifier, then asks Moodle who the key belongs
  *  to: refused, nothing saved, unless its functions include local_studium_get_info. Saves with route "plugin". The key
- *  never leaves the package; a refused exchange is moodle_error with moodleErrorcode invalidcode. */
+ *  never leaves the package; a refused exchange is moodle_error with moodleErrorcode invalidcode. A plugin-route key
+ *  already saved for this site is revoked first, best effort (previousKey says how it went; a failure does not block). */
 export async function finishPluginConnect(
   start: PluginStart,
   store: MoodleSiteStore,
   opts: { open(url: string): void | Promise<void>; timeoutMs?: number; signal?: AbortSignal; fetch?: typeof fetch },
-): Promise<{ summary: SiteSummary; file: string }> {
+): Promise<{ summary: SiteSummary; file: string; previousKey: PreviousKey }> {
   const origin = new URL(start.siteUrl).origin;
   const verifier = randomBytes(32).toString("hex");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
@@ -133,8 +139,21 @@ export async function finishPluginConnect(
   if (!info.functions.includes(PLUGIN_FUNCTION)) {
     throw new MoodleError("access_denied", `The key ${origin} gave does not open the Studium plugin's functions: nothing was saved. Ask the site's administrators to check the plugin's service.`);
   }
+  const previousKey = await revokeSavedPluginKey(start.siteUrl, store, opts.fetch);
   const file = store.save(start.siteUrl, token, info, "plugin");
   const summary = store.summary(start.siteUrl);
   if (summary === null) throw new MoodleError("moodle_error", `The connection to ${origin} was saved but cannot be read back.`);
-  return { summary, file };
+  return { summary, file, previousKey };
+}
+
+/** Revokes the plugin-route key saved for this site, if any, before a new one replaces it; never throws. */
+async function revokeSavedPluginKey(siteUrl: string, store: MoodleSiteStore, fetchImpl?: typeof fetch): Promise<PreviousKey> {
+  if (store.summary(siteUrl)?.route !== "plugin") return "none";
+  try {
+    const opened = store.open(siteUrl, fetchImpl);
+    if (opened === null) return "not_revoked";
+    return (await revokeToken(opened.client)) > 0 ? "revoked" : "gone";
+  } catch {
+    return "not_revoked";
+  }
 }

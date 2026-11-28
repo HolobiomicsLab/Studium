@@ -35,7 +35,7 @@ import { hostPhrase, lessonReadyMessage } from "./host-phrases.js";
 import { inspectLessonArchive, installLessonArchive, type InstallOutcome } from "@studium/lesson-panel/lesson-archive";
 import { alreadyPresentMessage, conflictPrompt, importConfirmation, importDialogOptions, importErrorMessage, refreshedMessage } from "./lesson-import.js";
 import { MoodleSiteStore, beginConnect, finishConnect, finishPluginConnect, moodleStoreRoot } from "@studium/moodle-client";
-import { connectedMessage, moodleErrorMessage, moodlePrompts, pluginWaitingMessage, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
+import { connectedMessage, moodleErrorMessage, moodlePrompts, pluginWaitingMessage, previousKeyNotice, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
 import { defaultBundlesRoot, demoLessonRef, shippedLessonsRoot, studiumHome } from "./data-paths.js";
 import { isTrusted, runConsent, runFingerprint, withTrusted } from "./run-trust.js";
 import { checkLessonPath, parseOpenLessonLink, type OpenLessonResult } from "./lesson-uri.js";
@@ -607,7 +607,7 @@ async function connectMoodle(): Promise<void> {
           }
         },
       );
-      if (outcome) void vscode.window.showInformationMessage(connectedMessage(outcome.summary, locale));
+      if (outcome) void vscode.window.showInformationMessage(connectedMessage(outcome.summary, locale) + previousKeyNotice(outcome.previousKey, locale));
       return;
     }
     await vscode.env.openExternal(vscode.Uri.parse(start.launch));

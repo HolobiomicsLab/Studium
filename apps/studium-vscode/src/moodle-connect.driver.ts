@@ -117,3 +117,26 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`OK — moodle-connect passed all ${checks} assertions.`);
+
+// Review m6 (appended): a plugin-route connection that replaced a saved plugin-route key whose revocation failed says,
+// in both languages, that the old key may still be live and how to revoke it by hand; otherwise nothing is added.
+void (async () => {
+  const later: string[] = [];
+  const check = (cond: boolean, msg: string) => { if (!cond) later.push(msg); };
+  const { previousKeyNotice } = await import("./moodle-connect.js");
+  for (const locale of ["en", "fr"] as const) {
+    const notice = nbsp(previousKeyNotice("not_revoked", locale));
+    check(notice.length > 60 && !notice.includes("{"), `${locale}: the notice is a complete line (got ${notice})`);
+    check(locale === "en" ? /may still be live/.test(notice) && /Security keys/.test(notice) : /peut-être/.test(notice) && /Clés de sécurité/.test(notice),
+      `${locale}: it says the old key may still be live and where to revoke it (got ${notice})`);
+    for (const outcome of ["none", "revoked", "gone", undefined] as const) {
+      check(previousKeyNotice(outcome, locale) === "", `${locale}: nothing is added for ${String(outcome)}`);
+    }
+  }
+  if (later.length) {
+    console.error(`FAIL — ${later.length} moodle-connect review assertions failed:`);
+    for (const f of later) console.error("  - " + f);
+    process.exit(1);
+  }
+  console.log("OK — moodle-connect review assertions passed.");
+})();

@@ -140,7 +140,7 @@ async function connectWithPlugin(start: PluginStart, args: MoodleArgs, deps: Moo
     try { await deps.openBrowser(url); print('Opening your browser. If it does not open, open the address above in your browser.'); }
     catch { print('Could not open a browser: open the address above in your browser.'); }
   };
-  const { summary, file } = await finishPluginConnect(start, storeOf(deps), {
+  const { summary, file, previousKey } = await finishPluginConnect(start, storeOf(deps), {
     open,
     ...(deps.signal === undefined ? {} : { signal: deps.signal }),
     ...(deps.timeoutMs === undefined ? {} : { timeoutMs: deps.timeoutMs }),
@@ -150,6 +150,13 @@ async function connectWithPlugin(start: PluginStart, args: MoodleArgs, deps: Moo
   for (const line of summaryLines(summary)) print(line);
   print(`The key is kept in ${shownText(file, 1000)} (readable by you only). Moodle keeps it for 12 weeks by default: after that, connect again.`);
   print('It is the key of the Studium plugin\'s own service: disconnect revokes it at Moodle. Your Moodle app is not affected.');
+  // Review m6: the key this connection replaced.
+  if (previousKey === 'revoked') print('The previous key of this connection was revoked at Moodle.');
+  if (previousKey === 'gone') print('The previous key of this connection had already been dropped by Moodle.');
+  if (previousKey === 'not_revoked') {
+    print('Studium could not revoke the previous key of this connection at Moodle: it may still be live until it expires. ' +
+      'To revoke it by hand: sign in to Moodle, Preferences, Security keys, and reset the older key of the Studium service.');
+  }
   return 0;
 }
 
