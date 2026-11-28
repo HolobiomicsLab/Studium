@@ -5,6 +5,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import dgram from "node:dgram";
+import dns from "node:dns";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,9 +43,18 @@ async function serve(home: string, injected: typeof fetch) {
   return { call, close: async () => { await client.close(); await server.close(); } };
 }
 
+/** Name lookups and UDP sockets, which net.Socket.prototype.connect does not see. */
+function watchDnsAndUdp() {
+  return [
+    vi.spyOn(dns, "lookup"), vi.spyOn(dns, "resolve"), vi.spyOn(dns.promises, "lookup"), vi.spyOn(dns.promises, "resolve"),
+    vi.spyOn(dgram, "createSocket"), vi.spyOn(dgram.Socket.prototype, "send"), vi.spyOn(dgram.Socket.prototype, "bind"),
+  ];
+}
+
 it("with no site connected, nothing opens a socket", async () => {
   const home = tempDir("moodle-net-home-");
   const sockets = vi.spyOn(net.Socket.prototype, "connect");
+  const lookupsAndUdp = watchDnsAndUdp();
   const globalFetch = vi.spyOn(globalThis, "fetch");
   const injected = vi.fn<typeof fetch>(async () => { throw new Error("no request was expected"); });
   const t = await serve(home, injected);
@@ -64,6 +75,7 @@ it("with no site connected, nothing opens a socket", async () => {
     }
   } finally { await t.close(); }
   expect(sockets).not.toHaveBeenCalled();
+  for (const spy of lookupsAndUdp) expect(spy).not.toHaveBeenCalled();
   expect(globalFetch).not.toHaveBeenCalled();
   expect(injected).not.toHaveBeenCalled();
   // Listing the sites created nothing either.
@@ -89,4 +101,18 @@ it("the same watch sees the socket a connected site opens", async () => {
   } finally { await t.close(); }
   expect(injected).toHaveBeenCalledTimes(1);
   expect(globalFetch).toHaveBeenCalledTimes(1);
+});
+
+it("the dns and dgram watch sees a lookup and a UDP socket", async () => {
+  const [lookup, , lookupP, , createSocket, , bind] = watchDnsAndUdp();
+  // An address literal: answered without asking any server.
+  await new Promise<void>((resolve) => dns.lookup("127.0.0.1", () => resolve()));
+  await dns.promises.lookup("127.0.0.1");
+  const udp = dgram.createSocket("udp4");
+  await new Promise<void>((resolve) => udp.bind(0, "127.0.0.1", () => resolve()));
+  udp.close();
+  expect(lookup).toHaveBeenCalled();
+  expect(lookupP).toHaveBeenCalled();
+  expect(createSocket).toHaveBeenCalled();
+  expect(bind).toHaveBeenCalled();
 });
