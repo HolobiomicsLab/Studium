@@ -140,7 +140,14 @@ export async function finishPluginConnect(
     throw new MoodleError("access_denied", `The key ${origin} gave does not open the Studium plugin's functions: nothing was saved. Ask the site's administrators to check the plugin's service.`);
   }
   const previousKey = await revokeSavedPluginKey(start.siteUrl, store, opts.fetch);
-  const file = store.save(start.siteUrl, token, info, "plugin");
+  let file: string;
+  try {
+    file = store.save(start.siteUrl, token, info, "plugin");
+  } catch (error) {
+    // The old key may be revoked by now: do not leave the new one live and unsaved (best effort, the failure stands).
+    await revokeToken(client).catch(() => undefined);
+    throw error;
+  }
   const summary = store.summary(start.siteUrl);
   if (summary === null) throw new MoodleError("moodle_error", `The connection to ${origin} was saved but cannot be read back.`);
   return { summary, file, previousKey };
@@ -153,7 +160,9 @@ async function revokeSavedPluginKey(siteUrl: string, store: MoodleSiteStore, fet
     const opened = store.open(siteUrl, fetchImpl);
     if (opened === null) return "not_revoked";
     return (await revokeToken(opened.client)) > 0 ? "revoked" : "gone";
-  } catch {
+  } catch (error) {
+    // Moodle already refuses the key (revoked, or past its 12 weeks): nothing is left to revoke.
+    if (error instanceof MoodleError && (error.code === "token_invalid" || error.code === "token_expired")) return "gone";
     return "not_revoked";
   }
 }
