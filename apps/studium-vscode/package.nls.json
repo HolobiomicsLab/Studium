@@ -58,5 +58,6 @@
   "configuration.openLessonWhenReady.description": "Open a lesson your assistant built in the Studium pane as soon as it is ready, leaving the focus in the chat. Off: a notice with Open instead.",
   "command.connectAssistant.title": "Studium: Connect an Assistant…",
   "command.disconnectAssistant.title": "Studium: Disconnect an Assistant…",
-  "command.importLesson.title": "Studium: Import a lesson…"
+  "command.importLesson.title": "Studium: Import a lesson…",
+  "command.connectMoodle.title": "Studium: Connect a Moodle site…"
 }

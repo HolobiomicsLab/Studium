@@ -58,5 +58,6 @@
   "configuration.openLessonWhenReady.description": "Ouvrir dans le panneau Studium une leçon construite par votre assistant dès qu'elle est prête, sans quitter la conversation. Désactivé : une notification avec Ouvrir à la place.",
   "command.connectAssistant.title": "Studium : Relier un assistant…",
   "command.disconnectAssistant.title": "Studium : Délier un assistant…",
-  "command.importLesson.title": "Studium : Importer une leçon…"
+  "command.importLesson.title": "Studium : Importer une leçon…",
+  "command.connectMoodle.title": "Studium : Connecter un site Moodle…"
 }
