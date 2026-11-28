@@ -16,7 +16,9 @@ import { isAbsolute } from "node:path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { PublishCheckError, packInstruction, readPublishableLesson, type PublishableLesson } from "@studium/lesson-session-host";
-import { MoodleError, PLUGIN_FUNCTIONS, addLessonFile, addQuiz, getPluginInfo, moodleText, replaceLessonFile, type MoodleClient } from "@studium/moodle-client";
+import {
+  MoodleError, PLUGIN_FUNCTIONS, addLessonFile, addQuiz, courseContent, getPluginInfo, moodleText, replaceLessonFile, type MoodleClient,
+} from "@studium/moodle-client";
 import { REPOSITORY_URL } from "./feedback.js";
 import {
   DATA_NOTICE, MoodleToolError, NEVER_ASK, connectHint, courseIdArg, failure, reply, siteAccess, siteArg,
@@ -130,6 +132,17 @@ async function pluginCourse(client: MoodleClient, courseId: number, siteUrl: str
   }
   if (plugin.course === null) throw new MoodleToolError("not_accessible", `${siteUrl} gave no information on course ${courseId}.`);
   return plugin.course;
+}
+
+/** The section is in the course (lot 1's read, core_course_get_contents), checked before anything is uploaded or
+ *  written (e2e F5): the plugin checks it too, but only once the file is uploaded. */
+async function requireSection(client: MoodleClient, courseId: number, section: number): Promise<void> {
+  const numbers = (await courseContent(client, courseId)).map((s) => s.number);
+  if (!numbers.includes(section)) {
+    throw new MoodleToolError("section_not_found",
+      `Section ${section} is not in course ${courseId}, whose sections are ${numbers.join(", ") || "none"}. Nothing was sent. ` +
+      "Take a section number from list_moodle_course_content.");
+  }
 }
 
 const noRight = (what: string, courseId: number, missing: string[]) => new MoodleToolError("permission_denied",
@@ -250,6 +263,7 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       });
     }
 
+    if (replace_cmid === undefined) await requireSection(client, course_id, section);
     const draft = await client.uploadDraft(lesson.bytes, lesson.fileName);
     const done = replace_cmid === undefined
       ? await addLessonFile(client, { courseId: course_id, section, name: texts["name"]!, intro: texts["intro"]!, draftItemId: draft.itemId, bundleId, lessonSha256: summary.lessonSha256 })
@@ -335,6 +349,7 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       });
     }
 
+    await requireSection(client, course_id, section);
     const done = await addQuiz(client, {
       courseId: course_id, section, name: texts.name, intro: texts.intro, bundleId, lessonSha256: lesson.summary.lessonSha256,
       questions: questions.map(({ sceneId: _sceneId, ...q }, i) => ({ ...q, name: texts.questions[i]!.name })),

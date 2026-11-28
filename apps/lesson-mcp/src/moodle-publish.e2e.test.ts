@@ -115,3 +115,43 @@ describe("plugin_missing reads as plain sentences", () => {
     expect(error).toMatch(/\.$/);
   });
 });
+
+// F5: the section is checked against the course (core_course_get_contents, lot 1's read) before anything is uploaded or
+// written; a section that does not exist is section_not_found with no upload and no write.
+describe("a section that is not in the course", () => {
+  it("publish_lesson_to_moodle refuses it before the upload", async () => {
+    const fake = await fakeMoodle();
+    const home = tempDir("e2e-home-");
+    await connectPlugin(fake, home);
+    const call = await serve(home);
+    const before = fake.requests.length;
+    const result = await call(LESSON, { course_id: 4, section: 99, lesson_file: writeLessonFile(tempDir("e2e-file-")).path });
+    expect(result).toMatchObject({ isError: true, body: { code: "section_not_found", site: fake.url } });
+    expect(result.body["error"]).toContain("99");
+    expect(writesOf(fake, before)).toEqual([]);
+    expect(fake.published).toEqual([]);
+    expect(fake.requests.slice(before).map((r) => r.wsfunction)).toContain("core_course_get_contents");
+  });
+
+  it("publish_quiz_to_moodle refuses it before the write", async () => {
+    const fake = await fakeMoodle();
+    const home = tempDir("e2e-home-");
+    await connectPlugin(fake, home);
+    const call = await serve(home);
+    const before = fake.requests.length;
+    const result = await call(QUIZ, { course_id: 4, section: 99, lesson_file: writeQuizFile(tempDir("e2e-file-")).path });
+    expect(result).toMatchObject({ isError: true, body: { code: "section_not_found", site: fake.url } });
+    expect(writesOf(fake, before)).toEqual([]);
+    expect(fake.published).toEqual([]);
+  });
+
+  it("a section that is there still publishes, in both tools", async () => {
+    const fake = await fakeMoodle();
+    const home = tempDir("e2e-home-");
+    await connectPlugin(fake, home);
+    const call = await serve(home);
+    expect((await call(LESSON, { course_id: 4, section: 2, lesson_file: writeLessonFile(tempDir("e2e-file-")).path })).isError).toBe(false);
+    expect((await call(QUIZ, { course_id: 4, section: 0, lesson_file: writeQuizFile(tempDir("e2e-file-")).path })).isError).toBe(false);
+    expect(fake.published.map((p) => [p.kind, p.section])).toEqual([["lesson", 2], ["quiz", 0]]);
+  });
+});
