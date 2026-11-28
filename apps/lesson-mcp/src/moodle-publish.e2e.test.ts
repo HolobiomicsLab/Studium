@@ -155,3 +155,37 @@ describe("a section that is not in the course", () => {
     expect(fake.published.map((p) => [p.kind, p.section])).toEqual([["lesson", 2], ["quiz", 0]]);
   });
 });
+
+// F7: a quiz of the same lesson already in the course is said, in the preview and in the real call, which still publishes.
+describe("a quiz of the same lesson already in the course", () => {
+  it("is named with its cmid and warned of, and a second quiz is still published", async () => {
+    const fake = await fakeMoodle();
+    const home = tempDir("e2e-home-");
+    await connectPlugin(fake, home);
+    const call = await serve(home);
+    const file = writeQuizFile(tempDir("e2e-file-")).path;
+    const first = await call(QUIZ, { course_id: 4, section: 1, lesson_file: file });
+    expect(first.isError).toBe(false);
+    expect(first.body).not.toHaveProperty("quiz_warning");
+    expect(first.body["already_published"]).toEqual([]);
+    const cmid = first.body["cmid"] as number;
+
+    for (const preview of [true, false]) {
+      const again = await call(QUIZ, { course_id: 4, section: 1, lesson_file: file, preview });
+      expect(again.isError).toBe(false);
+      expect(again.body["already_published"]).toEqual([{ cmid, kind: "quiz", visible: false }]);
+      expect(again.body["quiz_warning"]).toContain(`cmid ${cmid}`);
+    }
+    expect(fake.published.filter((p) => p.kind === "quiz")).toHaveLength(2);
+  });
+
+  it("is empty, with no warning, when no item of the lesson is in the course", async () => {
+    const fake = await fakeMoodle();
+    const home = tempDir("e2e-home-");
+    await connectPlugin(fake, home);
+    const call = await serve(home);
+    const preview = await call(QUIZ, { course_id: 4, section: 1, lesson_file: writeQuizFile(tempDir("e2e-file-")).path, preview: true });
+    expect(preview.body["already_published"]).toEqual([]);
+    expect(preview.body).not.toHaveProperty("quiz_warning");
+  });
+});

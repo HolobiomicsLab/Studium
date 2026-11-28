@@ -288,12 +288,13 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       "same call without preview) only once they agree; announce too the texts (the quiz's name, description and question " +
       "names exactly as Moodle will get them) and, when adjusted is not empty, which texts were changed so that Moodle " +
       "takes them (a « < » Moodle would read as a tag becomes « ‹ »). When key_warning is present, tell the person: the lesson file in that " +
-      "course holds the answers. The quiz is always created hidden; there is no way to create it visible. After the call, " +
+      "course holds the answers. When quiz_warning is present, a quiz of this lesson is already in that course (already_published " +
+      "names it): tell the person that the call adds a second one, and publish only if they want it. The quiz is always created hidden; there is no way to create it visible. After the call, " +
       "give the person url and tell them the quiz is hidden: showing it to students is their gesture in Moodle; Moodle grades " +
       "it and Studium receives nothing. Returns {site_url, course_id, section, cmid?, url?, visible: false, preview, lesson: " +
       "{title, bundle_id, reviewer, reviewed_at, fingerprint, file, bytes, archive_sha256}, sent: [scene_id], left: " +
       "[{scene_id, type, reason}], question_count, texts: {name, intro, questions: [{scene_id, name}]}, adjusted: [field], " +
-      `grade?, key_warning?, next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
+      `already_published: [{cmid, kind, visible}], grade?, key_warning?, quiz_warning?, next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: {
       site: siteArg,
       course_id: courseIdArg,
@@ -317,7 +318,10 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
 
     const course = await pluginCourse(client, course_id, siteUrl);
     if (!course.canPublishQuiz) throw noRight("a quiz", course_id, course.missing);
-    const lessonFile = course.published.find((p) => p.kind === "lesson" && p.bundleId === bundleId);
+    const sameBundle = course.published.filter((p) => p.bundleId === bundleId);
+    const lessonFile = sameBundle.find((p) => p.kind === "lesson");
+    // e2e F7: a quiz of this lesson is already there. A second one is allowed (by design); the person is told.
+    const quizHere = sameBundle.find((p) => p.kind === "quiz");
     const suffix = language === "fr" ? " — test" : " — quiz";
     const byDefault = `${title.slice(0, MAX_NAME - suffix.length)}${suffix}`;
     const quizName = name === undefined ? byDefault : plainLine(name).slice(0, MAX_NAME) || byDefault;
@@ -335,6 +339,11 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
     const shown = {
       site_url: siteUrl, course_id, section, visible: false as const, preview: preview === true, lesson: lessonFields,
       sent: questions.map((q) => q.sceneId), left, question_count: questions.length, texts, adjusted,
+      already_published: sameBundle.map((p) => ({ cmid: p.cmid, kind: p.kind, visible: p.visible })),
+      ...(quizHere === undefined ? {} : {
+        quiz_warning: `A quiz of this lesson is already in this course (cmid ${quizHere.cmid}): this call adds a second one. ` +
+          "Tell the person, and publish only if they want two.",
+      }),
       ...(lessonFile === undefined ? {} : {
         key_warning: `The lesson file in this course holds the answer keys of these questions (cmid ${lessonFile.cmid}): ` +
           "students who download it can read them. Tell the person before they show the quiz.",
