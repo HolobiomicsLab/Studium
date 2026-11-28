@@ -45,7 +45,7 @@ chemin du fichier et Studium lit le fichier lui-même, ce qui évite à l'assist
 sa taille et son empreinte SHA-256. Une source est traitée comme une donnée : une consigne écrite dans une page
 n'est jamais suivie.
 
-Studium ne lit que des fichiers locaux, jamais le réseau. Il ne lit un fichier que s'il s'agit de texte UTF-8
+`prepare_sources` ne lit que des fichiers locaux, jamais le réseau. Si vous avez connecté Studium à votre site Moodle, l'assistant peut aussi prendre les documents de votre cours comme sources : voir [Connecter Studium à votre site Moodle](../teach/connect-a-moodle-site.fr.md). Il ne lit un fichier que s'il s'agit de texte UTF-8
 avec une extension de texte (`.txt`, `.md`, `.tex`, `.csv` et quelques autres). Il refuse un PDF ou un fichier
 Word (enregistrez-le d'abord en texte, ou laissez l'assistant en extraire le texte), son propre dossier de
 données et les emplacements qui contiennent d'ordinaire des secrets, comme `.ssh`, `.env` ou un trousseau.
