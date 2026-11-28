@@ -452,10 +452,13 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
   const exchangeCode = (args: Record<string, unknown>) => {
     const invalid = [{ error: true, exception: { message: "This connection code is not valid: start again from Studium.", errorcode: "invalidcode" } }];
     const code = typeof args.code === "string" ? args.code : "", verifier = typeof args.verifier === "string" ? args.verifier : "";
+    if (!/^[0-9a-f]{32}$/.test(code)) return invalid;
     const key = sha256hex(code);
     const entry = pendingCodes.get(key);
     pendingCodes.delete(key);
     if (entry === undefined || Date.now() - entry.created > CODE_TTL_MS || !plugin!.connect) return invalid;
+    // token::exchange: the code is spent first, then the verifier must be 64 lowercase hexadecimal characters.
+    if (!/^[0-9a-f]{64}$/.test(verifier)) return invalid;
     const computed = Buffer.from(createHash("sha256").update(verifier).digest("base64url"));
     const stored = Buffer.from(entry.challenge);
     if (computed.length !== stored.length || !timingSafeEqual(computed, stored)) return invalid;
@@ -575,8 +578,9 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       requests.push({ path });
       const p = req.method === "POST" ? new URLSearchParams(body) : reqUrl.searchParams;
       const ok = connectParams(p);
-      if (ok === null) return page(res, 400, "<p>This connection request is not valid. Start again from Studium.</p>");
-      if (!plugin.connect) return page(res, 403, "<p>Connecting Studium is switched off on this site.</p>");
+      // connect.php's refusals are Moodle pages (HTTP 200, a notification in the person's language) echoing nothing.
+      if (ok === null) return page(res, 200, "<p>This connection request is not valid. Start the connection again from Studium.</p>");
+      if (!plugin.connect) return page(res, 200, "<p>Connecting Studium is switched off on this site.</p>");
       const shown = `${ok.state.slice(0, 4)}-${ok.state.slice(4, 8)}`.toUpperCase();
       if (req.method !== "POST" || p.get("confirm") !== "1") {
         return page(res, 200, `<p>Studium on this computer asks to connect to your account. Check that your terminal shows the code <b>${shown}</b>.</p>` +

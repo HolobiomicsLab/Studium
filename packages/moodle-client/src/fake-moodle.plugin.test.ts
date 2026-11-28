@@ -123,12 +123,14 @@ describe("the fake Moodle with the plugin", () => {
     expect(html).toContain(`${state.slice(0, 4)}-${state.slice(4, 8)}`.toUpperCase());
     for (const [port, st, ch] of [["80", state, challenge], ["5555", "nothex", challenge], ["5555", state, "short"]] as const) {
       const bad = await fetch(connectAddress(f, Number(port), st, ch));
-      expect(bad.status).toBe(400);
+      expect(bad.status).toBe(200); // connect.php's refusals are Moodle pages, HTTP 200
       const text = await bad.text();
       expect(text.includes(st) || text.includes(ch)).toBe(false);
     }
     f.setPlugin({ connect: false });
-    expect((await fetch(connectAddress(f, 5555, state, challenge))).status).toBe(403);
+    const off = await fetch(connectAddress(f, 5555, state, challenge));
+    expect(off.status).toBe(200);
+    expect(await off.text()).toContain("switched off");
   });
 
   it("approveConnect sends the browser to the loopback with the state and a one-time code, never a token", async () => {
