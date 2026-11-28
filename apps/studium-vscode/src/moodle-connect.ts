@@ -17,6 +17,7 @@ const EN = {
   connected_plugin: " The Studium plugin is installed on this site.",
   connected_publishing: "Studium is connected to {site} as {person} (Moodle {release}) through the Studium plugin. Your assistant can now list your courses, read their content and, when you ask, put a lesson you approved into a course of yours; what it adds stays hidden until you show it. The key stays on this computer until it expires or the site's administrators revoke it.",
   plugin_waiting: "Studium opened your Moodle in the browser. Sign in if asked, then check that the page shows this code and confirm there. Nothing is typed here. To stop waiting, press Cancel on this notice. Code:",
+  plugin_connect_off: "This site has the Studium plugin, but its administrators switched connections off: Studium connects through Moodle's mobile sign-in instead, for reading only.",
   connected_missing: " Moodle does not offer {count} of the functions Studium reads with, so some tools will say what is missing.",
   previous_key_not_revoked: " Studium could not revoke the previous key of this connection at Moodle: it may still be live until it expires. To revoke it by hand, sign in to Moodle, open Preferences, Security keys, and reset the older key of the Studium service.",
   failed: "Studium could not connect to Moodle: {error}",
@@ -52,6 +53,7 @@ const FR: typeof EN = {
   connected_plugin: " Le plugin Studium est installé sur ce site.",
   connected_publishing: "Studium est connecté à {site} au nom de {person} (Moodle {release}) par le plugin Studium. Votre assistant peut maintenant lister vos cours, lire leur contenu et, quand vous le demandez, déposer dans un de vos cours une leçon que vous avez approuvée ; ce qu'il ajoute reste masqué tant que vous ne l'affichez pas. La clé reste sur cet ordinateur jusqu'à son expiration ou sa révocation par les administrateurs du site.",
   plugin_waiting: "Studium a ouvert votre Moodle dans le navigateur. Connectez-vous si on vous le demande, vérifiez que la page affiche ce code, puis confirmez-y. Rien ne se tape ici. Pour arrêter d'attendre, cliquez sur Annuler dans cette notification. Code :",
+  plugin_connect_off: "Ce site a le plugin Studium, mais ses administrateurs ont désactivé les connexions : Studium se connecte à la place par la connexion mobile de Moodle, en lecture seule.",
   connected_missing: " Moodle n'offre pas {count} des fonctions que Studium lit : certains outils diront ce qui manque.",
   previous_key_not_revoked: " Studium n'a pas pu révoquer à Moodle la clé précédente de cette connexion : elle est peut-être encore valable jusqu'à son expiration. Pour la révoquer vous-même, connectez-vous à Moodle, ouvrez Préférences, Clés de sécurité, et réinitialisez la plus ancienne clé du service Studium.",
   failed: "Studium n'a pas pu se connecter à Moodle : {error}",
@@ -134,6 +136,11 @@ export function moodleErrorMessage(error: unknown, locale: Locale): string {
  *  too (appended, so that no phrase has a placeholder for it). */
 export function pluginWaitingMessage(code: string, locale: Locale): string {
   return `${moodlePhrase("plugin_waiting", {}, locale)} ${code}`;
+}
+
+/** What is said when the site has the plugin but its connection switch is off, so connect falls back to the mobile route (e2e F9). */
+export function pluginConnectOffMessage(locale: Locale): string {
+  return moodlePhrase("plugin_connect_off", {}, locale);
 }
 
 /** What is added to the connected message about the key a plugin-route connection replaced (review m6): only when

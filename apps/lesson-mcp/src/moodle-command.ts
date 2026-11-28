@@ -6,7 +6,7 @@
 import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import {
-  beginConnect, finishConnect, finishPluginConnect, getSiteInfo, MoodleError, MoodleSiteStore, moodleStoreRoot, normalizeSiteUrl, revokeToken,
+  beginConnect, finishConnect, finishPluginConnect, getPluginPublicInfo, getSiteInfo, MoodleError, MoodleSiteStore, moodleStoreRoot, normalizeSiteUrl, revokeToken,
   type PluginStart, type SiteSummary,
 } from '@studium/moodle-client';
 import { resolvePersistence, shownText } from '@studium/lesson-session-host';
@@ -102,6 +102,7 @@ async function connect(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   }
   const start = await beginConnect(args.site ?? '', deps.fetch, { route: args.mobile === true ? 'mobile' : 'auto' });
   if (start.route === 'plugin') return connectWithPlugin(start, args, deps);
+  if (args.mobile !== true && await pluginConnectOff(start.siteUrl, deps)) print(PLUGIN_CONNECT_OFF);
   if (start.config.typeoflogin === 1) {
     print('This site lets people sign in with a password. Studium never asks for your password: sign in on the Moodle page that opens, as you do for the Moodle app.');
     print('That page works only right after you sign in: if you are already signed in to Moodle in this browser, sign out of Moodle there first.');
@@ -125,6 +126,18 @@ async function connect(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   print(`The key is kept in ${shownText(file, 1000)} (readable by you only). Moodle keeps it for 12 weeks by default: after that, connect again.`);
   print('Studium only reads; nothing is written to Moodle. It is the same key as your Moodle app uses.');
   return 0;
+}
+
+/** The line said when the site has the plugin but its connection switch is off, so connect fell back to the mobile route (e2e F9). */
+export const PLUGIN_CONNECT_OFF = 'This site has the Studium plugin, but its administrators switched connections off: Studium connects through Moodle\'s mobile sign-in instead, for reading only.';
+
+/** The site has the plugin with « Allow Studium to connect » off. Read again after beginConnect chose the mobile route,
+ *  best effort: a failure here says nothing and changes nothing. */
+async function pluginConnectOff(siteUrl: string, deps: MoodleDeps): Promise<boolean> {
+  try {
+    const plugin = await getPluginPublicInfo(siteUrl, deps.fetch);
+    return plugin !== null && !plugin.connectEnabled;
+  } catch { return false; }
 }
 
 /** The plugin route: no pasting, so no terminal is needed once the route is known (see the note in connect). */

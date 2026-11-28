@@ -34,8 +34,10 @@ import { inlineImageAsset } from "./asset-path.js";
 import { hostPhrase, lessonReadyMessage } from "./host-phrases.js";
 import { inspectLessonArchive, installLessonArchive, type InstallOutcome } from "@studium/lesson-panel/lesson-archive";
 import { alreadyPresentMessage, conflictPrompt, importConfirmation, importDialogOptions, importErrorMessage, refreshedMessage } from "./lesson-import.js";
-import { MoodleSiteStore, beginConnect, finishConnect, finishPluginConnect, moodleStoreRoot } from "@studium/moodle-client";
-import { connectedMessage, moodleErrorMessage, moodlePrompts, pluginWaitingMessage, previousKeyNotice, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
+import { MoodleSiteStore, beginConnect, finishConnect, finishPluginConnect, getPluginPublicInfo, moodleStoreRoot } from "@studium/moodle-client";
+import {
+  connectedMessage, moodleErrorMessage, moodlePrompts, pluginConnectOffMessage, pluginWaitingMessage, previousKeyNotice, tokenPrompt, validateSiteAddress,
+} from "./moodle-connect.js";
 import { defaultBundlesRoot, demoLessonRef, shippedLessonsRoot, studiumHome } from "./data-paths.js";
 import { isTrusted, runConsent, runFingerprint, withTrusted } from "./run-trust.js";
 import { checkLessonPath, parseOpenLessonLink, type OpenLessonResult } from "./lesson-uri.js";
@@ -589,7 +591,8 @@ async function connectMoodle(): Promise<void> {
       validateInput: (value) => validateSiteAddress(value, locale),
     });
     if (!address) return;
-    const start = await beginConnect(address, undefined, { route: vscode.env.remoteName === undefined ? "auto" : "mobile" });
+    const route = vscode.env.remoteName === undefined ? "auto" : "mobile";
+    const start = await beginConnect(address, undefined, { route });
     if (start.route === "plugin") {
       const store = new MoodleSiteStore(moodleStoreRoot(home));
       const outcome = await vscode.window.withProgress(
@@ -609,6 +612,11 @@ async function connectMoodle(): Promise<void> {
       );
       if (outcome) void vscode.window.showInformationMessage(connectedMessage(outcome.summary, locale) + previousKeyNotice(outcome.previousKey, locale));
       return;
+    }
+    // e2e F9: the site has the plugin with « Allow Studium to connect » off; read again, best effort.
+    if (route === "auto") {
+      const plugin = await getPluginPublicInfo(start.siteUrl).catch(() => null);
+      if (plugin !== null && !plugin.connectEnabled) void vscode.window.showInformationMessage(pluginConnectOffMessage(locale));
     }
     await vscode.env.openExternal(vscode.Uri.parse(start.launch));
     const pasted = await vscode.window.showInputBox({

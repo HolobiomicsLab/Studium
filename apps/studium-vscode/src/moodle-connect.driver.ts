@@ -152,3 +152,18 @@ void (async () => {
   }
   console.log("OK — the waiting notice names its Cancel button.");
 }
+
+// e2e F9 (appended): a site that has the plugin with its connection switch off falls back to the mobile route; the
+// person is told in one line, in both languages, that the administrators switched connections off and Studium only reads.
+void (async () => {
+  const { pluginConnectOffMessage } = await import("./moodle-connect.js");
+  const en = nbsp(pluginConnectOffMessage("en"));
+  const fr = nbsp(pluginConnectOffMessage("fr"));
+  const ok = /Studium plugin/.test(en) && /switched connections off/.test(en) && /reading only/.test(en) && !en.includes("\n")
+    && /plugin Studium/.test(fr) && /désactivé les connexions/.test(fr) && /lecture seule/.test(fr) && !fr.includes("\n");
+  if (!ok) {
+    console.error(`FAIL — the switched-off notice says the plugin is there, connections are off, reading only (got « ${en} » and « ${fr} »)`);
+    process.exit(1);
+  }
+  console.log("OK — the switched-off notice is said in both languages.");
+})();
