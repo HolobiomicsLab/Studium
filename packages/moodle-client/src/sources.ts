@@ -64,14 +64,44 @@ function classify(file: Pick<CourseFile, "path" | "mimetype">): Take {
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 
-/** A file name safe in one folder: no separator, no parent reference, no control character. */
-function safeFileName(name: string, cmid: number): string {
-  const cleaned = [...name]
+/** The longest file name written, in bytes of UTF-8 (file systems allow 255; " (2)" may still be added). */
+export const MAX_FILE_NAME_BYTES = 200;
+/** An extension longer than this is part of the name, not an extension to keep. */
+const MAX_EXTENSION_BYTES = 40;
+/** Names Windows gives to devices, whatever extension follows (the part before the first dot, trailing spaces dropped). */
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/i;
+
+const utf8Bytes = (s: string): number => Buffer.byteLength(s, "utf8");
+
+/** The longest start of `s` within `max` bytes of UTF-8, cut between characters only. */
+function cutToBytes(s: string, max: number): string {
+  let out = "";
+  let used = 0;
+  for (const ch of s) {
+    const n = utf8Bytes(ch);
+    if (used + n > max) break;
+    out += ch;
+    used += n;
+  }
+  return out;
+}
+
+/** A file name safe in one folder on any system: no separator, no parent reference, no control character, no
+ *  leading or trailing dot or space, no Windows device name, at most MAX_FILE_NAME_BYTES with its extension kept. */
+export function safeFileName(name: string, cmid: number): string {
+  const edges = /^[. ]+|[. ]+$/g;
+  let cleaned = [...name]
     .map((ch) => (ch.charCodeAt(0) < 0x20 || ch.charCodeAt(0) === 0x7f || '/\\:*?"<>|'.includes(ch) ? "_" : ch))
     .join("")
-    .replace(/^\.+/, "")
-    .trim();
-  return cleaned === "" || cleaned === "." || cleaned === ".." ? `file-${cmid}` : cleaned.slice(0, 200);
+    .replace(edges, "");
+  if (cleaned === "") return `file-${cmid}`;
+  if (WINDOWS_RESERVED.test(cleaned.split(".")[0]!.trimEnd())) cleaned = `_${cleaned}`;
+  let ext = extname(cleaned);
+  if (ext === cleaned || utf8Bytes(ext) > MAX_EXTENSION_BYTES) ext = "";
+  // A cut may leave a dot or a space at the end, which matters only when no extension follows it.
+  let stem = cutToBytes(cleaned.slice(0, cleaned.length - ext.length), MAX_FILE_NAME_BYTES - utf8Bytes(ext));
+  if (ext === "") stem = stem.replace(edges, "");
+  return stem === "" ? `file-${cmid}${ext}` : `${stem}${ext}`;
 }
 
 function sha256(bytes: Uint8Array): string {
