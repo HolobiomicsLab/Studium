@@ -140,3 +140,15 @@ void (async () => {
   }
   console.log("OK — moodle-connect review assertions passed.");
 })();
+
+// Review m7 (appended): the waiting notice names its own Cancel button, the way to stop waiting when the person does not
+// confirm on the Moodle page (Cancel there does not reach Studium).
+{
+  const en = nbsp(pluginWaitingMessage("1A2B-3C4D", "en"));
+  const fr = nbsp(pluginWaitingMessage("1A2B-3C4D", "fr"));
+  if (!/Cancel/.test(en) || !/Annuler/.test(fr) || !en.includes("1A2B-3C4D") || !fr.includes("1A2B-3C4D")) {
+    console.error(`FAIL — the waiting notice names its Cancel button and keeps the code (got « ${en} » and « ${fr} »)`);
+    process.exit(1);
+  }
+  console.log("OK — the waiting notice names its Cancel button.");
+}

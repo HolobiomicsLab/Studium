@@ -13,7 +13,8 @@ import { MoodleError } from "./errors.js";
 
 export const CALLBACK_PATH = "/studium-callback";
 
-const PAGE_DONE = "Studium is connected to Moodle. You can close this tab and return to Studium.";
+// Review m7: Studium has the code, not yet the key (the exchange comes after), so this page claims no success.
+const PAGE_DONE = "Studium received the code from Moodle: return to Studium to see the result, which says whether the connection worked. You can close this tab.";
 const PAGE_WAITING = "Waiting for Moodle: confirm the connection on your Moodle site.";
 const PAGE_REFUSED = "This is not the answer Studium is waiting for. Start again from Studium.";
 
