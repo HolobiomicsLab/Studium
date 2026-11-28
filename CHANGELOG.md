@@ -4,6 +4,14 @@ All notable changes to Studium are recorded here. The format follows [Keep a Cha
 
 ## Unreleased
 
+### Added
+
+- **Publish a lesson and its quiz into a Moodle course, through the optional Studium plugin for Moodle (`local_studium`).** With the plugin on the site, `studium-mcp moodle connect` (or the VS Code command) opens the plugin's page, shows a code to check and waits for one confirmation: nothing is pasted and the key is in no address (a one-time code exchanged with a verifier). `--mobile` still forces the read-only route, and `connect` still needs a terminal. `disconnect` on this route revokes only the key of that connection at Moodle. Two new tools, `publish_lesson_to_moodle` and `publish_quiz_to_moodle` (46 tools in all), take only a local `.studium.zip` whose approval is recorded and matches its lesson, preview first, and create everything hidden; a replacement hides again. The quiz tool sends each quiz scene with one correct choice as a single-choice question (hints never leave Studium), names the scenes it leaves, warns without refusing when the lesson file, which holds the answer keys, is in the same course, and Studium receives no answer back: Moodle grades. The plugin is not published anywhere yet. Tried by automated tests against a fake Moodle and on a local Moodle 5.3.1 with invented accounts; never on an institution's site.
+
+### Documentation
+
+- [Publish a lesson and its quiz to your Moodle course](docs/teach/publish-to-moodle.md), for teachers, and [The Studium plugin for Moodle: a page for IT](docs/start/moodle-plugin-for-it.md), for administrators and data-protection officers. The Moodle, IT, security, command-line and testing pages, the skill for teachers and the tool reference say what changes with the plugin; the tool count is 46.
+
 ## 0.7.0 — 2026-11-28
 
 This release lets a teacher hand a lesson out through a course platform: one file and a pasted text in the course page, and the student imports the file in VS Code or with one command. The lesson plays on the student's computer and nothing is installed in the platform. One person tried the route by hand on macOS: a file uploaded to a university's Moodle and downloaded twice came back with the same bytes, and one import through the command palette succeeded in a real VS Code window. The right-click entry, the `vscode://` link, Safari, Windows, Linux and a class have not been tried.

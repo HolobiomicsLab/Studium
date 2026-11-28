@@ -96,7 +96,7 @@ Pour une classe :
 
 Pour donner la leçon aux étudiants depuis la page de votre cours, dans Moodle ou toute plateforme qui
 porte un fichier et un texte, empaquetez-la en un seul fichier `.studium.zip` que les étudiants importent
-dans VS Code : voir [Partager une leçon par votre plateforme de cours](share-through-your-course-platform.fr.md). Pour lire vos propres cours Moodle et prendre leurs documents comme sources, voir [Connecter Studium à votre site Moodle](connect-a-moodle-site.fr.md).
+dans VS Code : voir [Partager une leçon par votre plateforme de cours](share-through-your-course-platform.fr.md). Pour lire vos propres cours Moodle et prendre leurs documents comme sources, voir [Connecter Studium à votre site Moodle](connect-a-moodle-site.fr.md). Si le site a le plugin Studium, facultatif, votre assistant peut aussi déposer dans votre cours la leçon approuvée et son test, masqués : voir [Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md).
 
 ## Organiser une séance d'expérimentation
 

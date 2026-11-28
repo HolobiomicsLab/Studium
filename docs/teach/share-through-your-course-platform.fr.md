@@ -36,6 +36,8 @@ Dans le volet Studium, la leçon se joue sur votre ordinateur et vos réponses y
 1. Ajoutez le fichier `.studium.zip` à la page du cours. Dans Moodle, ajoutez une ressource **Fichier** ; toute plateforme qui porte un fichier convient. Gardez le nom du fichier.
 2. Collez la consigne, telle qu'imprimée, à côté.
 
+Si votre site Moodle a le plugin Studium, votre assistant peut faire cette étape pour vous, en masqué, et aussi pour le test : voir [Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md). Le reste de cette page, la voie qui marche sur n'importe quelle plateforme, n'installe rien dans la plateforme.
+
 Facultatif : ajoutez un lien qui ouvre VS Code sur la boîte d'import, en lien HTML dans une Étiquette ou une Page :
 
 ```html

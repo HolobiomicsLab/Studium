@@ -83,7 +83,7 @@ This is the repository map: every app, package, service and folder, with its rol
 
 | Unit | Role | README |
 |---|---|---|
-| `apps/lesson-mcp` | MCP server (44 tools, 4 of them for Moodle, stdio) and HTTP adapter for lesson operations | [README](../../apps/lesson-mcp/README.md) |
+| `apps/lesson-mcp` | MCP server (46 tools, 6 of them for Moodle, stdio) and HTTP adapter for lesson operations | [README](../../apps/lesson-mcp/README.md) |
 | `apps/studium-vscode` | VS Code extension: lesson pane, chat participant, bundled MCP server | [README](../../apps/studium-vscode/README.md) |
 | `apps/lesson-panel-ui` | Shared lesson and graph renderers, with VS Code and MCP Apps bridges | [README](../../apps/lesson-panel-ui/README.md) |
 | `apps/claude-code-mod` | Claude Code plugin: native lesson pane over the shared panel tools | [README](../../apps/claude-code-mod/README.md) |
@@ -107,7 +107,7 @@ This is the repository map: every app, package, service and folder, with its rol
 | `learner-state` | learner model types: mastery, calibration, trust | [README](../../packages/learner-state/README.md) |
 | `reasoning-scorer` | classifies the reasoning of a tutoring turn | [README](../../packages/reasoning-scorer/README.md) |
 | `llm-client` | model client: mock and LiteLLM-compatible endpoint | [README](../../packages/llm-client/README.md) |
-| `moodle-client` | everything that talks to a Moodle site's mobile web service: address rules, REST calls, connect flow, token file, HTML to text; no import from Studium | [README](../../packages/moodle-client/README.md) |
+| `moodle-client` | everything that talks to a Moodle site: address rules, REST calls to the mobile web service or to the Studium plugin's own service, the two connect flows (mobile sign-in, and the plugin's one-time code with a verifier on a loopback listener), the upload of a file, token file, HTML to text; no import from Studium. The plugin itself, `local_studium`, is PHP in a separate repository, not part of this one | [README](../../packages/moodle-client/README.md) |
 | `perspicacite-client` | DOI metadata client for the Perspicacité service, offline fallback | [README](../../packages/perspicacite-client/README.md) |
 | `telemetry-events` | telemetry event schema (TypeScript and Python) | [README](../../packages/telemetry-events/README.md) |
 | `typed-graph-lens` | typed graph view with live state, used by the VS Code graph pane | [README](../../packages/typed-graph-lens/README.md) |

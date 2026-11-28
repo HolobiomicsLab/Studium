@@ -19,7 +19,7 @@ L'extension porte son serveur de leçons et ses visionneuses et les exécute ave
 
 ## Ce qui est installé sur les serveurs de l'établissement
 
-Rien. Studium n'a pas de serveur propre à héberger, pas de plugin pour la plateforme de cours, pas d'outil LTI, pas d'authentification unique et pas de lien avec un carnet de notes. La plateforme de cours ne porte qu'un fichier et un texte. Un utilisateur qui connecte Studium à son propre compte Moodle lui permet de lire ses cours par le service web mobile que le site offre déjà à son application mobile ; rien n'est ajouté au site.
+Rien, sauf si l'établissement le choisit. Studium n'a pas de serveur propre à héberger, pas d'outil LTI, pas d'authentification unique et pas de lien avec un carnet de notes, et pas de plugin pour la plateforme de cours, sauf si l'établissement installe le [plugin Studium pour Moodle](moodle-plugin-for-it.fr.md), facultatif. Sans lui, la plateforme de cours ne porte qu'un fichier et un texte, et un utilisateur qui connecte Studium à son propre compte Moodle lui permet de lire ses cours par le service web mobile que le site offre déjà à son application mobile ; rien n'est ajouté au site. Le plugin n'est publié nulle part pour l'instant et n'a été essayé que sur un Moodle 5.3.1 local.
 
 ## Ce qui passe par le réseau par défaut
 
@@ -30,7 +30,7 @@ Quatre choix changent cela :
 | Choix | Effet |
 |---|---|
 | Un assistant d'IA avec un modèle distant, choisi par l'utilisateur | le fournisseur de l'assistant reçoit ce que l'assistant lit ; Studium ne le contrôle pas |
-| Un site Moodle connecté par l'utilisateur | Studium appelle ce site, et lui seul, en https, avec la clé du compte Moodle de l'utilisateur (la même que celle de son application Moodle), pour lire ses cours ; rien n'est écrit dans Moodle. Studium se présente sous le schéma d'adresse de l'application mobile officielle de Moodle, qu'un établissement peut ne pas autoriser : demandez d'abord au service informatique de l'établissement. Voir [Connecter Studium à votre site Moodle](../teach/connect-a-moodle-site.fr.md) |
+| Un site Moodle connecté par l'utilisateur | Studium appelle ce site, et lui seul, en https, avec la clé du compte Moodle de l'utilisateur (la même que celle de son application Moodle), pour lire ses cours ; sans le plugin, rien n'est écrit dans Moodle, et Studium se présente sous le schéma d'adresse de l'application mobile officielle de Moodle, qu'un établissement peut ne pas autoriser : demandez d'abord au service informatique de l'établissement. Avec le plugin, la clé est celle du service propre du plugin, rien n'est présenté sous le nom de l'application mobile, et un enseignant avec droits d'édition peut faire ajouter par l'assistant, quand il le demande, des ressources et des tests masqués à ses propres cours. Voir [Connecter Studium à votre site Moodle](../teach/connect-a-moodle-site.fr.md) et [le plugin, pour le service informatique](moodle-plugin-for-it.fr.md) |
 | `studium.assets` réglé sur `cdn` | les bibliothèques de visualisation se chargent depuis jsdelivr au lieu d'être locales |
 | Un point d'accès à un modèle juge (`LITELLM_BASE_URL`, vide par défaut) | les réponses rédigées sont envoyées à ce point d'accès pour être évaluées |
 
