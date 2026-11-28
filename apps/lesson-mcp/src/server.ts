@@ -7,7 +7,8 @@
 // class_report) — the instructions a harness reads at connection, and the `learn` and `review`
 // prompts. Since INT-STUDIUM-066 (lot 1), also the four Moodle tools (moodle-tools.ts: moodle_status,
 // list_moodle_courses, list_moodle_course_content, fetch_moodle_sources), which read a Moodle site the
-// person connected; with no site connected they make no request. get_server_info lists exactly the tools
+// person connected; with no site connected they make no request. Since lot 2, also publish_lesson_to_moodle
+// (moodle-publish-tools.ts), which puts an approved lesson file into the person's course, hidden. get_server_info lists exactly the tools
 // registered here.
 //
 // Lead decision I-11 keeps authoring, teacher and most study tools MCP-only. Owner exception of
@@ -29,6 +30,7 @@ import { TEACHER_TOOL_NAMES, registerTeacherTools } from "./teacher-tools.js";
 import { FORM_TOOL_NAMES, registerFormTools } from "./form-tools.js";
 import { COMPANION_TOOL_NAMES, registerCompanionTools } from "./companion-tools.js";
 import { MOODLE_TOOL_NAMES, NO_MOODLE, registerMoodleTools, type MoodleToolsContext } from "./moodle-tools.js";
+import { MOODLE_PUBLISH_TOOL_NAMES, registerMoodlePublishTools } from "./moodle-publish-tools.js";
 import { getBuildInfo, SERVER_VERSION } from "./build-info.js";
 import { PANEL_TOOL_NAMES, UI_EXTENSION, registerPanelTools } from "./panel-tools.js";
 
@@ -36,10 +38,11 @@ import { PANEL_TOOL_NAMES, UI_EXTENSION, registerPanelTools } from "./panel-tool
 export const STUDY_TOOL_NAMES = ["export_concept_map", "get_study_plan", "list_lessons", "rate_recall", "start_review_session"] as const;
 /** Every tool buildMcpServer registers, sorted: the lesson operations, the study tools, the authoring
  * tools, the teacher tools, the form tool (form-tools.ts, a prototype), the panel tools (panel-tools.ts),
- * the companion tool (companion-tools.ts) and the Moodle tools (moodle-tools.ts). */
+ * the companion tool (companion-tools.ts), the Moodle tools (moodle-tools.ts) and the Moodle publish tool
+ * (moodle-publish-tools.ts). */
 export const TOOL_NAMES: readonly string[] = [
   ...LESSON_TOOL_NAMES, ...STUDY_TOOL_NAMES, ...AUTHORING_TOOL_NAMES, ...TEACHER_TOOL_NAMES, ...FORM_TOOL_NAMES, ...PANEL_TOOL_NAMES,
-  ...COMPANION_TOOL_NAMES, ...MOODLE_TOOL_NAMES,
+  ...COMPANION_TOOL_NAMES, ...MOODLE_TOOL_NAMES, ...MOODLE_PUBLISH_TOOL_NAMES,
 ].sort();
 
 /** C4 self-rating grades, in FSRS order (lesson-session's SELF_RATING_CHOICES; a test pins the match). */
@@ -406,6 +409,7 @@ export function buildMcpServer(host: SessionHost, opts: { moodle?: MoodleToolsCo
   registered.push(...registerFormTools(server, host));
   registered.push(...registerCompanionTools(server, host));
   registered.push(...registerMoodleTools(server, moodle));
+  registered.push(...registerMoodlePublishTools(server, moodle));
   registerPrompts(server);
   logStartup(registered.length);
   return server;

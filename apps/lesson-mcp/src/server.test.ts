@@ -105,8 +105,9 @@ describe("lesson-mcp tools", () => {
     // wired at integration: 29 + 5 = 34; + export_concept_map (study tool, 2026-11-06) = 35;
     // + play_in_forms (form tool, a prototype, 2026-11-06) = 36; + the three shared-panel tools
     // (INT-STUDIUM-057, merged 2026-11-06) = 39; + get_companion_brief (INT-STUDIUM-058, the one tool
-    // the two-lane interface adds for the model) = 40; + the four Moodle tools (INT-STUDIUM-066, lot 1) = 44.
-    expect(names).toHaveLength(44);
+    // the two-lane interface adds for the model) = 40; + the four Moodle tools (INT-STUDIUM-066, lot 1) = 44;
+    // + publish_lesson_to_moodle (INT-STUDIUM-066, lot 2) = 45.
+    expect(names).toHaveLength(45);
     expect(names).toContain("get_companion_brief");
     expect(names).toContain("export_concept_map");
     expect(names).toContain("play_in_forms");
@@ -162,7 +163,7 @@ describe("lesson-mcp tools", () => {
       await client.connect(clientT);
       try {
         const tools = (await client.listTools()).tools;
-        expect(tools).toHaveLength(44);
+        expect(tools).toHaveLength(45);
         const marked = tools.filter((tool) => tool.annotations?.readOnlyHint === true).map((tool) => tool.name).sort();
         expect(marked).toEqual(READ_ONLY);
         for (const name of ["submit_response", "prepare_sources", "create_lesson", "forget_session", "export_concept_map",
