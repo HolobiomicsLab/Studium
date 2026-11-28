@@ -6,7 +6,7 @@
 // for the assistant to extract the text itself; anything else is skipped with its reason. An item
 // over a cap is skipped whole: nothing is cut, and nothing partial is left on disk.
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { constants as fsConstants, copyFileSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import type { MoodleClient } from "./client.js";
 import { type CourseFile, type CourseModule, courseContent, moduleHtml } from "./course.js";
@@ -108,25 +108,41 @@ function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-/** Where the bytes go: the same name, or "name (2).ext" when a different file holds it; an identical file is reused. */
+/** Puts `pending` at `candidate` only if nothing is there: a hard link (atomic, whole file), or where the file
+ *  system has none an exclusive copy. False when a file is already there. */
+function placeExclusive(pending: string, candidate: string): boolean {
+  const exists = (e: unknown) => (e as { code?: string } | null)?.code === "EEXIST";
+  try {
+    linkSync(pending, candidate);
+    return true;
+  } catch (e) {
+    if (exists(e)) return false;
+  }
+  try {
+    copyFileSync(pending, candidate, fsConstants.COPYFILE_EXCL);
+    return true;
+  } catch (e) {
+    if (exists(e)) return false;
+    throw e;
+  }
+}
+
+/** Where the bytes go: the same name, or "name (2).ext" when a different file holds it; an identical file is reused.
+ *  Never overwrites: a file another writer created in the meantime (another Studium server) is kept as it is. */
 function placeFile(dir: string, name: string, bytes: Uint8Array, digest: string): string {
   mkdirSync(dir, { recursive: true });
   const ext = extname(name);
   const stem = name.slice(0, name.length - ext.length);
-  for (let n = 1; ; n += 1) {
-    const candidate = join(dir, n === 1 ? name : `${stem} (${n})${ext}`);
-    if (existsSync(candidate)) {
+  const pending = join(dir, `.${randomBytes(6).toString("hex")}.part`);
+  try {
+    writeFileSync(pending, bytes, { flag: "wx" });
+    for (let n = 1; ; n += 1) {
+      const candidate = join(dir, n === 1 ? name : `${stem} (${n})${ext}`);
+      if (placeExclusive(pending, candidate)) return candidate;
       if (sha256(readFileSync(candidate)) === digest) return candidate;
-      continue;
     }
-    const pending = join(dir, `.${randomBytes(6).toString("hex")}.part`);
-    try {
-      writeFileSync(pending, bytes, { flag: "wx" });
-      renameSync(pending, candidate);
-    } finally {
-      rmSync(pending, { force: true });
-    }
-    return candidate;
+  } finally {
+    rmSync(pending, { force: true });
   }
 }
 
