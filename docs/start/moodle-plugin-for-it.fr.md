@@ -22,19 +22,34 @@ Tout ce qu'il crée est **masqué** ; aucun réglage ni appel ne le crée visibl
 
 | Quoi | Détail |
 |---|---|
-| Une page | `/local/studium/connect.php`, où une personne connectée confirme la connexion |
+| Deux pages | `/local/studium/connect.php`, où une personne connectée confirme la connexion ; et `/local/studium/keys.php`, « Vos connexions Studium sur ce site », où une personne connectée voit ses propres clés du service « Studium » (nom, création, dernier usage, validité ; jamais la clé elle-même) et révoque chacune par un bouton. Les invités et les sessions « connecté sous l'identité d'un autre » y sont refusés |
 | Sept fonctions de service web | `local_studium_get_public_info` et `local_studium_exchange_code` (appelables sans session : elles ne portent aucune donnée personnelle et la seconde exige un code à usage unique et son vérificateur), puis `local_studium_get_info`, `local_studium_add_lesson_file`, `local_studium_replace_lesson_file`, `local_studium_add_quiz` et `local_studium_revoke_token` |
 | Un service externe | « Studium » (nom court `local_studium`) : les fonctions ci-dessus, sauf les deux premières, et les six fonctions de lecture que Studium utilise sur tout site (informations du site, cours de la personne, contenu d'un cours, pages, étiquettes et devoirs). Ses clés peuvent télécharger et téléverser des fichiers |
 | Deux capacités | `local/studium:connect`, au niveau du système, accordée par défaut à tout utilisateur authentifié ; `local/studium:publish`, au niveau du cours, accordée par défaut aux rôles enseignant avec droits d'édition et gestionnaire |
 | Deux interrupteurs | « Autoriser Studium à se connecter » et « Autoriser Studium à ajouter des ressources », actifs par défaut, dans la page de réglages du plugin (`enableconnect` et `enablewrites`) |
 | Une table | `local_studium_item` : pour chaque élément que le plugin a créé, l'identifiant du module, le cours, son type (leçon ou test), l'identifiant et l'empreinte de la leçon, et des dates. **Aucun identifiant d'utilisateur et aucune donnée personnelle.** Un observateur supprime la ligne quand le module est supprimé |
+| Deux caches d'application | `pendingconnect` (codes à usage unique) et `pendingconnectuser` (le code en attente de chaque personne), voir plus bas |
 | Un événement | `token_issued`, déclenché quand une connexion crée une clé |
 
-Le fournisseur de confidentialité du plugin est le fournisseur nul : il ne stocke rien sur une personne. Les clés qu'il crée vivent dans la table `external_tokens` de Moodle, que les outils de confidentialité de Moodle couvrent déjà. Il est sous licence GPL-3.0-or-later et n'a aucune bibliothèque tierce.
+## Ce qu'il conserve sur une personne
+
+Le fournisseur de confidentialité du plugin est le fournisseur nul, parce que le plugin ne conserve durablement aucune donnée personnelle qui lui soit propre : sa table n'a aucun champ utilisateur, et les clés qu'il crée sont les jetons de service web de Moodle lui-même (`external_tokens` du cœur), que les outils de confidentialité de Moodle couvrent déjà. Tant qu'une connexion est en attente, le plugin garde en revanche deux entrées dans le cache d'application de Moodle : sous le code à usage unique, l'identifiant d'utilisateur de la personne, le défi envoyé par Studium et l'heure, valables 120 secondes au plus ; et un repère par personne, qui désigne ce code en attente, jusqu'à ce que le code soit échangé ou remplacé par une nouvelle connexion de la même personne. Un échange fait dans les deux minutes supprime les deux, qu'il émette une clé ou soit refusé. Un code jamais échangé n'est plus utilisable après deux minutes, mais le stockage de cache par fichiers, celui de Moodle par défaut, laisse son entrée sur le disque jusqu'à ce que la même personne se connecte à nouveau ou que les caches soient purgés. Le plugin est sous licence GPL-3.0-or-later et n'a aucune bibliothèque tierce.
 
 ## Ce qu'il faut sur le site
 
-- Les services web activés, le protocole **REST** activé, et la capacité `webservice/rest:use` pour les utilisateurs qui se connecteront. Quand un compte ne peut pas se connecter, par exemple sans `webservice/rest:use` ou avec le service désactivé, la page du plugin dit seulement que ce compte ne peut pas connecter Studium sur ce site ; elle ne dit pas pourquoi, vérifiez donc ces réglages vous-même.
+- Les services web activés, le protocole **REST** activé, et la capacité `webservice/rest:use` pour les utilisateurs qui se connecteront. Quand un compte ne peut pas se connecter, la page du plugin donne une raison précise, dans la langue de la personne (voir le tableau ci-dessous).
+
+| Ce qui ne va pas | Ce que dit la page |
+|---|---|
+| Le compte est un invité | « Connectez-vous avec votre propre compte pour connecter Studium. » |
+| Le compte est suspendu, supprimé, non confirmé ou ne peut pas se connecter | « Ce compte ne peut pas connecter Studium. » |
+| « Autoriser Studium à se connecter » est décoché | « La connexion de Studium est désactivée sur ce site. » |
+| Les services web sont désactivés | « Les services web sont désactivés sur ce site : Studium ne peut pas se connecter. Demandez à l'administrateur du site. » |
+| Le protocole REST n'est pas activé | « Le protocole REST n'est pas activé sur ce site : Studium ne peut pas se connecter. Demandez à l'administrateur du site. » |
+| `local/studium:connect` manque | « Votre compte ne peut pas connecter Studium sur ce site. » |
+| `webservice/rest:use` manque | « Votre compte ne peut pas utiliser le protocole REST des services web : Studium ne peut pas se connecter. Demandez à l'administrateur du site. » |
+| Le service « Studium » est absent ou désactivé | « Le service Studium est absent ou désactivé sur ce site. Demandez à l'administrateur du site. » |
+| La personne est connectée sous l'identité d'un autre utilisateur | « Studium ne peut pas être connecté tant que vous êtes connecté sous l'identité d'un autre utilisateur. Déconnectez-vous, puis connectez-vous avec votre propre compte pour connecter Studium. » |
 - Sur les sites essayés, activer le réglage des services web mobiles de Moodle a aussi accordé `webservice/rest:use` aux utilisateurs authentifiés. Si vous l'activez, ou l'avez activé pour l'application Moodle, tout utilisateur authentifié peut utiliser REST.
 - `local/studium:connect` du plugin pour se connecter et `local/studium:publish` pour publier, en plus des droits propres à Moodle pour ajouter une ressource Fichier ou un test et une question à un cours (`moodle/course:manageactivities`, `mod/resource:addinstance`, `mod/quiz:addinstance`, `moodle/question:add`). Un étudiant et un enseignant sans droits d'édition ne peuvent pas publier.
 - Sur Moodle 5.3, dont le code web est sous `public/`, le dossier du plugin est `public/local/studium`. Sur Moodle 5.0, le code web n'est pas sous `public/`, et le dossier est `local/studium`. Ce sont les deux versions essayées, 5.3.1 et 5.0.12 ; vérifiez où votre version range ses plugins locaux.
@@ -42,17 +57,17 @@ Le fournisseur de confidentialité du plugin est le fournisseur nul : il ne stoc
 ## Comment une connexion se passe
 
 1. Sur l'ordinateur de l'enseignant, `studium-mcp moodle connect <site>` (ou la commande de VS Code) ouvre `<site>/local/studium/connect.php` dans le navigateur, avec un `state` aléatoire, un port sur `127.0.0.1` et le défi d'un secret (un vérificateur) qui ne quitte pas Studium avant l'étape 4.
-2. L'enseignant se connecte à Moodle comme d'habitude. La page vérifie le compte (pas un invité, les capacités, les interrupteurs, les services web et REST actifs, le service activé), affiche le code que le terminal affiche aussi, et demande une confirmation.
+2. L'enseignant se connecte à Moodle comme d'habitude. La page vérifie le compte (ni un invité, ni un compte inactif, ni une session « connecté sous l'identité d'un autre », les capacités, l'interrupteur, les services web et REST actifs, le service activé), affiche le code que le terminal affiche aussi, et demande une confirmation.
 3. À la confirmation, le plugin ne crée **encore aucune clé**. Il fabrique un code à usage unique, gardé 120 secondes dans un cache de Moodle, et redirige le navigateur vers `http://127.0.0.1:<port>/studium-callback`, sur l'ordinateur même de l'enseignant, avec le `state` et le code. La clé n'est dans aucune adresse.
 4. Studium envoie le code avec son vérificateur à `local_studium_exchange_code`. Le plugin supprime le code, vérifie son âge et le vérificateur, revérifie les droits du compte, crée une clé neuve du service Studium pour cette personne, et la renvoie dans le corps de cette seule réponse. Tout échec donne la même erreur.
 
-Chaque connexion crée sa propre clé. Elle dure autant que la durée des clés de Moodle (12 semaines par défaut), après quoi la personne se reconnecte.
+Chaque connexion crée sa propre clé. Se connecter à nouveau depuis le même Studium révoque la clé qu'il remplace, au mieux : si Moodle est injoignable, la nouvelle clé est tout de même créée et l'ancienne peut rester active jusqu'à son expiration ou à sa révocation. Une personne voit et révoque ses propres clés sur `/local/studium/keys.php`. Une clé dure autant que la durée des clés de Moodle (12 semaines par défaut), après quoi la personne se reconnecte.
 
 ## Ce que Moodle journalise
 
 - `webservice_function_called`, pour chaque appel fait avec la clé (l'événement de Moodle, comme pour l'application mobile).
 - `token_issued` (l'événement du plugin), quand une connexion crée une clé.
-- `course_module_created` (l'événement de Moodle) quand un élément est ajouté, comme si l'enseignant l'avait ajouté à la main ; son utilisateur est l'enseignant.
+- `course_module_created` et `course_module_updated` (les événements de Moodle) quand un élément est ajouté ou remplacé, comme si l'enseignant l'avait ajouté à la main ; son utilisateur est l'enseignant. L'événement `question_created` du cœur est déclenché pour chaque question du test.
 - Les événements habituels de consultation de l'élément, une fois affiché.
 
 Studium garde sa copie de la clé dans un fichier privé de l'ordinateur de l'enseignant, lisible par cette personne seule, et ne la montre jamais à l'assistant.

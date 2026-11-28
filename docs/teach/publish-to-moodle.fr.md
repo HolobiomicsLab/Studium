@@ -22,7 +22,7 @@ Demandez avec vos mots, par exemple :
 
 L'assistant procède en deux temps :
 
-1. **Aperçu.** Il vérifie tout et n'écrit rien, puis vous dit le titre de la leçon, qui l'a approuvée, la date de relecture, les 12 premiers caractères de son empreinte, le cours et la section. Si la leçon est déjà dans le cours, il le dit.
+1. **Aperçu.** Il vérifie le fichier de leçon et vos droits, et n'écrit rien, puis vous dit le titre de la leçon, qui l'a approuvée, la date de relecture, les 12 premiers caractères de son empreinte, le cours et la section. Si la leçon est déjà dans le cours, il le dit. L'aperçu ne vérifie pas que la section existe : l'appel réel le fait, avant de téléverser quoi que ce soit, et refuse avec `section_not_found` si elle n'existe pas.
 2. **Publication, quand vous êtes d'accord.** Il dépose exactement le fichier qu'il a vérifié, comme ressource **Fichier** de la section, avec la consigne d'import pour les étudiants (le texte qu'imprime `pack`) en description, et vous donne le lien.
 
 L'élément est **toujours créé masqué**. Il n'existe aucun moyen de le demander visible. Les étudiants ne voient rien tant que vous ne l'affichez pas dans Moodle, depuis le menu de l'élément. Regardez-le d'abord : ouvrez le lien, vérifiez le fichier et la consigne.
@@ -35,7 +35,7 @@ Après avoir approuvé et empaqueté une leçon modifiée, demandez à l'assista
 
 ## Publier le test
 
-Demandez le test du même fichier de leçon : « Publie le test de cette leçon dans la section 2. » L'assistant montre d'abord un aperçu, puis publie quand vous êtes d'accord.
+Demandez le test du même fichier de leçon : « Publie le test de cette leçon dans la section 2. » L'assistant montre d'abord un aperçu, puis publie quand vous êtes d'accord. Comme pour le fichier de leçon, l'aperçu ne vérifie pas la section ; l'appel réel le fait, avant de créer quoi que ce soit.
 
 - **Ce qui part.** Chaque étape de test qui a exactement un choix correct devient une question à choix unique : son titre, sa question, ses choix (texte et lequel est correct) et son retour pour une bonne et une mauvaise réponse. Les questions vont dans la banque de questions propre au test. Sauf si vous donnez un nom, le test s'appelle « &lt;titre de la leçon&gt; — test » pour une leçon en français et « &lt;titre de la leçon&gt; — quiz » pour une leçon en anglais. Il est masqué.
 - **Ce qui ne part pas.** Les indices restent dans Studium. Tout autre type d'étape est laissé de côté, de même qu'une étape de test sans choix correct unique ou dont un texte dépasse ce que le plugin accepte, et toute question au-delà de 100. L'aperçu liste ce qui est envoyé et ce qui est laissé, chacun avec sa raison. Une leçon sans étape de test utilisable est refusée.

@@ -22,7 +22,7 @@ Ask in your own words, for example:
 
 The assistant works in two steps:
 
-1. **Preview.** It checks everything and writes nothing, then tells you the lesson's title, who approved it, the review date, the first 12 characters of its fingerprint, the course and the section. If the lesson is already in the course, it says so.
+1. **Preview.** It checks the lesson file and your rights, and writes nothing, then tells you the lesson's title, who approved it, the review date, the first 12 characters of its fingerprint, the course and the section. If the lesson is already in the course, it says so. The preview does not check that the section exists: the real call does, before it uploads anything, and refuses with `section_not_found` if it does not.
 2. **Publication, once you agree.** It uploads exactly the file it checked, as a **File** resource in the section, with the import instruction for students (the text `pack` prints) as the description, and gives you the link.
 
 The item is **always created hidden**. There is no way to ask for it visible. Students see nothing until you show it in Moodle, from the item's own menu. Look at it first: open the link, check the file and the instruction.
@@ -35,7 +35,7 @@ After you approve and pack a changed lesson, ask the assistant to replace the pu
 
 ## Publish the quiz
 
-Ask for the quiz of the same lesson file: « Publish the quiz of this lesson in section 2. » The assistant previews first, then publishes once you agree.
+Ask for the quiz of the same lesson file: « Publish the quiz of this lesson in section 2. » The assistant previews first, then publishes once you agree. As for the lesson file, the preview does not check the section; the real call does, before anything is created.
 
 - **What leaves.** Each quiz step with exactly one correct choice becomes one single-choice question: its title, its question, its choices (text and which is correct) and its feedback for a right and a wrong answer. The questions go into the quiz's own question bank. Unless you give a name, the quiz is named « &lt;lesson title&gt; — quiz » for an English lesson and « &lt;lesson title&gt; — test » for a French one. It is hidden.
 - **What does not leave.** The hints stay in Studium. Every other kind of step is left out, and so is a quiz step with no single correct choice or with a text longer than the plugin takes, and any question beyond 100. The preview lists what is sent and what is left, each with its reason. A lesson with no usable quiz step is refused.
