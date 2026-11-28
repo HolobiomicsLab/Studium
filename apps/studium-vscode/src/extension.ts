@@ -34,8 +34,8 @@ import { inlineImageAsset } from "./asset-path.js";
 import { hostPhrase, lessonReadyMessage } from "./host-phrases.js";
 import { inspectLessonArchive, installLessonArchive, type InstallOutcome } from "@studium/lesson-panel/lesson-archive";
 import { alreadyPresentMessage, conflictPrompt, importConfirmation, importDialogOptions, importErrorMessage, refreshedMessage } from "./lesson-import.js";
-import { MoodleSiteStore, beginConnect, finishConnect, moodleStoreRoot } from "@studium/moodle-client";
-import { connectedMessage, moodleErrorMessage, moodlePrompts, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
+import { MoodleSiteStore, beginConnect, finishConnect, finishPluginConnect, moodleStoreRoot } from "@studium/moodle-client";
+import { connectedMessage, moodleErrorMessage, moodlePrompts, pluginWaitingMessage, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
 import { defaultBundlesRoot, demoLessonRef, shippedLessonsRoot, studiumHome } from "./data-paths.js";
 import { isTrusted, runConsent, runFingerprint, withTrusted } from "./run-trust.js";
 import { checkLessonPath, parseOpenLessonLink, type OpenLessonResult } from "./lesson-uri.js";
@@ -570,10 +570,13 @@ async function importLesson(context: vscode.ExtensionContext, resource?: unknown
 }
 
 /**
- * « Studium: Connect a Moodle site… » (INT-STUDIUM-066, lot 1): the address in a box, the site's page in the browser, the
- * link the person copies from it pasted in a hidden box. The connect flow is the package's, the one the terminal command
- * runs; the token reaches the token file (<STUDIUM_HOME>/moodle) and nothing else: no message, log line or address built
- * here holds it, and an error is shown by its code. Cancelling a box leaves nothing behind.
+ * « Studium: Connect a Moodle site… » (INT-STUDIUM-066, lots 1 and 2): the address in a box, then one of two routes of
+ * the package's connect flow, the one the terminal command runs. On a site with the Studium plugin (and not in a remote
+ * window, where the browser is not on this machine's loopback) the person confirms on the plugin's page, which shows the
+ * code the notification here shows too, and nothing is pasted; otherwise lot 1's route: the site's page in the browser
+ * and the copied link pasted in a hidden box. The key reaches the token file (<STUDIUM_HOME>/moodle) and nothing else:
+ * no message, log line or address built here holds it, and an error is shown by its code. Cancelling a box or the
+ * notification leaves nothing behind and says nothing.
  */
 async function connectMoodle(): Promise<void> {
   const locale = extensionLocale;
@@ -586,7 +589,27 @@ async function connectMoodle(): Promise<void> {
       validateInput: (value) => validateSiteAddress(value, locale),
     });
     if (!address) return;
-    const start = await beginConnect(address);
+    const start = await beginConnect(address, undefined, { route: vscode.env.remoteName === undefined ? "auto" : "mobile" });
+    if (start.route === "plugin") {
+      const store = new MoodleSiteStore(moodleStoreRoot(home));
+      const outcome = await vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: pluginWaitingMessage(start.code, locale), cancellable: true },
+        async (_progress, cancellation) => {
+          const abort = new AbortController();
+          const listening = cancellation.onCancellationRequested(() => abort.abort());
+          try {
+            return await finishPluginConnect(start, store, { open: async (url) => { await vscode.env.openExternal(vscode.Uri.parse(url)); }, signal: abort.signal });
+          } catch (error) {
+            if (error instanceof Error && error.name === "AbortError") return undefined;
+            throw error;
+          } finally {
+            listening.dispose();
+          }
+        },
+      );
+      if (outcome) void vscode.window.showInformationMessage(connectedMessage(outcome.summary, locale));
+      return;
+    }
     await vscode.env.openExternal(vscode.Uri.parse(start.launch));
     const pasted = await vscode.window.showInputBox({
       prompt: tokenPrompt(start.config.typeoflogin, locale), placeHolder: prompts.tokenPlaceholder, password: true, ignoreFocusOut: true,

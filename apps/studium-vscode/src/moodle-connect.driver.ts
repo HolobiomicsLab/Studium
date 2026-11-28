@@ -3,7 +3,7 @@
 // both languages; the address box's check; and no phrase that could hold a token or what the person pasted.
 //   node_modules/.pnpm/node_modules/.bin/tsx apps/studium-vscode/src/moodle-connect.driver.ts
 import { MoodleError, type MoodleErrorCode, type SiteSummary } from "@studium/moodle-client";
-import { MOODLE_CATALOGUES, connectedMessage, moodleErrorMessage, moodlePrompts, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
+import { MOODLE_CATALOGUES, connectedMessage, moodleErrorMessage, moodlePrompts, pluginWaitingMessage, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
 import type { Locale } from "./phrases.js";
 
 const failures: string[] = [];
@@ -85,6 +85,30 @@ for (const locale of LOCALES) {
   expect(more.includes("plugin") && more.includes("2 of the functions"), `the plugin and the missing functions are said (got ${more})`);
   const control = connectedMessage({ ...summary, fullname: "Tessa\u{202e}Teacher\n" }, "en");
   expect(!control.includes("\u{202e}") && !control.includes("\n"), "a name with control characters is cleaned before it is shown");
+}
+
+// Lot 2, S6: the plugin route. Its phrases exist in both catalogues, hold no placeholder for a key, and the waiting
+// message carries the code the plugin's page shows too.
+{
+  for (const locale of LOCALES) {
+    for (const key of ["plugin_waiting", "connected_publishing"] as const) {
+      const text = MOODLE_CATALOGUES[locale][key];
+      expect(typeof text === "string" && text.length > 20, `${locale}: the phrase ${key} exists`);
+      expect(!/\{(key|token|code|pasted)\}/i.test(text ?? ""), `${locale}: the phrase ${key} has no place for a key or a code`);
+    }
+    const waiting = nbsp(pluginWaitingMessage("1A2B-3C4D", locale));
+    expect(waiting.includes("1A2B-3C4D"), `${locale}: the waiting message carries the code (got ${waiting})`);
+    expect(waiting.length > 40 && !waiting.includes("{"), `${locale}: the waiting message is a complete line (got ${waiting})`);
+  }
+  const plugged: SiteSummary = {
+    siteUrl: "http://127.0.0.1:8080", siteName: "Dockerized_Moodle", fullname: "Tessa Teacher", username: "wsteacher", release: "5.3.1 (Build: 20261112)",
+    route: "plugin", plugin: true, missingFunctions: [], connectedAt: "2026-11-28T10:00:00Z",
+  };
+  const en = connectedMessage(plugged, "en");
+  expect(en.includes("Dockerized_Moodle") && en.includes("Tessa Teacher") && en.includes("5.3.1"), `the plugin route's message names the site, the person and the release (got ${en})`);
+  expect(!/cannot change anything/.test(en) && /hidden/.test(en), `it says what the assistant may now do, and that it stays hidden (got ${en})`);
+  expect(!en.includes("12 weeks"), "it does not claim the lot 1 expiry of 12 weeks");
+  expect(connectedMessage({ ...plugged, route: "mobile" }, "en").includes("cannot change anything"), "the mobile route's message is unchanged");
 }
 
 if (failures.length) {

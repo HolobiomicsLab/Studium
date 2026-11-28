@@ -15,6 +15,8 @@ const EN = {
   token_placeholder: "Paste the copied link here",
   connected: "Studium is connected to {site} as {person} (Moodle {release}). The key is valid until it expires (12 weeks by default). Your assistant can now list your courses and read their content; it cannot change anything in Moodle.",
   connected_plugin: " The Studium plugin is installed on this site.",
+  connected_publishing: "Studium is connected to {site} as {person} (Moodle {release}) through the Studium plugin. Your assistant can now list your courses, read their content and, when you ask, put a lesson you approved into a course of yours; what it adds stays hidden until you show it. The key stays on this computer until it expires or the site's administrators revoke it.",
+  plugin_waiting: "Studium opened your Moodle in the browser. Sign in if asked, then check that the page shows this code and confirm there. Nothing is typed here. Code:",
   connected_missing: " Moodle does not offer {count} of the functions Studium reads with, so some tools will say what is missing.",
   failed: "Studium could not connect to Moodle: {error}",
   error_not_a_url: "that is not a web address. Give the address of your Moodle site, for example https://moodle.your-university.edu.",
@@ -47,6 +49,8 @@ const FR: typeof EN = {
   token_placeholder: "Collez ici le lien copié",
   connected: "Studium est connecté à {site} au nom de {person} (Moodle {release}). La clé reste valable jusqu'à son expiration (12 semaines par défaut). Votre assistant peut maintenant lister vos cours et lire leur contenu ; il ne peut rien modifier dans Moodle.",
   connected_plugin: " Le plugin Studium est installé sur ce site.",
+  connected_publishing: "Studium est connecté à {site} au nom de {person} (Moodle {release}) par le plugin Studium. Votre assistant peut maintenant lister vos cours, lire leur contenu et, quand vous le demandez, déposer dans un de vos cours une leçon que vous avez approuvée ; ce qu'il ajoute reste masqué tant que vous ne l'affichez pas. La clé reste sur cet ordinateur jusqu'à son expiration ou sa révocation par les administrateurs du site.",
+  plugin_waiting: "Studium a ouvert votre Moodle dans le navigateur. Connectez-vous si on vous le demande, vérifiez que la page affiche ce code, puis confirmez-y. Rien ne se tape ici. Code :",
   connected_missing: " Moodle n'offre pas {count} des fonctions que Studium lit : certains outils diront ce qui manque.",
   failed: "Studium n'a pas pu se connecter à Moodle : {error}",
   error_not_a_url: "ce n'est pas une adresse web. Donnez l'adresse de votre site Moodle, par exemple https://moodle.votre-universite.fr.",
@@ -124,9 +128,21 @@ export function moodleErrorMessage(error: unknown, locale: Locale): string {
   return moodlePhrase("failed", { error: reason(error, locale) }, locale);
 }
 
+/** What the progress notice says while the person confirms in the browser: the phrase, then the code the plugin's page shows
+ *  too (appended, so that no phrase has a placeholder for it). */
+export function pluginWaitingMessage(code: string, locale: Locale): string {
+  return `${moodlePhrase("plugin_waiting", {}, locale)} ${code}`;
+}
+
 /** The information message once the site is connected: the site, the person, the expiry. */
 export function connectedMessage(summary: SiteSummary, locale: Locale): string {
   const missing = summary.missingFunctions.length;
+  if (summary.route === "plugin") {
+    return moodlePhrase("connected_publishing", {
+      site: shownText(summary.siteName || summary.siteUrl, 120), person: shownText(summary.fullname || summary.username, 120),
+      release: shownText(summary.release, 40),
+    }, locale) + (missing > 0 ? moodlePhrase("connected_missing", { count: missing }, locale) : "");
+  }
   return moodlePhrase("connected", {
     site: shownText(summary.siteName || summary.siteUrl, 120), person: shownText(summary.fullname || summary.username, 120),
     release: shownText(summary.release, 40),
