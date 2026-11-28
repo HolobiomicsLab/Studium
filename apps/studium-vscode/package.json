@@ -424,6 +424,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@studium/lesson-panel": "workspace:*",
     "@studium/lesson-panel-ui": "workspace:*",
+    "@studium/moodle-client": "workspace:*",
     "@studium/typed-graph-lens": "workspace:*",
     "jsonc-parser": "^3.3.1",
     "smol-toml": "^1"
