@@ -320,6 +320,25 @@ const hasCmd = (id: string) => commandIds.includes(id);
   }
 }
 
+// 16) INT-STUDIUM-066, lot 1 (plan 2026-11-28-connecteur-moodle-lot1, task 6): « Studium: Connect a Moodle site… ». A
+//     declared command titled in both languages, with its activation event; the pure driver and the host driver are run
+//     by the package's test script.
+{
+  const id = "studium.connectMoodle";
+  expect(hasCmd(id), `command ${id} is declared`);
+  expect((pkg.activationEvents ?? []).includes(`onCommand:${id}`), `command ${id} has an activation event`);
+  const command = (c.commands ?? []).find((x: any) => x.command === id);
+  expect(command?.title === "%command.connectMoodle.title%", `its title is localized (got ${command?.title})`);
+  const titles = { "package.nls.json": "Studium: Connect a Moodle site…", "package.nls.fr.json": "Studium : Connecter un site Moodle…" } as const;
+  for (const [file, title] of Object.entries(titles)) {
+    const nls = JSON.parse(readFileSync(resolve(root, file), "utf8"));
+    expect(nls["command.connectMoodle.title"] === title, `${file} titles it « ${title} » (got ${nls["command.connectMoodle.title"]})`);
+  }
+  const scripts = String(pkg.scripts?.test ?? "");
+  expect(/\bmoodle-connect\b/.test(scripts), "the test script runs the moodle-connect driver");
+  expect(pkg.dependencies?.["@studium/moodle-client"] === "workspace:*", "the package depends on @studium/moodle-client");
+}
+
 if (failures.length) {
   console.error(`FAIL — ${failures.length}/${checks} contributes assertions failed:`);
   for (const f of failures) console.error("  - " + f);

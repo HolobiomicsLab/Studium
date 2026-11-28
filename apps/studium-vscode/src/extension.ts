@@ -34,6 +34,8 @@ import { inlineImageAsset } from "./asset-path.js";
 import { hostPhrase, lessonReadyMessage } from "./host-phrases.js";
 import { inspectLessonArchive, installLessonArchive, type InstallOutcome } from "@studium/lesson-panel/lesson-archive";
 import { alreadyPresentMessage, conflictPrompt, importConfirmation, importDialogOptions, importErrorMessage, refreshedMessage } from "./lesson-import.js";
+import { MoodleSiteStore, beginConnect, finishConnect, moodleStoreRoot } from "@studium/moodle-client";
+import { connectedMessage, moodleErrorMessage, moodlePrompts, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
 import { defaultBundlesRoot, demoLessonRef, shippedLessonsRoot, studiumHome } from "./data-paths.js";
 import { isTrusted, runConsent, runFingerprint, withTrusted } from "./run-trust.js";
 import { checkLessonPath, parseOpenLessonLink, type OpenLessonResult } from "./lesson-uri.js";
@@ -218,6 +220,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("studium.forgetMyData", () => forgetMyData(context)),
     // Route A, lot 1: a lesson file (.studium.zip) downloaded from a course page, from the explorer menu or a dialog.
     vscode.commands.registerCommand("studium.importLesson", (resource?: unknown) => importLesson(context, resource)),
+    vscode.commands.registerCommand("studium.connectMoodle", () => connectMoodle()),
     // A harness (Codex, Claude Code) hands a lesson over with `code --open-url vscode://<id>/open?bundle=…`.
     vscode.window.registerUriHandler({ handleUri: (uri) => handleLessonUri(context, uri) }),
     // After a window reload VS Code gives the pane back to us; reopen its lesson and resume (VSC-7).
@@ -563,6 +566,36 @@ async function importLesson(context: vscode.ExtensionContext, resource?: unknown
     await openLesson(context, outcome.bundleRef, "lesson", { bundlesRoot: library });
   } catch (error) {
     vscode.window.showErrorMessage(importErrorMessage(error, locale));
+  }
+}
+
+/**
+ * « Studium: Connect a Moodle site… » (INT-STUDIUM-066, lot 1): the address in a box, the site's page in the browser, the
+ * link the person copies from it pasted in a hidden box. The connect flow is the package's, the one the terminal command
+ * runs; the token reaches the token file (<STUDIUM_HOME>/moodle) and nothing else: no message, log line or address built
+ * here holds it, and an error is shown by its code. Cancelling a box leaves nothing behind.
+ */
+async function connectMoodle(): Promise<void> {
+  const locale = extensionLocale;
+  const home = studiumHomeDir;
+  if (!home) return;
+  const prompts = moodlePrompts(locale);
+  try {
+    const address = await vscode.window.showInputBox({
+      prompt: prompts.addressPrompt, placeHolder: prompts.addressPlaceholder, ignoreFocusOut: true,
+      validateInput: (value) => validateSiteAddress(value, locale),
+    });
+    if (!address) return;
+    const start = await beginConnect(address);
+    await vscode.env.openExternal(vscode.Uri.parse(start.launch));
+    const pasted = await vscode.window.showInputBox({
+      prompt: tokenPrompt(start.config.typeoflogin, locale), placeHolder: prompts.tokenPlaceholder, password: true, ignoreFocusOut: true,
+    });
+    if (!pasted) return;
+    const { summary } = await finishConnect(start, pasted, new MoodleSiteStore(moodleStoreRoot(home)));
+    void vscode.window.showInformationMessage(connectedMessage(summary, locale));
+  } catch (error) {
+    void vscode.window.showErrorMessage(moodleErrorMessage(error, locale));
   }
 }
 
