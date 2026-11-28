@@ -84,7 +84,11 @@ function failure(error: unknown, site: string | undefined): ToolResult {
       code: error.code, ...(site ? { site } : {}),
     };
   } else {
-    body = { error: (error as Error).message, code: "failed", ...(site ? { site } : {}) };
+    // Not a MoodleError: its message may hold anything (a path, a name, what a library put there), so it is never
+    // quoted; a system error code (EACCES, ENOSPC...) is. Whatever was thrown, even null, gives this one answer.
+    const code = (error as { code?: unknown } | null | undefined)?.code;
+    const named = typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? ` (${code})` : "";
+    body = { error: `Studium could not complete this${named}.`, code: "failed", ...(site ? { site } : {}) };
   }
   return { content: [{ type: "text", text: JSON.stringify(body) }], isError: true };
 }
