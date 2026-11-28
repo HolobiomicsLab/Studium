@@ -24,8 +24,29 @@ export async function beginConnect(siteInput: string, fetchImpl?: typeof fetch):
     );
   }
   if (config.maintenanceenabled) throw new MoodleError("maintenance", `${origin} is in maintenance mode: try again once the site is back.`);
+  checkLaunchUrl(config.launchurl, siteUrl);
   const passport = newPassport();
   return { siteUrl, config, passport, launch: launchAddress(config, passport) };
+}
+
+/** The launch address comes from the site's public configuration and is opened in the person's browser: it must be on
+ *  the site's own origin, under the same scheme rule (https, http for 127.0.0.1 only). The refusal never quotes it. */
+function checkLaunchUrl(launchurl: string, siteUrl: string): void {
+  const origin = new URL(siteUrl).origin;
+  let ok = false;
+  try {
+    const url = new URL(launchurl);
+    ok = url.origin === origin && (url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "127.0.0.1")) &&
+      url.username === "" && url.password === "";
+  } catch {
+    // not an address: refused below
+  }
+  if (!ok) {
+    throw new MoodleError(
+      "other_origin",
+      `${origin} gives a sign-in page that is not on its own address: Studium does not open it. Ask the site's administrators to check the mobile app settings.`,
+    );
+  }
 }
 
 export async function finishConnect(
