@@ -50,3 +50,47 @@ describe('moodle connect, plugin with connections switched off', () => {
     }
   });
 });
+
+// Docs item b of the e2e repairs: a Studium key is not revoked under Preferences, Security keys (Moodle lists keys there
+// only to people allowed to create web service keys). By hand, the person uses the plugin's page /local/studium/keys.php;
+// an administrator revokes under Site administration, Server, Web services, Manage tokens.
+describe('where a Studium key is revoked by hand', () => {
+  const failingRevoke: typeof fetch = async (input, init) => {
+    const body = typeof init?.body === 'string' ? init.body : init?.body instanceof URLSearchParams ? init.body.toString() : '';
+    if (body.includes('local_studium_revoke_token')) throw new TypeError('fetch failed');
+    return fetch(input, init);
+  };
+  async function pluginRig(): Promise<{ fake: FakeMoodle; run: (argv: string[], fetchImpl?: typeof fetch) => Promise<string> }> {
+    const fake = await startFakeMoodle({ token: TOKEN, plugin: {} });
+    fakes.push(fake);
+    const home = mkdtempSync(join(tmpdir(), 'studium-moodle-cli-e2e-')); dirs.push(home);
+    const run = async (argv: string[], fetchImpl?: typeof fetch): Promise<string> => {
+      const lines: string[] = [];
+      await runMoodleCommand(parseMoodleArgs(argv), {
+        env: { STUDIUM_HOME: home, STUDIUM_EPHEMERAL: '1' }, home: '/nonexistent-home', interactive: true,
+        askHidden: async () => '', openBrowser: (url) => fake.approveConnect(url, 'teacher').then(() => undefined),
+        print: (line) => { lines.push(line); }, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }),
+      });
+      return lines.join('\n');
+    };
+    return { fake, run };
+  }
+  const byHand = (text: string, site: string): void => {
+    expect(text).toContain(`${site}/local/studium/keys.php`);
+    expect(text).toContain('Your Studium connections on this site');
+    expect(text).toContain('Site administration, Server, Web services, Manage tokens');
+    expect(text).not.toMatch(/reset the (older )?key of the Studium service/);
+  };
+
+  it('a disconnect whose revocation failed names the plugin page and the administrators\' page', async () => {
+    const { fake, run } = await pluginRig();
+    await run(['connect', fake.url]);
+    byHand(await run(['disconnect', fake.url], failingRevoke), fake.url);
+  });
+
+  it('a reconnect that could not revoke the previous key names them too', async () => {
+    const { fake, run } = await pluginRig();
+    await run(['connect', fake.url]);
+    byHand(await run(['connect', fake.url], failingRevoke), fake.url);
+  });
+});

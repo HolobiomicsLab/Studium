@@ -140,6 +140,14 @@ async function pluginConnectOff(siteUrl: string, deps: MoodleDeps): Promise<bool
   } catch { return false; }
 }
 
+/** How a person revokes a key of the plugin's service by hand (e2e repairs, docs item b): not under Preferences,
+ *  Security keys, which Moodle shows only to people allowed to create web service keys. */
+function revokeByHand(siteUrl: string): string {
+  return `To revoke it by hand: sign in to Moodle and open ${shownText(siteUrl, 300)}/local/studium/keys.php, « Your Studium connections on this site »; ` +
+    "or ask the site's administrators, who revoke it under Site administration, Server, Web services, Manage tokens. " +
+    "Moodle's Preferences, Security keys page does not list it unless you are allowed to create web service keys.";
+}
+
 /** The plugin route: no pasting, so no terminal is needed once the route is known (see the note in connect). */
 async function connectWithPlugin(start: PluginStart, args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   const { print } = deps;
@@ -167,8 +175,7 @@ async function connectWithPlugin(start: PluginStart, args: MoodleArgs, deps: Moo
   if (previousKey === 'revoked') print('The previous key of this connection was revoked at Moodle.');
   if (previousKey === 'gone') print('The previous key of this connection had already been dropped by Moodle.');
   if (previousKey === 'not_revoked') {
-    print('Studium could not revoke the previous key of this connection at Moodle: it may still be live until it expires. ' +
-      'To revoke it by hand: sign in to Moodle, Preferences, Security keys, and reset the older key of the Studium service.');
+    print('Studium could not revoke the previous key of this connection at Moodle: it may still be live until it expires. ' + revokeByHand(start.siteUrl));
   }
   return 0;
 }
@@ -210,7 +217,7 @@ async function disconnect(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
     store.remove(site);
     print(`Removed the saved key for ${shownText(site, 300)}.`);
     if (revoked.startsWith('could not')) {
-      print(`${revoked[0]!.toUpperCase()}${revoked.slice(1)}. To revoke it by hand: sign in to Moodle, Preferences, Security keys, and reset the key of the Studium service.`);
+      print(`${revoked[0]!.toUpperCase()}${revoked.slice(1)}. ${revokeByHand(site)}`);
     } else print(`${revoked}.`);
     return 0;
   }

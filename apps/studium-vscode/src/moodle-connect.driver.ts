@@ -167,3 +167,20 @@ void (async () => {
   }
   console.log("OK — the switched-off notice is said in both languages.");
 })();
+
+// Docs item b of the e2e repairs (appended): the previous key is revoked by hand on the plugin's page or by an
+// administrator, not under Preferences, Security keys, which lists keys only to people allowed to create them.
+void (async () => {
+  const { previousKeyNotice } = await import("./moodle-connect.js");
+  const en = nbsp(previousKeyNotice("not_revoked", "en"));
+  const fr = nbsp(previousKeyNotice("not_revoked", "fr"));
+  const ok = en.includes("/local/studium/keys.php") && en.includes("Your Studium connections on this site") && en.includes("Manage tokens")
+    && !/reset the older key/.test(en)
+    && fr.includes("/local/studium/keys.php") && fr.includes("Gérer les jetons")
+    && !/réinitialisez la plus ancienne clé/.test(fr);
+  if (!ok) {
+    console.error(`FAIL — the notice names the plugin page and the administrators' page (got « ${en} » and « ${fr} »)`);
+    process.exit(1);
+  }
+  console.log("OK — the notice names where the previous key is revoked by hand.");
+})();
