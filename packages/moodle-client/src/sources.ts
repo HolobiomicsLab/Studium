@@ -32,8 +32,19 @@ const TEXT_EXT = new Set([".txt", ".md", ".markdown", ".csv", ".tsv", ".tex", ".
 const TEXT_MIME = new Set(["text/plain", "text/markdown", "text/x-markdown", "text/csv"]);
 const HTML_EXT = new Set([".html", ".htm"]);
 const DOWNLOAD_EXT = new Set([".pdf", ".doc", ".docx", ".odt", ".ppt", ".pptx", ".odp", ".xls", ".xlsx", ".ods", ".rtf"]);
-/** Errors that say the connection itself is broken: every item would fail the same way. */
-const FATAL = new Set(["token_invalid", "token_expired", "unreachable", "timeout", "redirected", "not_moodle"]);
+/** Errors that say the connection as a whole is broken: every item would fail the same way, so the call stops. A site
+ *  unreachable before any item fails in courseContent, before the items are read; any other failure (a time-out or a
+ *  reset during one download, an HTTP error or a redirect on one file, a file-system error on its name) concerns that
+ *  item only, which is skipped with its reason. */
+const FATAL = new Set(["token_invalid", "token_expired"]);
+
+/** The reason of a skipped item for an error that is not a MoodleError: its code only, never its message (which
+ *  holds paths and names). */
+function localReason(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  const safe = typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? ` (${code})` : "";
+  return `the file could not be saved in the downloads folder${safe}`;
+}
 
 type Take = "text" | "html" | "download" | null;
 
@@ -153,7 +164,12 @@ export async function fetchItems(
     if (take === "download") {
       const digest = sha256(got.bytes);
       const dir = join(opts.downloadsDir, siteKey(client.siteUrl), String(courseId));
-      const path = placeFile(dir, safeFileName(baseName(file.path), item.cmid), got.bytes, digest);
+      let path: string;
+      try {
+        path = placeFile(dir, safeFileName(baseName(file.path), item.cmid), got.bytes, digest);
+      } catch (e) {
+        return skip(base, localReason(e));
+      }
       return { kind: "download", cmid: item.cmid, file: file.path, title, path, bytes: got.bytes.byteLength, sha256: digest, mimetype: got.mimetype ?? file.mimetype, url: module.url };
     }
     let text: string;

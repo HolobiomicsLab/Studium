@@ -77,7 +77,7 @@ function errorFromBody(body: unknown, origin: string, what: string): MoodleError
 }
 
 /** The time limit a request was given, as its message says it. */
-const seconds = (timeoutMs: number): string => `${Math.round(timeoutMs / 1000)} s`;
+const seconds = (timeoutMs: number): string => (timeoutMs < 1000 ? `${timeoutMs} ms` : `${Math.round(timeoutMs / 1000)} s`);
 
 /** The whole body, at most maxBytes (else the error tooLarge gives); a failure while reading is a MoodleError. */
 async function readBody(res: Response, maxBytes: number, origin: string, what: string, timeoutMs: number, tooLarge: () => MoodleError): Promise<Uint8Array> {
