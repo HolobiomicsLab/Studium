@@ -48,6 +48,7 @@ Ask for the quiz of the same lesson file: « Publish the quiz of this lesson in 
 |---|---|
 | `plugin_missing` | The site has no Studium plugin, or it was installed after you connected: connect again, or share the file by hand |
 | `not_a_lesson_file`, `no_approval`, `stale_approval`, `incomplete_approval`, `self_study`, `too_large` | The file is not an approved, packed lesson: approve again and pack again |
+| `not_a_pack_file` | The file holds something other than what `pack` writes, so it may carry other data: pack the lesson again and publish that file |
 | `writes_disabled` | The site's administrators switched the plugin's writes off |
 | `permission_denied` | You are not an editing teacher of that course; the message names what you lack |
 | `not_accessible` | The site gave no information on that course for your account |

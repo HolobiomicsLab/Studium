@@ -48,6 +48,7 @@ Demandez le test du même fichier de leçon : « Publie le test de cette leçon 
 |---|---|
 | `plugin_missing` | Le site n'a pas le plugin Studium, ou il a été installé après votre connexion : reconnectez-vous, ou partagez le fichier à la main |
 | `not_a_lesson_file`, `no_approval`, `stale_approval`, `incomplete_approval`, `self_study`, `too_large` | Le fichier n'est pas une leçon approuvée et empaquetée : approuvez de nouveau et empaquetez de nouveau |
+| `not_a_pack_file` | Le fichier contient autre chose que ce que `pack` écrit, il peut donc porter d'autres données : empaquetez de nouveau la leçon et déposez ce fichier-là |
 | `writes_disabled` | Les administrateurs du site ont désactivé les écritures du plugin |
 | `permission_denied` | Vous n'êtes pas enseignant avec droits d'édition de ce cours ; le message nomme ce qui vous manque |
 | `not_accessible` | Le site n'a donné aucune information sur ce cours pour votre compte |

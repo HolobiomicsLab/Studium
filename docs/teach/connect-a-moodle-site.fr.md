@@ -47,7 +47,7 @@ npx -y studium-mcp moodle status --check
 Quand le site a le plugin Studium (le plugin Studium pour Moodle, `local_studium` ; il n'est publié nulle part pour l'instant, demandez donc aux administrateurs du site s'ils l'ont installé), `connect` le détecte et s'en sert. Les étapes changent :
 
 1. Votre navigateur ouvre une page du plugin sur votre Moodle. Connectez-vous-y si on vous le demande. Le terminal (ou VS Code) affiche un code comme `AB12-CD34` ; la page affiche le même. Vérifiez qu'ils sont identiques.
-2. Confirmez sur la page. Votre navigateur revient vers Studium, sur votre propre ordinateur, qui indique qu'il est connecté. Vous pouvez fermer l'onglet.
+2. Confirmez sur la page. Votre navigateur revient vers Studium, sur votre propre ordinateur ; la page indique que le code a été reçu. Vous pouvez fermer l'onglet : le terminal ou VS Code indique si la connexion a réussi.
 
 Rien n'est copié ni collé, et la clé n'apparaît jamais dans une adresse : le navigateur ne porte qu'un code à usage unique, inutilisable sans un secret qui reste dans Studium et qui meurt au premier usage ou après deux minutes. Studium attend votre confirmation dix minutes au plus. `studium-mcp moodle connect` a encore besoin d'un terminal (il refuse sans, comme ci-dessus) ; VS Code demande dans ses propres boîtes.
 
