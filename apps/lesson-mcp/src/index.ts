@@ -126,8 +126,8 @@ Play lessons in a web browser, without an assistant (experimental)
 Put a lesson file from a course page into your library, without VS Code
   npx -y studium-mcp import <file>     asks before it writes; studium-mcp import --help
 
-Connect your own Moodle account, so the assistant can read your courses (read only)
-  npx -y studium-mcp moodle connect <site>     the key stays in your Studium folder; studium-mcp moodle --help
+Connect your own Moodle account so the assistant can read your courses (read only)
+  npx -y studium-mcp moodle connect <site>     studium-mcp moodle --help
 
 Options
   -v, --version   print the version and exit
