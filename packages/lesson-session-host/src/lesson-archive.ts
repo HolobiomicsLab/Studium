@@ -18,6 +18,7 @@ import { inflateRawSync } from "node:zlib";
 // The loader module itself, not the adapters index: the VS Code extension bundles this file, and the index would bring
 // every adapter (scorers, telemetry sinks) with it.
 import { BundleSchemaError, loadBundleJson, MAX_LESSON_JSON_BYTES } from "../../lesson-session/src/adapters/bundle-loader.js";
+import type { LessonBundle } from "@studium/lesson-bundle-schema";
 import { approvalOfZip, MAX_APPROVAL_BYTES, type ApprovalStatus } from "./authoring.js";
 
 export type LessonArchiveErrorCode =
@@ -141,7 +142,7 @@ const S_IFMT = 0o170000;
 const S_IFLNK = 0o120000;
 const MADE_BY_UNIX = 3;
 
-interface ReadArchive { summary: LessonArchiveSummary; files: Map<string, Buffer>; lessonBytes: Buffer }
+interface ReadArchive { summary: LessonArchiveSummary; files: Map<string, Buffer>; lessonBytes: Buffer; lesson: LessonBundle }
 
 /** Reads and checks the archive. Writes nothing. Throws LessonArchiveError. */
 export async function inspectLessonArchive(zipPath: string): Promise<LessonArchiveSummary> {
@@ -381,12 +382,26 @@ function escapes(root: string, target: string): boolean {
   return rel === "" || rel.startsWith("..") || isAbsolute(rel);
 }
 
+/**
+ * Reads and checks an archive already in memory: the same checks as inspectLessonArchive, on these bytes. The caller
+ * that checks then uploads (the Moodle publish) keeps the one buffer, so what was checked is what is sent.
+ * Throws LessonArchiveError.
+ */
+export function inspectLessonArchiveBytes(zip: Buffer): { summary: LessonArchiveSummary; lesson: LessonBundle } {
+  const { summary, lesson } = readLessonArchiveBytes(zip);
+  return { summary, lesson };
+}
+
 async function readLessonArchive(zipPath: string): Promise<ReadArchive> {
   let size: number;
   try { size = (await stat(zipPath)).size; }
   catch { throw new LessonArchiveError("not_zip", "the lesson file cannot be read"); }
   if (size > MAX_ARCHIVE_FILE_BYTES) throw new LessonArchiveError("too_large", "the lesson file is larger than " + MAX_ARCHIVE_FILE_BYTES + " bytes");
-  const zip = await readFile(zipPath);
+  return readLessonArchiveBytes(await readFile(zipPath));
+}
+
+function readLessonArchiveBytes(zip: Buffer): ReadArchive {
+  if (zip.length > MAX_ARCHIVE_FILE_BYTES) throw new LessonArchiveError("too_large", "the lesson file is larger than " + MAX_ARCHIVE_FILE_BYTES + " bytes");
   const entries = centralDirectory(zip);
   const accepted = acceptedEntries(entries);
   const files = new Map<string, Buffer>();
@@ -413,7 +428,7 @@ async function readLessonArchive(zipPath: string): Promise<ReadArchive> {
     ignoredMembers: accepted.ignored,
     totalBytes,
   };
-  return { summary, files, lessonBytes };
+  return { summary, files, lessonBytes, lesson: bundle };
 }
 
 function parseLesson(bytes: Buffer): ReturnType<typeof loadBundleJson> {
