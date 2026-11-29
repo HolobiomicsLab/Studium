@@ -6,7 +6,7 @@
 import type { LessonDraft } from "./draft-schema.js";
 import type { SourceInput } from "./source-set.js";
 
-export const GUIDE_VERSION = "2026-11-25.7";
+export const GUIDE_VERSION = "2026-11-29.1";
 export type GuideLanguage = "fr" | "en";
 export type GuideMode = "self_study" | "teacher";
 
@@ -70,8 +70,9 @@ You draft, Studium checks and writes. The learner will play what you write; no t
 - Write the lesson in the learner's language. Quotes stay in the language of their passage. In a French lesson, address the learner as « tu » unless they asked otherwise.
 - Every scene except intro and meta_checkpoint cites 1 to 5 \`quotes: [{passage_id, text}]\`. A quote is copied character for character from that passage (15 to 500 characters); Studium folds only no-break spaces, runs of whitespace and typographic apostrophes. A quote it cannot find is refused with the closest wording.
 - Ask early: at most one reading scene (intro or concept) before the first question, and a question after each concept scene. The learner should answer on the first or second screen.
-- Prefer production scenes, where the learner writes: explain_back, comparison, summary_audit, prompt_practice, communication_sim, discussion, ai_critique. Besides the quiz each prerequisite concept needs without a judge (next rule), add at most one or two quiz or spot_the_flaw scenes: you write their key and the learner cannot see whether it is right.
-- Without a judge model, every prerequisite concept has at least one quiz (with that concept first in its \`concept_refs\`): it is the only scene that measures it before the concepts that depend on it. One quiz per prerequisite is enough: a correct answer lets the learner go on.
+- Prefer production scenes, where the learner writes: explain_back, comparison, summary_audit, prompt_practice, communication_sim, discussion, ai_critique. Besides the quiz each prerequisite concept needs without a judge and the two recall questions per concept (next rules), add at most one or two quiz or spot_the_flaw scenes: you write their key and the learner cannot see whether it is right.
+- Without a judge model, every prerequisite concept has at least one quiz (with that concept first in its \`concept_refs\`): it is the only scene that measures it before the concepts that depend on it.
+- With two concepts or more, give each concept two recall questions (quizzes, or spot_the_flaw with \`verdict_deck: true\`, that concept first in \`concept_refs\`): a learner who contests it is asked two, and a question whose key was shown is not asked again.
 - Give each key point 2 to 4 short \`cues\`: stems or synonyms the learner would write ("depend", "speciali"), never a sentence (at most 40 characters). A cue counts when it appears inside the answer, accents and case ignored.
 - In summary_audit and spot_the_flaw, every entry of \`flaws_expected\` is one planted flaw: one phrasing per flaw, no alternatives, and name each one in \`model_correction\`.
 - A quiz has exactly one correct choice, \`feedback_correct\`, \`feedback_incorrect\` and at most 3 \`hints\`. \`feedback_incorrect\` is shown before a possible retry of the same question, so it must never state the answer.
@@ -104,8 +105,9 @@ Vous rédigez, Studium vérifie et écrit. L'apprenant jouera ce que vous écriv
 - Écrivez la leçon dans la langue de l'apprenant. Les citations restent dans la langue de leur passage. En français, tutoyez l'apprenant (« tu ») dans tout le texte de la leçon, sauf s'il a demandé le vouvoiement.
 - Chaque scène, sauf intro et meta_checkpoint, cite 1 à 5 \`quotes: [{passage_id, text}]\`. Une citation est copiée au caractère près depuis ce passage (15 à 500 caractères) ; Studium ne tolère que les espaces insécables, les suites d'espaces et les apostrophes typographiques. Une citation introuvable est refusée avec la formulation la plus proche.
 - Faites répondre tôt : au plus une scène de lecture (intro ou concept) avant la première question, et une question après chaque scène concept. L'apprenant doit répondre au premier ou au deuxième écran.
-- Préférez les scènes de production, où l'apprenant écrit : explain_back, comparison, summary_audit, prompt_practice, communication_sim, discussion, ai_critique. En plus du quiz que demande chaque concept prérequis sans juge (règle suivante), ajoutez au plus un ou deux quiz ou spot_the_flaw : vous en écrivez la clé et l'apprenant ne peut pas voir si elle est juste.
-- Sans juge modèle, chaque concept prérequis a au moins un quiz (ce concept en premier dans ses \`concept_refs\`) : c'est la seule scène qui le mesure avant les concepts qui en dépendent. Un quiz par prérequis suffit : une bonne réponse laisse l'apprenant continuer.
+- Préférez les scènes de production, où l'apprenant écrit : explain_back, comparison, summary_audit, prompt_practice, communication_sim, discussion, ai_critique. En plus du quiz que demande chaque concept prérequis sans juge et des deux questions de rappel par concept (règles suivantes), ajoutez au plus un ou deux quiz ou spot_the_flaw : vous en écrivez la clé et l'apprenant ne peut pas voir si elle est juste.
+- Sans juge modèle, chaque concept prérequis a au moins un quiz (ce concept en premier dans ses \`concept_refs\`) : c'est la seule scène qui le mesure avant les concepts qui en dépendent.
+- Avec deux concepts ou plus, donnez à chaque concept deux questions de rappel (des quiz, ou des spot_the_flaw avec \`verdict_deck: true\`, ce concept en premier dans \`concept_refs\`) : un apprenant qui le conteste en reçoit deux, et une question dont la clé a été montrée n'est plus posée.
 - Donnez à chaque point clé 2 à 4 indices courts (\`cues\`) : des radicaux ou synonymes que l'apprenant écrirait (« dépend », « spécialis »), jamais une phrase (40 caractères au plus). Un indice compte quand il apparaît dans la réponse, accents et casse ignorés.
 - Dans summary_audit et spot_the_flaw, chaque entrée de \`flaws_expected\` est un défaut planté : une formulation par défaut, sans variante, et nommez chacun dans \`model_correction\`.
 - Un quiz a exactement un choix correct, \`feedback_correct\`, \`feedback_incorrect\` et au plus 3 aides (\`hints\`). \`feedback_incorrect\` s'affiche avant une éventuelle nouvelle tentative et ne doit donc jamais donner la réponse.

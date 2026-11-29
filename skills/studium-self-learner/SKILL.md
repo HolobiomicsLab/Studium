@@ -116,8 +116,11 @@ The draft validates against `draft_schema`. The brief's main rules:
 - Ask early: at most one reading scene before the first question.
 - Prefer production scenes, where the learner writes: explain_back, comparison,
   summary_audit, prompt_practice, communication_sim, discussion, ai_critique. Without
-  a judge model, give every prerequisite concept one quiz (that concept first in its
-  `concept_refs`): it is the only scene that measures it. Beyond those, keep quiz and
+  a judge model, give every prerequisite concept at least one quiz (that concept first
+  in its `concept_refs`): it is the only scene that measures it. With two concepts or
+  more, give each concept two recall questions (quizzes, or spot_the_flaw with
+  `verdict_deck: true`, that concept first): a learner who contests it is asked two,
+  and a question whose key was shown is not asked again. Beyond those, keep quiz and
   spot_the_flaw to one or two: you write their key.
 - Give each key point 2 to 4 short `cues` (stems or synonyms, at most 40 characters).
   In summary_audit and spot_the_flaw, each `flaws_expected` entry is one planted
