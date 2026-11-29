@@ -27,6 +27,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote as _url_quote
+from xml.sax.saxutils import escape as _xml_escape
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
@@ -2781,6 +2783,13 @@ PACK_TEXT = {
         "fingerprint_line": "Lesson fingerprint: {fingerprint}",
         "assets_line": "Figures and other assets: {count}",
         "paste_line": "Text to paste next to the file in your course page:",
+        "scorm_line": "SCORM 1.2 package: {path}",
+        "scorm_runs_here": (
+            "The lesson runs on your computer: this course platform receives no answers and no grade, "
+            "only that you opened this page."
+        ),
+        "scorm_download": "Download the lesson file",
+        "scorm_open_vscode": "Open the Studium import in VS Code",
     },
     "fr": {
         "instruction": (
@@ -2813,6 +2822,13 @@ PACK_TEXT = {
         "fingerprint_line": "Empreinte de la leçon : {fingerprint}",
         "assets_line": "Figures et autres fichiers : {count}",
         "paste_line": "Texte à coller à côté du fichier dans votre page de cours :",
+        "scorm_line": "Paquet SCORM 1.2\xa0: {path}",
+        "scorm_runs_here": (
+            "La leçon se fait sur votre ordinateur\xa0: cette plateforme de cours ne reçoit ni réponses ni note, "
+            "seulement que vous avez ouvert cette page."
+        ),
+        "scorm_download": "Télécharger le fichier de la leçon",
+        "scorm_open_vscode": "Ouvrir l'import de Studium dans VS Code",
     },
 }
 
@@ -2952,11 +2968,119 @@ def _plain_line(value: Any) -> str:
     return " ".join(text.split())
 
 
+SCORM12_SCRIPT = Path(__file__).resolve().parent / "scorm12" / "studium-scorm.js"
+SCORM12_SCRIPT_NAME = "studium-scorm.js"
+SCORM12_PAGE_NAME = "index.html"
+SCORM12_ZIP_DATE = (2020, 1, 1, 0, 0, 0)
+VSCODE_IMPORT_URL = "vscode://holobiomicslab.studium-vscode/import"
+SCORM12_PAGE_STYLE = (
+    "body{font-family:system-ui,sans-serif;line-height:1.5;margin:0;padding:1.5rem;color:#1b1b1b;background:#fff}"
+    "main{max-width:42rem;margin:0 auto}h1{font-size:1.5rem}"
+    ".note{border-left:4px solid #888;padding-left:.75rem}a{color:#0b57d0}"
+)
+
+
+def _xml_text(value: str) -> str:
+    """Escaped text for XML 1.0: characters the format forbids are dropped, then & < > escaped."""
+    kept = "".join(
+        c for c in value
+        if c in "\t\n\r" or 0x20 <= ord(c) <= 0xD7FF or 0xE000 <= ord(c) <= 0xFFFD or 0x10000 <= ord(c) <= 0x10FFFF
+    )
+    return _xml_escape(kept)
+
+
+def _html_text(value: str) -> str:
+    return _xml_escape(value, {'"': "&quot;", "'": "&#x27;"})
+
+
+def _scorm12_manifest(*, bundle_id: str, title: str, zip_name: str) -> bytes:
+    """imsmanifest.xml: SCORM 1.2, one organization, one item, one launchable resource (`sco`).
+    Shape checked against the pipwerks and Adapt SPOOR SCORM 1.2 manifests; no XSD is embedded."""
+    plain = _xml_text(_plain_line(title))
+    files = [SCORM12_PAGE_NAME, SCORM12_SCRIPT_NAME, zip_name]
+    file_lines = "".join(f'      <file href="{_html_text(_url_quote(name))}"/>\n' for name in files)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<manifest identifier="studium-{bundle_id}" version="1"\n'
+        '          xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"\n'
+        '          xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2">\n'
+        "  <metadata>\n"
+        "    <schema>ADL SCORM</schema>\n"
+        "    <schemaversion>1.2</schemaversion>\n"
+        "  </metadata>\n"
+        '  <organizations default="studium-org">\n'
+        '    <organization identifier="studium-org">\n'
+        f"      <title>{plain}</title>\n"
+        '      <item identifier="studium-item" identifierref="studium-resource" isvisible="true">\n'
+        f"        <title>{plain}</title>\n"
+        "      </item>\n"
+        "    </organization>\n"
+        "  </organizations>\n"
+        "  <resources>\n"
+        f'    <resource identifier="studium-resource" type="webcontent" adlcp:scormtype="sco" href="{SCORM12_PAGE_NAME}">\n'
+        f"{file_lines}"
+        "    </resource>\n"
+        "  </resources>\n"
+        "</manifest>\n"
+    ).encode("utf-8", "replace")
+
+
+def _scorm12_page(*, language: str, title: str, instruction: str, zip_name: str) -> bytes:
+    """index.html: the pack instruction, a download link for the lesson file and the VS Code import link.
+    No external resource; the one script is the package's own file."""
+    words = PACK_TEXT[language]
+    blocks = "".join(
+        "<p>" + "<br>\n".join(_html_text(line) for line in block.split("\n")) + "</p>\n"
+        for block in instruction.split("\n\n")
+    )
+    return (
+        "<!DOCTYPE html>\n"
+        f'<html lang="{language}">\n'
+        "<head>\n"
+        '<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        f"<title>{_html_text(_plain_line(title))}</title>\n"
+        f"<style>{SCORM12_PAGE_STYLE}</style>\n"
+        "</head>\n"
+        "<body>\n"
+        "<main>\n"
+        f"<h1>{_html_text(_plain_line(title))}</h1>\n"
+        f"{blocks}"
+        f'<p class="note">{_html_text(words["scorm_runs_here"])}</p>\n'
+        f'<p><a href="{_html_text(_url_quote(zip_name))}" download>{_html_text(words["scorm_download"])}</a></p>\n'
+        f'<p><a href="{VSCODE_IMPORT_URL}">{_html_text(words["scorm_open_vscode"])}</a></p>\n'
+        "</main>\n"
+        f'<script src="{SCORM12_SCRIPT_NAME}"></script>\n'
+        "</body>\n"
+        "</html>\n"
+    ).encode("utf-8", "replace")
+
+
+def _write_scorm12(
+    partial: Path, *, zip_path: Path, zip_name: str, bundle_id: str, title: str, language: str, instruction: str
+) -> None:
+    """Write the SCORM 1.2 launcher package: manifest, page, script, then the lesson zip byte for byte.
+    Fixed dates and order, as pack_lesson does."""
+    members = [
+        ("imsmanifest.xml", _scorm12_manifest(bundle_id=bundle_id, title=title, zip_name=zip_name), zipfile.ZIP_DEFLATED),
+        (SCORM12_PAGE_NAME, _scorm12_page(language=language, title=title, instruction=instruction, zip_name=zip_name), zipfile.ZIP_DEFLATED),
+        (SCORM12_SCRIPT_NAME, SCORM12_SCRIPT.read_bytes(), zipfile.ZIP_DEFLATED),
+        (zip_name, zip_path.read_bytes(), zipfile.ZIP_STORED),  # already compressed
+    ]
+    with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, allowZip64=False) as archive:
+        for name, data, method in members:
+            info = zipfile.ZipInfo(name, SCORM12_ZIP_DATE)
+            info.compress_type = method
+            archive.writestr(info, data)
+
+
 def pack_lesson(
-    *, bundle_path: Path, out: Path | None = None, language: str | None = None, force: bool = False
+    *, bundle_path: Path, out: Path | None = None, language: str | None = None, force: bool = False, scorm12: bool = False
 ) -> dict[str, Any]:
     """Write <bundle_id>.studium.zip: lesson.json, approval.json, then assets/ sorted, nothing else.
-    Refuses (PackRefusal) unless approval.json matches the exact bytes of lesson.json. Returns the report."""
+    With scorm12, also <bundle_id>.scorm12.zip next to it (a SCORM 1.2 launcher page around that file).
+    Refuses (PackRefusal) unless approval.json matches the exact bytes of lesson.json; a refusal writes
+    neither file. Returns the report."""
     bundle_path = bundle_path.resolve()
     lesson, lesson_bytes = _load_json(bundle_path, "LessonBundle")
     metadata = lesson.get("metadata") if isinstance(lesson, dict) else None
@@ -2999,9 +3123,22 @@ def pack_lesson(
     name = f"{bundle_id}.studium.zip"
     target = Path(out or Path.cwd())
     target = (target if not target.is_dir() else target / name).resolve()
-    if _output_exists(target) and not force:
-        raise _pack_refusal(text_language, "exists", path=target)
+    scorm_target = target.with_name(f"{bundle_id}.scorm12.zip") if scorm12 else None
+    for wanted in (target, scorm_target):
+        if wanted is not None and _output_exists(wanted) and not force:
+            raise _pack_refusal(text_language, "exists", path=wanted)
+    sha = _sha256(lesson_bytes)
+    reviewer = reviewer.strip()
+    date = reviewed_at.strip()[:10]
+
+    def instruction_for(file: str) -> str:
+        return PACK_TEXT[text_language]["instruction"].format(
+            title=_plain_line(metadata["title"]), reviewer=_plain_line(reviewer), date=_plain_line(date),
+            fingerprint=sha[:12], marketplace=MARKETPLACE_URL, file=file,
+        )
+
     partial = target.with_name(f".{target.name}.{uuid.uuid4().hex[:8]}.part")
+    scorm_partial = scorm_target.with_name(f".{scorm_target.name}.{uuid.uuid4().hex[:8]}.part") if scorm_target else None
     try:
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, allowZip64=False) as archive:
             archive.writestr(zipfile.ZipInfo("lesson.json", (2020, 1, 1, 0, 0, 0)), lesson_bytes, zipfile.ZIP_DEFLATED)
@@ -3010,22 +3147,27 @@ def pack_lesson(
                 info = zipfile.ZipInfo(f"assets/{member}", (2020, 1, 1, 0, 0, 0))
                 info.compress_type = zipfile.ZIP_DEFLATED
                 archive.writestr(info, path.read_bytes())
+        if scorm_partial is not None:
+            _write_scorm12(
+                scorm_partial, zip_path=partial, zip_name=target.name, bundle_id=bundle_id,
+                title=metadata["title"], language=text_language, instruction=instruction_for(target.name),
+            )
         os.replace(partial, target)
+        if scorm_partial is not None and scorm_target is not None:
+            os.replace(scorm_partial, scorm_target)
     except (OSError, zipfile.LargeZipFile) as exc:
         partial.unlink(missing_ok=True)
+        if scorm_partial is not None:
+            scorm_partial.unlink(missing_ok=True)
         raise PacketError(f"cannot write {target}: {exc}") from exc
-    sha = _sha256(lesson_bytes)
-    reviewer = reviewer.strip()
-    date = reviewed_at.strip()[:10]
-    instruction = PACK_TEXT[text_language]["instruction"].format(
-        title=_plain_line(metadata["title"]), reviewer=_plain_line(reviewer), date=_plain_line(date), fingerprint=sha[:12],
-        marketplace=MARKETPLACE_URL, file=name,
-    )
-    return {
+    report = {
         "path": str(target), "bundle_id": bundle_id, "title": metadata["title"], "sha256": sha,
         "reviewer": reviewer, "reviewed_at": reviewed_at, "assets": len(assets),
-        "language": text_language, "instruction": instruction,
+        "language": text_language, "instruction": instruction_for(name),
     }
+    if scorm_target is not None:
+        report["scorm12"] = str(scorm_target)
+    return report
 
 
 def _voice_preview(name: str, language: str = "en") -> list[str]:
@@ -3160,6 +3302,14 @@ def _add_pack_parser(commands: Any) -> None:
     pack.add_argument("--out", type=Path, metavar="DIR_OR_FILE", help="folder or file to write (default: current directory)")
     pack.add_argument("--language", choices=("en", "fr"), help="language of the instruction (default: the lesson's)")
     pack.add_argument("--force", action="store_true", help="replace an existing file")
+    pack.add_argument(
+        "--scorm12",
+        action="store_true",
+        help=(
+            "also write <bundle_id>.scorm12.zip next to it: a SCORM 1.2 package that opens a page with the "
+            "instruction and a download link for the lesson file (it reports only that the page was opened)"
+        ),
+    )
     pack.add_argument("--json", action="store_true", help="print the report as JSON")
 
 
@@ -3330,7 +3480,7 @@ def _run_approve(args: argparse.Namespace) -> Path:
 
 
 def _run_pack(args: argparse.Namespace) -> dict[str, Any]:
-    return pack_lesson(bundle_path=args.bundle, out=args.out, language=args.language, force=args.force)
+    return pack_lesson(bundle_path=args.bundle, out=args.out, language=args.language, force=args.force, scorm12=args.scorm12)
 
 
 def _run_receipt(args: argparse.Namespace) -> Path:
@@ -3433,6 +3583,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             words = PACK_TEXT[output["language"]]
             print(output["path"])
+            if "scorm12" in output:
+                print(words["scorm_line"].format(path=output["scorm12"]))
             print(_plain_line(output["title"]))
             print(words["approved_line"].format(
                 reviewer=_plain_line(output["reviewer"]), date=_plain_line(output["reviewed_at"][:10])))

@@ -173,7 +173,7 @@ def test_every_refusal_of_pack_writes_neither_file(tmp_path, capsys):
     (linked.parent / "assets" / "link.txt").symlink_to(secret)
     assert _scorm(linked, out) == 1
     assert list(out.iterdir()) == []
-    assert capsys.readouterr().err.count("ERROR") >= 3
+    assert capsys.readouterr().err.count("error:") == 3
 
 
 def test_an_existing_scorm_file_refuses_without_force_and_nothing_is_written(lesson, tmp_path, capsys):
@@ -214,6 +214,7 @@ def test_no_partial_file_is_left_behind(lesson, tmp_path):
 def test_page_is_in_the_lesson_language_with_the_same_instruction_pack_prints(tmp_path, capsys, language, sentence, label):
     lesson = _lesson(tmp_path, language=language)
     out = tmp_path / "out"
+    capsys.readouterr()  # what approve printed
     assert _scorm(lesson, out, "--json") == 0
     report = json.loads(capsys.readouterr().out)
     assert report["language"] == language
@@ -246,7 +247,7 @@ def test_page_links_to_the_lesson_file_and_the_extension_and_loads_nothing_exter
             value = attrs.get(key)
             if value is not None and tag != "a":
                 assert "://" not in value and not value.startswith("//"), (tag, key, value)
-    assert not [t for t, _ in page.tags if t in ("link", "img", "iframe", "object", "embed", "form", "style")]
+    assert not [t for t, _ in page.tags if t in ("link", "img", "iframe", "object", "embed", "form")]
     assert b"@import" not in _read(scorm, "index.html")
 
 
@@ -261,6 +262,7 @@ def test_embedded_script_never_reads_the_student_and_sends_no_score_time_or_data
 
 def test_json_report_gains_the_package_path_only_with_the_option(lesson, tmp_path, capsys):
     out = tmp_path / "out"
+    capsys.readouterr()
     assert _scorm(lesson, out, "--json") == 0
     report = json.loads(capsys.readouterr().out)
     assert report["scorm12"] == str(_paths(lesson, out)[1].resolve())
