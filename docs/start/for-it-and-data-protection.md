@@ -19,17 +19,18 @@ The extension carries its lesson server and its viewers and runs them with VS Co
 
 ## What is installed on the institution's servers
 
-Nothing. Studium has no server of its own to host, no plugin for the course platform, no LTI tool, no single sign-on and no link to a gradebook. The course platform only carries a file and a text.
+Nothing, unless the institution chooses to. Studium has no server of its own to host, no LTI tool, no single sign-on and no link to a gradebook, and no plugin for the course platform unless the institution installs the optional [Studium plugin for Moodle](moodle-plugin-for-it.md). Without it, the course platform only carries a file and a text, and a user who connects Studium to their own Moodle account lets it read their courses through the mobile web service that the site already offers its mobile app; nothing is added to the site. The plugin is not published anywhere yet and has been tried only on a local Moodle 5.3.1.
 
 ## What goes over the network by default
 
-Nothing from Studium. The extension calls no model, class telemetry is off (`studium.telemetryConsent` is `false`; when on, events are written in a local folder and nothing is sent), and the viewer libraries (equations, plots, 3D) are loaded from the extension itself. The lesson server and the browser player listen on 127.0.0.1 only. VS Code's own traffic (updates, Marketplace, its telemetry) is set by the institution's VS Code configuration, outside Studium.
+Nothing, unless the user connects a Moodle site. The extension calls no model, class telemetry is off (`studium.telemetryConsent` is `false`; when on, events are written in a local folder and nothing is sent), and the viewer libraries (equations, plots, 3D) are loaded from the extension itself. The lesson server and the browser player listen on 127.0.0.1 only. VS Code's own traffic (updates, Marketplace, its telemetry) is set by the institution's VS Code configuration, outside Studium.
 
-Three choices change this:
+Four choices change this:
 
 | Choice | Effect |
 |---|---|
 | An AI assistant with a remote model, chosen by the user | the assistant's provider receives what the assistant reads; Studium does not control it |
+| A Moodle site connected by the user | Studium calls that site, and only that site, over https, with the key of the user's own Moodle account (the same key as their Moodle app's), to read their courses; without the plugin, nothing is written to Moodle, and Studium presents itself under the address scheme of the official Moodle mobile app, which an institution may not allow: ask the institution's IT first. With the plugin, the key is one of the plugin's own service, nothing is presented under the mobile app's name, and an editing teacher can have the assistant add hidden resources and quizzes to their own courses, when they ask. See [Connect Studium to your Moodle site](../teach/connect-a-moodle-site.md) and [the plugin, for IT](moodle-plugin-for-it.md) |
 | `studium.assets` set to `cdn` | the viewer libraries load from jsdelivr instead of locally |
 | A judge model endpoint (`LITELLM_BASE_URL`, empty by default) | written answers go to that endpoint to be assessed |
 

@@ -34,6 +34,10 @@ import { inlineImageAsset } from "./asset-path.js";
 import { hostPhrase, lessonReadyMessage } from "./host-phrases.js";
 import { inspectLessonArchive, installLessonArchive, type InstallOutcome } from "@studium/lesson-panel/lesson-archive";
 import { alreadyPresentMessage, conflictPrompt, importConfirmation, importDialogOptions, importErrorMessage, refreshedMessage } from "./lesson-import.js";
+import { MoodleSiteStore, beginConnect, finishConnect, finishPluginConnect, getPluginPublicInfo, moodleStoreRoot } from "@studium/moodle-client";
+import {
+  connectedMessage, moodleErrorMessage, moodlePrompts, pluginConnectOffMessage, pluginWaitingMessage, previousKeyNotice, tokenPrompt, validateSiteAddress,
+} from "./moodle-connect.js";
 import { defaultBundlesRoot, demoLessonRef, shippedLessonsRoot, studiumHome } from "./data-paths.js";
 import { isTrusted, runConsent, runFingerprint, withTrusted } from "./run-trust.js";
 import { checkLessonPath, parseOpenLessonLink, type OpenLessonResult } from "./lesson-uri.js";
@@ -218,6 +222,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("studium.forgetMyData", () => forgetMyData(context)),
     // Route A, lot 1: a lesson file (.studium.zip) downloaded from a course page, from the explorer menu or a dialog.
     vscode.commands.registerCommand("studium.importLesson", (resource?: unknown) => importLesson(context, resource)),
+    vscode.commands.registerCommand("studium.connectMoodle", () => connectMoodle()),
     // A harness (Codex, Claude Code) hands a lesson over with `code --open-url vscode://<id>/open?bundle=…`.
     vscode.window.registerUriHandler({ handleUri: (uri) => handleLessonUri(context, uri) }),
     // After a window reload VS Code gives the pane back to us; reopen its lesson and resume (VSC-7).
@@ -563,6 +568,65 @@ async function importLesson(context: vscode.ExtensionContext, resource?: unknown
     await openLesson(context, outcome.bundleRef, "lesson", { bundlesRoot: library });
   } catch (error) {
     vscode.window.showErrorMessage(importErrorMessage(error, locale));
+  }
+}
+
+/**
+ * « Studium: Connect a Moodle site… » (INT-STUDIUM-066, lots 1 and 2): the address in a box, then one of two routes of
+ * the package's connect flow, the one the terminal command runs. On a site with the Studium plugin (and not in a remote
+ * window, where the browser is not on this machine's loopback) the person confirms on the plugin's page, which shows the
+ * code the notification here shows too, and nothing is pasted; otherwise lot 1's route: the site's page in the browser
+ * and the copied link pasted in a hidden box. The key reaches the token file (<STUDIUM_HOME>/moodle) and nothing else:
+ * no message, log line or address built here holds it, and an error is shown by its code. Cancelling a box or the
+ * notification leaves nothing behind and says nothing.
+ */
+async function connectMoodle(): Promise<void> {
+  const locale = extensionLocale;
+  const home = studiumHomeDir;
+  if (!home) return;
+  const prompts = moodlePrompts(locale);
+  try {
+    const address = await vscode.window.showInputBox({
+      prompt: prompts.addressPrompt, placeHolder: prompts.addressPlaceholder, ignoreFocusOut: true,
+      validateInput: (value) => validateSiteAddress(value, locale),
+    });
+    if (!address) return;
+    const route = vscode.env.remoteName === undefined ? "auto" : "mobile";
+    const start = await beginConnect(address, undefined, { route });
+    if (start.route === "plugin") {
+      const store = new MoodleSiteStore(moodleStoreRoot(home));
+      const outcome = await vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: pluginWaitingMessage(start.code, locale), cancellable: true },
+        async (_progress, cancellation) => {
+          const abort = new AbortController();
+          const listening = cancellation.onCancellationRequested(() => abort.abort());
+          try {
+            return await finishPluginConnect(start, store, { open: async (url) => { await vscode.env.openExternal(vscode.Uri.parse(url)); }, signal: abort.signal });
+          } catch (error) {
+            if (error instanceof Error && error.name === "AbortError") return undefined;
+            throw error;
+          } finally {
+            listening.dispose();
+          }
+        },
+      );
+      if (outcome) void vscode.window.showInformationMessage(connectedMessage(outcome.summary, locale) + previousKeyNotice(outcome.previousKey, locale));
+      return;
+    }
+    // e2e F9: the site has the plugin with « Allow Studium to connect » off; read again, best effort.
+    if (route === "auto") {
+      const plugin = await getPluginPublicInfo(start.siteUrl).catch(() => null);
+      if (plugin !== null && !plugin.connectEnabled) void vscode.window.showInformationMessage(pluginConnectOffMessage(locale));
+    }
+    await vscode.env.openExternal(vscode.Uri.parse(start.launch));
+    const pasted = await vscode.window.showInputBox({
+      prompt: tokenPrompt(start.config.typeoflogin, locale), placeHolder: prompts.tokenPlaceholder, password: true, ignoreFocusOut: true,
+    });
+    if (!pasted) return;
+    const { summary } = await finishConnect(start, pasted, new MoodleSiteStore(moodleStoreRoot(home)));
+    void vscode.window.showInformationMessage(connectedMessage(summary, locale));
+  } catch (error) {
+    void vscode.window.showErrorMessage(moodleErrorMessage(error, locale));
   }
 }
 

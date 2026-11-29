@@ -85,7 +85,7 @@ C'est la carte du dépôt : chaque application, paquet, service et dossier, ave
 
 | Unité | Rôle | README |
 |---|---|---|
-| `apps/lesson-mcp` | serveur MCP (40 outils, stdio) et adaptateur HTTP des opérations de leçon | [README](../../apps/lesson-mcp/README.fr.md) |
+| `apps/lesson-mcp` | serveur MCP (46 outils, dont 6 pour Moodle, stdio) et adaptateur HTTP des opérations de leçon | [README](../../apps/lesson-mcp/README.fr.md) |
 | `apps/studium-vscode` | extension VS Code : panneau de leçon, participant de chat, serveur MCP embarqué | [README](../../apps/studium-vscode/README.fr.md) |
 | `apps/lesson-panel-ui` | Rendu partagé des leçons et graphes, adaptateurs VS Code et MCP Apps | [README](../../apps/lesson-panel-ui/README.fr.md) |
 | `apps/claude-code-mod` | Plugin Claude Code : panneau natif utilisant les outils partagés | [README](../../apps/claude-code-mod/README.fr.md) |
@@ -109,6 +109,7 @@ C'est la carte du dépôt : chaque application, paquet, service et dossier, ave
 | `learner-state` | types du modèle de l'apprenant : maîtrise, calibration, confiance | [README](../../packages/learner-state/README.fr.md) |
 | `reasoning-scorer` | classe le raisonnement d'un tour de tutorat | [README](../../packages/reasoning-scorer/README.fr.md) |
 | `llm-client` | client de modèle : simulé ou point d'accès compatible LiteLLM | [README](../../packages/llm-client/README.fr.md) |
+| `moodle-client` | tout ce qui parle à un site Moodle : règles d'adresse, appels REST au service web mobile ou au service propre du plugin Studium, les deux connexions (connexion mobile, et code à usage unique avec vérificateur du plugin sur un écouteur de bouclage), le téléversement d'un fichier, fichier de la clé, HTML vers texte ; n'importe rien de Studium. Le plugin lui-même, `local_studium`, est du PHP dans un dépôt séparé, hors de celui-ci | [README](../../packages/moodle-client/README.fr.md) |
 | `perspicacite-client` | métadonnées de DOI via le service Perspicacité, repli hors ligne | [README](../../packages/perspicacite-client/README.fr.md) |
 | `telemetry-events` | schéma des événements de télémétrie (TypeScript et Python) | [README](../../packages/telemetry-events/README.fr.md) |
 | `typed-graph-lens` | vue de graphe typé avec état en direct, pour le panneau graphe de VS Code | [README](../../packages/typed-graph-lens/README.fr.md) |

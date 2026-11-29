@@ -15,6 +15,7 @@ without any assistant or editor. Run them from the repository root, after the in
 | [`interaction_report.py`](#interaction_reportpy) | Aggregated usage report of the two-lane interface from consented telemetry. |
 | [`pytest_all.py`](#pytest_allpy) | Every Python test suite, one process each. |
 | [`studium-mcp import`](#studium-mcp-import) | Put a lesson file from a course page into your library, without VS Code. |
+| [`studium-mcp moodle`](#studium-mcp-moodle) | Connect Studium to your own Moodle account so your assistant can read your courses and, with the Studium plugin on the site, publish a lesson. |
 
 ## experience_packet.py
 
@@ -194,3 +195,15 @@ What to expect:
 - The library is `<STUDIUM_HOME>/library` (`~/.studium/library` by default), the folder `play` reads: see [Configuration](configuration.md).
 
 Exit status: `0` imported or already there, `1` nothing was imported (refused, declined, or no one to ask), `2` a usage error.
+
+## studium-mcp moodle
+
+Connects Studium to your own Moodle account so your assistant can read your courses. Without the Studium plugin on the site it only reads; with it, your assistant can also publish a lesson and its quiz into your courses, hidden ([Publish a lesson and its quiz to your Moodle course](../teach/publish-to-moodle.md)). Like `import`, it needs only Node.js 20 or later. The whole path, with what Moodle sees and how to revoke the key, is in [Connect Studium to your Moodle site](../teach/connect-a-moodle-site.md).
+
+```bash
+npx -y studium-mcp moodle connect <site> [--no-browser] [--mobile]   # needs a terminal; --no-browser prints the address to open
+npx -y studium-mcp moodle status [<site>] [--check]       # --check asks each site whether the key still works
+npx -y studium-mcp moodle disconnect <site>               # deletes Studium's copy of the key; on a plugin connection, revokes that key at Moodle first
+```
+
+`<site>` is `https://…`, or `http://` for `127.0.0.1` only. On a site that has the Studium plugin, `connect` opens the plugin's page in your browser, shows a code to check against the one on the page, and waits up to ten minutes for your confirmation: nothing is pasted and the key is in no address. `--mobile` uses Moodle's mobile sign-in instead (read only), even on such a site; without the plugin that is the only route, and it asks you to paste a link at a hidden prompt. Both need a terminal: `connect` refuses without one. The key is saved in `<STUDIUM_HOME>/moodle/` (readable by you only), never printed, and valid 12 weeks by default. Through the mobile sign-in it is the same one as your Moodle app's, and only Moodle can revoke it; through the plugin it is a key of the plugin's own service, and `disconnect` revokes it at Moodle, that key only. `status` shows the route of a site that uses the plugin. The command prints English only and calls no site but the one you name. Exit status: `0` done, `1` nothing done or a `--check` failed, `2` a usage error.

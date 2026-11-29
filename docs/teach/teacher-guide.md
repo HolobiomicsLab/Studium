@@ -91,7 +91,7 @@ For a class:
 
 To give students the lesson from your course page, in Moodle or any platform that carries a file and a
 text, pack it into one `.studium.zip` file that students import in VS Code: see
-[Share a lesson through your course platform](share-through-your-course-platform.md).
+[Share a lesson through your course platform](share-through-your-course-platform.md). To read your own Moodle courses and take their documents as sources, see [Connect Studium to your Moodle site](connect-a-moodle-site.md). If the site has the optional Studium plugin, your assistant can also put the approved lesson and its quiz into your course, hidden: see [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md).
 
 ## Run an experiment session
 

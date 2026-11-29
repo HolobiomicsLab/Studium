@@ -16,6 +16,7 @@ après l'[installation](../start/installation.fr.md) (`pnpm install` et un `.ven
 | [`interaction_report.py`](#interaction_reportpy) | Rapport d'usage agrégé de l'interface à deux voies à partir de la télémétrie consentie. |
 | [`pytest_all.py`](#pytest_allpy) | Toutes les suites de tests Python, un processus chacune. |
 | [`studium-mcp import`](#studium-mcp-import) | Mettre un fichier de leçon venu d'une page de cours dans votre bibliothèque, sans VS Code. |
+| [`studium-mcp moodle`](#studium-mcp-moodle) | Connecter Studium à votre propre compte Moodle pour que votre assistant puisse lire vos cours et, avec le plugin Studium sur le site, publier une leçon. |
 
 ## experience_packet.py
 
@@ -206,3 +207,15 @@ npx -y studium-mcp import --help
 - La bibliothèque est `<STUDIUM_HOME>/library` (`~/.studium/library` par défaut), le dossier que lit `play` : voir [Configuration](configuration.fr.md).
 
 Code de sortie : `0` importée ou déjà présente, `1` rien n'a été importé (refusée, déclinée ou personne à qui demander), `2` une erreur d'usage.
+
+## studium-mcp moodle
+
+Connecte Studium à votre propre compte Moodle pour que votre assistant puisse lire vos cours. Sans le plugin Studium sur le site, il ne fait que lire ; avec lui, votre assistant peut aussi publier une leçon et son test dans vos cours, masqués ([Publier une leçon et son test dans votre cours Moodle](../teach/publish-to-moodle.fr.md)). Comme `import`, il n'a besoin que de Node.js 20 ou plus récent. Le parcours complet, avec ce que Moodle voit et la façon de révoquer la clé, est dans [Connecter Studium à votre site Moodle](../teach/connect-a-moodle-site.fr.md).
+
+```bash
+npx -y studium-mcp moodle connect <site> [--no-browser] [--mobile]   # il faut un terminal ; --no-browser affiche l'adresse à ouvrir
+npx -y studium-mcp moodle status [<site>] [--check]       # --check demande à chaque site si la clé fonctionne encore
+npx -y studium-mcp moodle disconnect <site>               # supprime la copie de la clé ; sur une connexion par le plugin, révoque d'abord cette clé chez Moodle
+```
+
+`<site>` est `https://…`, ou `http://` pour `127.0.0.1` seulement. Sur un site qui a le plugin Studium, `connect` ouvre la page du plugin dans votre navigateur, affiche un code à comparer à celui de la page, et attend votre confirmation dix minutes au plus : rien n'est collé et la clé n'est dans aucune adresse. `--mobile` utilise à la place la connexion mobile de Moodle (lecture seule), même sur un tel site ; sans le plugin, c'est la seule voie, et elle vous demande de coller un lien à une invite masquée. Les deux demandent un terminal : `connect` refuse sans. La clé est enregistrée dans `<STUDIUM_HOME>/moodle/` (lisible par vous seul), jamais affichée, et valable 12 semaines par défaut. Par la connexion mobile, c'est la même que celle de votre application Moodle, et seul Moodle peut la révoquer ; par le plugin, c'est une clé du service propre du plugin, et `disconnect` la révoque chez Moodle, cette clé seule. `status` indique la voie d'un site qui passe par le plugin. La commande n'écrit qu'en anglais et n'appelle que le site que vous nommez. Code de sortie : `0` fait, `1` rien n'a été fait ou un `--check` a échoué, `2` une erreur d'usage.

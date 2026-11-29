@@ -6,6 +6,50 @@ Journal des unités TDD par milestone. Mis à jour à chaque commit significatif
 
 ---
 
+## 2026-11-28 (nuit) — le connecteur Moodle, lots 2 et 3 : déposer une leçon approuvée et son test (INT-STUDIUM-066)
+
+Construit sous la délégation du propriétaire du 28 nov. au soir, par des sous-agents Opus 5.5 et Sonnet 5.5 conduits
+par le lead (Fable 5.2) ; plan et pièces dans le hub (`docs/superpowers/plans/2026-11-28-connecteur-moodle-lots2-3.md`,
+`docs/superpowers/audits/2026-11-28-moodle-lots2-3/`). Rien de poussé quand ceci est écrit.
+
+Deux outils MCP de plus, 46 au total (changement de contrat dit : les cinq endroits qui fixent le nombre passent de 44
+à 46) : `publish_lesson_to_moodle` dépose le `.studium.zip` de `pack` comme ressource Fichier **cachée**, avec la
+consigne d'import de la route A ; `publish_quiz_to_moodle` fait de ses scènes `quiz` un test Moodle **caché**. Les deux
+exigent une leçon approuvée dont l'empreinte est recalculée (`publish-check.ts` : ni `self_study`, ni approbation
+périmée ou sans date, ni archive qui contient autre chose que ce que `pack` écrit), ont un mode `preview`, et passent
+par le plugin Moodle `local_studium` (autre dépôt, GPL). `studium-mcp moodle connect` et la commande VS Code prennent
+la voie du plugin quand il est là : un code à usage unique et un vérificateur (forme RFC 8252 avec PKCE), la clé ne
+passe dans aucune adresse ; sans plugin, la voie du lot 1 est inchangée. `disconnect` ne révoque que sa clé.
+
+Montré : les tests du dépôt (faux Moodle aligné sur le vrai plugin) ; une relecture indépendante, deux défauts majeurs
+et neuf mineurs réparés ; deux passes de bout en bout depuis un clone neuf sur un Moodle 5.3.1 et un 5.0.12 locaux,
+comptes inventés, vraie leçon approuvée et empaquetée. Non montré : un vrai navigateur, https, la commande VS Code
+dans une vraie fenêtre, Windows et Linux, tout site d'université. En attente du propriétaire : deux correctifs en
+patch dans le hub (l'aperçu vérifie la section ; le dépôt lié à l'empreinte de l'aperçu), qui demandent de changer
+des assertions d'un test.
+
+## 2026-11-28 (matin) — les pages du connecteur Moodle, lot 1 (INT-STUDIUM-066, tâche 7)
+
+Pages écrites après les outils (`moodle-tools.ts`), la commande de terminal (`moodle-command.ts`) et la commande
+VS Code (`moodle-connect.ts`), relues dans le code : `docs/teach/connect-a-moodle-site(.fr).md` ; une section
+`studium-mcp moodle` dans `reference/cli` ; le dossier `moodle/` et `STUDIUM_MOODLE_DOWNLOADS` dans
+`reference/configuration` ; la référence des outils régénérée (groupe « Moodle », 44 outils) par
+`tools/docs/gen-mcp-tools.mjs` et `lib/dump-mcp.mts` ; « 40 outils » devenu « 44 outils » dans les phrases
+d'aujourd'hui (README, architecture, panneaux, harnais, capacités, démarrage), pas dans les observations datées ;
+la ligne `moodle-client` de l'architecture ; la ligne des tests ; les deux skills (`studium-teacher`,
+`studium-self-learner`). Les phrases réseau de `for-it-and-data-protection`, `SECURITY`,
+`learn-with-your-assistant` et `share-through-your-course-platform` sont corrigées là où le lot 1 les rend fausses ;
+elles attendent la lecture du propriétaire avant toute publication. Laissés tels quels : la leçon de démonstration
+livrée, le CHANGELOG, les lignes de `share…` et de `cli` qui parlent de l'import (toujours sans appel réseau).
+Les pages disent : rien n'est écrit dans Moodle ; la clé est celle de l'application Moodle de la personne, valable
+12 semaines par défaut, révocable seulement dans Moodle (Préférences, Clés de sécurité, Réinitialiser), ce qui
+déconnecte aussi l'application du téléphone ; Studium ne supprime que sa copie ; Studium se présente sous le schéma
+d'adresse de l'application mobile officielle, qu'un établissement peut ne pas autoriser : demander d'abord au service
+informatique ; essayé seulement sur un Moodle 5.3.1 local avec des comptes inventés, jamais sur le site d'un
+établissement.
+
+---
+
 ## 2026-11-28 (nuit) — une leçon approuvée dans la page d'un cours : empaqueter, importer (INT-STUDIUM-065, route A)
 
 Propriétaire, 27 nov. : « Ok pour travailler sur A », puis « La spec est approuve comme tu me l'a proposes » et

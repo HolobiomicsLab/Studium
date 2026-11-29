@@ -36,6 +36,8 @@ In the Studium pane the lesson plays on your computer and your answers stay ther
 1. Add the `.studium.zip` file to the course page. In Moodle, add a **File** resource; any platform that carries a file works. Keep the file name.
 2. Paste the instruction, as printed, next to it.
 
+If your Moodle site has the Studium plugin, your assistant can do this step for you, hidden, and for the quiz too: see [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md). The rest of this page, the route that works on any platform, installs nothing in the platform.
+
 Optionally, add a link that opens VS Code on the import dialog, as an HTML link in a Label or a Page:
 
 ```html
@@ -95,7 +97,7 @@ It is a record of your approval, bound to the exact bytes of `lesson.json`. It i
 
 ## What the platform records
 
-Moodle logs that a student viewed the resource. Studium sends it nothing.
+Moodle logs that a student viewed the resource. Studium sends it nothing, unless you connected Studium to the site: see [Connect Studium to your Moodle site](connect-a-moodle-site.md).
 
 ## Limits
 

@@ -59,7 +59,7 @@ Ready-made harness configurations are in [`docs/examples/`](../../docs/examples/
 
 ## What it offers
 
-40 tools, two prompts (`learn` and `review`) and server instructions that tell the assistant to wait for
+46 tools, two prompts (`learn` and `review`) and server instructions that tell the assistant to wait for
 the learner's own answers. The full contract is in the [MCP tools reference](../../docs/reference/mcp-tools.md).
 
 | Group | Tools |
@@ -71,6 +71,7 @@ the learner's own answers. The full contract is in the [MCP tools reference](../
 | Forms, a prototype (1) | `play_in_forms` |
 | Shared panel (3) | `open_lesson_panel`, `get_panel_view`, `panel_action` |
 | Companion (1) | `get_companion_brief` |
+| Moodle (6) | `moodle_status`, `list_moodle_courses`, `list_moodle_course_content`, `fetch_moodle_sources`, `publish_lesson_to_moodle`, `publish_quiz_to_moodle` |
 
 A lesson is played on two lanes. On a panel, a pane or in forms the server answers the learner and no model
 writes; in the conversation an assistant relays. `get_companion_brief {session_id}` tells the assistant what

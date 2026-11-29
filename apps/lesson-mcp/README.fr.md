@@ -60,7 +60,7 @@ Des configurations prêtes à l'emploi se trouvent dans [`docs/examples/`](../..
 
 ## Ce qu'il propose
 
-40 outils, deux prompts (`learn` et `review`) et des instructions de serveur qui demandent à l'assistant
+46 outils, deux prompts (`learn` et `review`) et des instructions de serveur qui demandent à l'assistant
 d'attendre les réponses de l'apprenant lui-même. Le contrat complet figure dans la
 [référence des outils MCP](../../docs/reference/mcp-tools.fr.md).
 
@@ -73,6 +73,7 @@ d'attendre les réponses de l'apprenant lui-même. Le contrat complet figure dan
 | Formulaires, un prototype (1) | `play_in_forms` |
 | Panneau partagé (3) | `open_lesson_panel`, `get_panel_view`, `panel_action` |
 | Accompagnement (1) | `get_companion_brief` |
+| Moodle (6) | `moodle_status`, `list_moodle_courses`, `list_moodle_course_content`, `fetch_moodle_sources`, `publish_lesson_to_moodle`, `publish_quiz_to_moodle` |
 
 Une leçon se joue sur deux voies. Sur un panneau, un volet ou des formulaires, le serveur répond à
 l'apprenant et aucun modèle n'écrit. Dans la conversation, un assistant relaie.
