@@ -79,7 +79,7 @@ Le contenu d'un cours est une donnée écrite par d'autres : une instruction é
 
 Studium interroge Moodle avec votre propre compte et transmet ce que Moodle renvoie : il n'ajoute rien, ne retire rien et ne vérifie pas lui-même la visibilité.
 
-- **Un enseignant**, ou tout compte que Moodle laisse voir les éléments masqués, reçoit les sections, activités et cours masqués, marqués `visible: false`, et peut prendre un élément masqué comme source, comme n'importe quel autre : rien n'avertit que les étudiants ne le voient pas. Avant de donner à des étudiants une leçon tirée d'un document masqué, vérifiez que vous voulez bien leur en donner le contenu.
+- **Un enseignant**, ou tout compte que Moodle laisse voir les éléments masqués, reçoit les sections, activités et cours masqués, marqués `visible: false`, et peut prendre un élément masqué comme source, comme n'importe quel autre. `fetch_moodle_sources` le marque alors `hidden: true` (l'activité est masquée, ou sa section) et demande à l'assistant de vous dire que les étudiants ne le voient pas ; rien n'est refusé. Avant de donner à des étudiants une leçon tirée d'un document masqué, vérifiez que vous voulez bien leur en donner le contenu.
 - **Un étudiant**, d'après le comportement documenté de Moodle, ne reçoit pas du tout les sections et activités masquées, et un cours masqué n'est pas dans sa liste de cours : un étudiant qui cherche un cours que l'enseignant n'a pas encore rendu visible ne le trouvera pas, dans Studium comme dans Moodle. C'est ce que fait le Moodle simulé des tests de Studium ; cela n'a pas encore été montré avec un compte étudiant sur un vrai site Moodle.
 
 ## Ce que Moodle voit

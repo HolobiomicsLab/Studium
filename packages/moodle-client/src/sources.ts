@@ -15,8 +15,8 @@ import { htmlToText } from "./html-text.js";
 import { siteKey } from "./site-url.js";
 
 export type FetchedItem =
-  | { kind: "text"; cmid: number; file?: string; title: string; text: string; url: string }
-  | { kind: "download"; cmid: number; file: string; title: string; path: string; bytes: number; sha256: string; mimetype: string | null; url: string }
+  | { kind: "text"; cmid: number; file?: string; title: string; text: string; url: string; hidden?: true }
+  | { kind: "download"; cmid: number; file: string; title: string; path: string; bytes: number; sha256: string; mimetype: string | null; url: string; hidden?: true }
   | { kind: "skipped"; cmid: number; file?: string; reason: string };
 
 export interface FetchOptions {
@@ -153,7 +153,18 @@ export async function fetchItems(
   opts: FetchOptions,
 ): Promise<FetchedItem[]> {
   const modules = new Map<number, CourseModule>();
-  for (const section of await courseContent(client, courseId)) for (const m of section.modules) modules.set(m.cmid, m);
+  /** Modules Moodle hides from students (trial report point 9): the module's own flag, its section's, or for a
+   *  subsection the section holding it. Read from the listing already asked for; the course's own flag is not. */
+  const hidden = new Set<number>();
+  const sections = await courseContent(client, courseId);
+  const sectionShown = new Map(sections.map((s) => [s.number, s.visible]));
+  for (const section of sections) {
+    const shown = section.visible && (section.parentSection === undefined || sectionShown.get(section.parentSection) !== false);
+    for (const m of section.modules) {
+      modules.set(m.cmid, m);
+      if (!shown || !m.visible) hidden.add(m.cmid);
+    }
+  }
   let totalChars = 0;
   let callBytes = 0;
   const out: FetchedItem[] = [];
@@ -229,7 +240,8 @@ export async function fetchItems(
 
   for (const [index, item] of items.entries()) {
     try {
-      out.push(await one(item, index));
+      const got = await one(item, index);
+      out.push(got.kind !== "skipped" && hidden.has(got.cmid) ? { ...got, hidden: true } : got);
     } catch (e) {
       if (!(e instanceof MoodleError) || FATAL.has(e.code)) throw e;
       out.push(skip(item, e.message));

@@ -243,10 +243,11 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "yourself, each under its own title, with course_url as url, and pass it with the others; or leave them out (a " +
       `joined text still under ${DEFAULT_MIN_CHARS} characters is left out). A PDF or an office document is downloaded ` +
       "into the person's downloads folder and comes back in downloads with its path: extract its text yourself and pass " +
-      "it to prepare_sources as text, with the same title and url. Anything else, or over a limit (the text limits of " +
+      "it to prepare_sources as text, with the same title and url. An item Moodle hides from students (the activity or " +
+      "its section hidden) is taken all the same and carries hidden: true; tell the teacher that students do not see it. Anything else, or over a limit (the text limits of " +
       `prepare_sources, ${MAX_MOODLE_FILE_BYTES / 1024 / 1024} MiB a file, ${MAX_MOODLE_CALL_BYTES / 1024 / 1024} MiB a call), is in skipped with its reason. ` +
-      "Returns {sources: [{title, text, url}], source_chars, short_texts: [{title, text, url, chars}], min_chars, course_url, " +
-      `downloads: [{title, path, bytes, sha256, mimetype, url}], skipped: [{cmid, file?, reason}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
+      "Returns {sources: [{title, text, url, hidden?}], source_chars, short_texts: [{title, text, url, chars, hidden?}], min_chars, course_url, " +
+      `downloads: [{title, path, bytes, sha256, mimetype, url, hidden?}], skipped: [{cmid, file?, reason}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: {
       site: siteArg,
       course_id: courseIdArg,
@@ -278,13 +279,14 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
     const downloads = [];
     const skipped = [];
     for (const item of fetched) {
+      const hidden = item.kind !== "skipped" && item.hidden === true ? { hidden: true } : {};
       if (item.kind === "text") {
         // The test prepare_sources applies: a text from which no passage of DEFAULT_MIN_CHARS survives is refused.
-        if (chunkText(item.text).passages.length > 0) { sources.push({ title: item.title, text: item.text, url: item.url }); sourceChars.push(item.text.length); }
-        else shortTexts.push({ title: item.title, text: item.text, url: item.url, chars: item.text.length });
+        if (chunkText(item.text).passages.length > 0) { sources.push({ title: item.title, text: item.text, url: item.url, ...hidden }); sourceChars.push(item.text.length); }
+        else shortTexts.push({ title: item.title, text: item.text, url: item.url, chars: item.text.length, ...hidden });
       }
       else if (item.kind === "download") {
-        downloads.push({ title: item.title, path: item.path, bytes: item.bytes, sha256: item.sha256, mimetype: item.mimetype, url: item.url });
+        downloads.push({ title: item.title, path: item.path, bytes: item.bytes, sha256: item.sha256, mimetype: item.mimetype, url: item.url, ...hidden });
       } else skipped.push(item.file === undefined ? { cmid: item.cmid, reason: item.reason } : { cmid: item.cmid, file: item.file, reason: item.reason });
     }
     const courseUrl = `${chosen.siteUrl}/course/view.php?id=${course_id}`;
@@ -295,6 +297,9 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
         `the others, or leave them out (a joined text still under ${DEFAULT_MIN_CHARS} characters is left out).` : "",
       downloads.length ? "For each download, extract the text of the file at its path yourself and pass it to prepare_sources as {title, text, url} with its title and url." : "",
       skipped.length ? "Tell the person which items were skipped, and why." : "",
+      fetched.some((i) => i.kind !== "skipped" && i.hidden === true)
+        ? "The items marked hidden: true are hidden in Moodle: students do not see them. Tell the teacher so, by title: a " +
+          "lesson drawn from them should not go to students without the teacher knowing." : "",
     ].filter(Boolean).join(" ");
     return reply({
       sources, source_chars: sourceChars, short_texts: shortTexts, min_chars: DEFAULT_MIN_CHARS, course_url: courseUrl, downloads, skipped,

@@ -74,6 +74,9 @@ export interface FakeMoodleOptions {
    *  core_course_get_contents gives a delegated section. Its name holds an ampersand, which Moodle's format_string
    *  escapes, as on the trial's site. */
   subsection?: boolean;
+  /** Course 4 also holds a hidden PDF (cmid 113, "Hidden handout", hidden.pdf) at the end of section 1, as Moodle 5.1.9
+   *  lists a resource the teacher hid (visible 0; trial report of 2026-11-29, point 9). */
+  hiddenPdf?: boolean;
 }
 
 export type FakeUser = "teacher" | "student" | "noneditor";
@@ -169,6 +172,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       ["29/mod_resource/content/1/handout.pdf", { bytes: utf8("%PDF-1.4\n% the handout of another year\n%%EOF\n"), mimetype: "application/pdf", teacherOnly: false }],
       ["30/mod_page/content/1/index.html", { bytes: utf8(HIDDEN_PAGE_HTML), mimetype: "text/html", teacherOnly: true }],
       ["31/mod_resource/content/1/notes.txt", { bytes: utf8("Teacher notes: the answers.\n"), mimetype: "text/plain", teacherOnly: true }],
+      ["33/mod_resource/content/1/hidden.pdf", { bytes: utf8("%PDF-1.4\n% a handout the teacher hid\n%%EOF\n"), mimetype: "application/pdf", teacherOnly: true }],
     ]);
   };
 
@@ -235,12 +239,14 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         mod(109, "resource", "Handout, another year", 1, { contents: [fileEntry("29/mod_resource/content/1/handout.pdf")] }),
         mod(110, "page", "Hidden page", 0, { contents: [fileEntry("30/mod_page/content/1/index.html")] }),
         // subsection_get_coursemodule_info: the module takes the delegated section's name and customdata sectionid.
+        ...(opts.hiddenPdf === true ? [mod(113, "resource", "Hidden handout", 0, { contents: [fileEntry("33/mod_resource/content/1/hidden.pdf")] })] : []),
         ...(opts.subsection === true ? [mod(112, "subsection", SUBSECTION_NAME, 1, { customdata: JSON.stringify({ sectionid: 13 }) })] : []),
       ],
     },
     {
       id: 12, name: "Teachers only", visible: 0, summary: "<p>Not for students.</p>", summaryformat: 1, section: 2, hiddenbynumsections: 0, uservisible: true, component: null, itemid: null,
-      modules: [mod(111, "resource", "Teacher notes", 1, { contents: [fileEntry("31/mod_resource/content/1/notes.txt")] })],
+      // Moodle 5.1.9 gives a module of a hidden section visible 0 too (recorded on a local site, 29 Nov 2026).
+      modules: [mod(111, "resource", "Teacher notes", 0, { contents: [fileEntry("31/mod_resource/content/1/notes.txt")] })],
     },
     ...(opts.subsection === true ? [{
       id: 13, name: SUBSECTION_NAME, visible: 1, summary: "", summaryformat: 1, section: 3, hiddenbynumsections: 0, uservisible: true,
