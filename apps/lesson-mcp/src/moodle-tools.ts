@@ -50,6 +50,12 @@ export function capSummary(text: string): string {
   return `${cut.trimEnd()}…`;
 }
 
+/** Trial report of 2026-11-29, point 2: a course hosted on another Moodle site of the institution is not in this list. */
+const COURSES_NOTE_GENERAL = "Only the courses of the connected site(s) are listed: a course hosted on another Moodle site of " +
+  "the institution is not, and that site needs its own connection (moodle_status lists the connected sites).";
+const COURSES_NOTE = "Only the courses of this connected site are listed. A course hosted on another Moodle site of the " +
+  "institution is not here: that site needs its own connection, which the person makes themselves (moodle_status lists the connected sites).";
+
 /** Decision 5: 50 MiB per file, 100 MiB per call. */
 export const MAX_MOODLE_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_MOODLE_CALL_BYTES = 100 * 1024 * 1024;
@@ -206,14 +212,15 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
 
   server.registerTool("list_moodle_courses", {
     description: "List the courses the person is enrolled in on a connected Moodle site, as Moodle shows them to them. " +
-      `Returns {site_url, courses: [{id, shortname, fullname, visible}], data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
+      `${COURSES_NOTE_GENERAL} ` +
+      `Returns {site_url, courses: [{id, shortname, fullname, visible}], note, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: { site: siteArg },
     annotations,
   }, async ({ site }) => guarded(async (state) => {
     const { client, info, siteUrl } = open(site);
     state.site = siteUrl;
     const courses = await listCourses(client, info.userid);
-    return reply({ site_url: siteUrl, courses: courses.map((c) => ({ id: c.id, shortname: c.shortname, fullname: c.fullname, visible: c.visible })) });
+    return reply({ site_url: siteUrl, courses: courses.map((c) => ({ id: c.id, shortname: c.shortname, fullname: c.fullname, visible: c.visible })), note: COURSES_NOTE });
   }));
 
   server.registerTool("list_moodle_course_content", {
