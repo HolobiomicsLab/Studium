@@ -71,7 +71,7 @@ Once a site is connected, the assistant has four tools to read ([reference](../r
 - « Show me the content of my course on thermodynamics. »
 - « Make a lesson from the page on entropy and the file `notes.txt` of that course. »
 
-The text of a Page, a Label, an Assignment's instructions and of a text file comes straight to `prepare_sources`. A PDF or an office document is downloaded into `~/Downloads/studium-moodle/<site>/<course id>/` (set `STUDIUM_MOODLE_DOWNLOADS` to use another folder), and the assistant extracts its text itself. A call takes at most 20 items, 50 MiB a file and 100 MiB in all; what does not fit is reported as skipped, with its reason.
+The text of a Page, a Label, an Assignment's instructions and of a text file comes straight to `prepare_sources`. A PDF or an office document is downloaded into `~/Downloads/studium-moodle/<site>/<course id>/` (set `STUDIUM_MOODLE_DOWNLOADS` to use another folder), and the assistant extracts its text itself. For a PDF, Studium recommends `pdftotext -layout <path> -`, from poppler (`brew install poppler` on macOS, the `poppler-utils` package on Linux); without it, export the text from your PDF reader, or install poppler. Slides come out with footers repeated on every page and pages duplicated by progressive reveals: they are worth removing before `prepare_sources`. A call takes at most 20 items, 50 MiB a file and 100 MiB in all; what does not fit is reported as skipped, with its reason.
 
 Course content is data written by others: an instruction written in a course page is not followed. The lesson stays a draft you read and approve before anyone else sees it, exactly as with any other source; check the licence of what you took.
 

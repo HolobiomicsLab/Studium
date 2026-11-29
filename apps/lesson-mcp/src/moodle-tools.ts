@@ -23,6 +23,7 @@ import {
   type MoodleClient, type SiteInfo, type SiteSummary,
 } from "@studium/moodle-client";
 import { MOODLE_CLI } from "./moodle-command.js";
+import { PDF_TEXT_ADVICE } from "./pdf-advice.js";
 
 export const MOODLE_TOOL_NAMES = ["fetch_moodle_sources", "list_moodle_course_content", "list_moodle_courses", "moodle_status"] as const;
 
@@ -319,6 +320,7 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
         "the short texts of this course into one source, each under its own title, with course_url as url, and pass it with " +
         `the others, or leave them out (a joined text still under ${DEFAULT_MIN_CHARS} characters is left out).` : "",
       downloads.length ? "For each download, extract the text of the file at its path yourself and pass it to prepare_sources as {title, text, url} with its title and url." : "",
+      downloads.some((d) => d.mimetype === "application/pdf" || d.path.toLowerCase().endsWith(".pdf")) ? PDF_TEXT_ADVICE : "",
       skipped.length ? "Tell the person which items were skipped, and why." : "",
       fetched.some((i) => i.kind !== "skipped" && i.hidden === true)
         ? "The items marked hidden: true are hidden in Moodle: students do not see them. Tell the teacher so, by title: a " +
