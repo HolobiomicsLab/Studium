@@ -41,6 +41,7 @@ par un apprenant ou un enseignant en leçon, hors ligne et sans modèle. L'ordre
 | `bundle` | `--course`, `--out` | `--validated-by`, `--force`, `--no-default-rules`, `--self-study`, `--note TEXT` (exige `--self-study`) |
 | `approve` | `--bundle LESSON_JSON`, `--validated-by NAME` | `--checklist KEY=VALUE ...`, `--verdict ID=ok\|to_fix[,ID=...]` (répétable), `--opened ID[,ID...]` (répétable), `--note TEXT`, `--lang {en,fr}` |
 | `receipt` | `--bundle LESSON_JSON`, `--reviewer NAME`, `--decision returned` | `--verdict ID=ok\|to_fix[,ID=...]` (répétable), `--opened ID[,ID...]` (répétable), `--note TEXT`, `--lang {en,fr}` |
+| `pack` | `--bundle LESSON_JSON` | `--out DIR_OR_FILE`, `--language {en,fr}`, `--force`, `--scorm12`, `--json` |
 
 À quoi s'attendre :
 
@@ -69,6 +70,7 @@ par un apprenant ou un enseignant en leçon, hors ligne et sans modèle. L'ordre
 - `receipt --decision returned` sert à l'enseignant qui renvoie une leçon (le tableau de bord
   enseignant compose cette commande) : il n'écrit que le reçu, lié aux octets actuels, sans
   `approval.json` ni réécriture. `--decision approved` est refusé : utilisez `approve`.
+- `pack` écrit un fichier à partir d'une leçon approuvée : `<bundle_id>.studium.zip`, voir [Partager une leçon par votre plateforme de cours](../teach/share-through-your-course-platform.fr.md). `--scorm12` écrit aussi `<bundle_id>.scorm12.zip` à côté, un paquet SCORM 1.2 (un manifeste, une page, un petit script et le `.studium.zip` octet pour octet) à ajouter à une plateforme de cours comme une seule activité ; un refus n'écrit aucun des deux fichiers, et `--json` donne alors le chemin du paquet sous `scorm12`. Le paquet indique seulement à la plateforme que sa page a été ouverte (« terminé ») : ni note, ni temps, ni réponses, ni nom d'étudiant. Voir [Ou donner un paquet SCORM](../teach/share-through-your-course-platform.fr.md#ou-donner-un-paquet-scorm).
 - `--lang` choisit la langue de ce qu'affichent `approve` et `receipt` : les lignes de résumé
   ci-dessus et leurs refus. Sans cette option, `STUDIUM_LANG` décide s'il vaut `fr` ou `en`, sinon
   le préfixe de `LC_ALL` ou de `LANG` (`fr_…` donne le français), sinon l'anglais. Les lignes citées

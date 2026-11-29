@@ -56,6 +56,26 @@ The student downloads the file, then runs **Studium: Import a lesson…** (also 
 
 On confirmation the lesson is copied into the student's library and opens. The file is read on the computer; Studium makes no network call for it.
 
+## Or give a SCORM package
+
+Instead of a file and a pasted instruction, `pack` can write one more file, a SCORM 1.2 package, that you add to the course as a single activity:
+
+```bash
+.venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out . --scorm12
+```
+
+It writes `<bundle_id>.scorm12.zip` next to the `.studium.zip`, after the same checks and refusals (a refusal writes neither file). The package holds a manifest (`imsmanifest.xml`), a page (`index.html`), a small script (`studium-scorm.js`) and the `.studium.zip`, byte for byte. The page shows the lesson's title, who approved it and when, the fingerprint, the same instruction `pack` prints, a link to download the lesson file and the `vscode://` import link. It also says that the lesson runs on the student's computer and that the platform receives no answers and no grade. The lesson still plays in VS Code, as above; the package only replaces the two steps of step 2 with one activity.
+
+**When to choose it.** When your platform can carry a SCORM package and you want the instruction and the file to travel as one activity, or you want the platform to show the activity as done once a student has opened it. When it cannot, or when a File resource and a pasted text suit you, keep the route above.
+
+**What "completed" means, and what it does not.** When a student opens the page, the page tells the platform that the activity is completed, and nothing else: no grade, no time spent, no answers, and no student name or identifier is read. So "completed" means that the page was opened, not that the lesson was done. Do not use it as proof that a student worked through the lesson. If the page is opened outside a platform, it shows normally and reports nothing.
+
+**Add it in Moodle.** In your course, turn editing on, choose **Add an activity or resource**, then **SCORM package**. Give it a name, upload the `.scorm12.zip` as the package file, and save. Set the completion rule you want in the activity's settings; remember that a student's page opening is what the platform will count.
+
+**Size.** Moodle and other platforms limit the size of an uploaded file, often lower than the 200 MiB that `pack` allows, and a package holds the lesson file once more than the file alone. A lesson with many figures can be too big to upload: your administrator can raise the limit, or you can use the File route instead.
+
+**Not tried yet.** The package has automated tests (its content, its determinism, the escaping of the title, and the script with a fake platform). It has not been tried on any platform yet: a trial on a local Moodle is planned, and nothing is claimed for Canvas, Brightspace, Blackboard, Open edX, Chamilo or any other platform. Some platforms play a SCORM package in a frame that may block a download; the page keeps the instruction readable in that case.
+
 ## Without VS Code
 
 A student who does not use VS Code needs [Node.js](https://nodejs.org) 20 or later and a terminal. After downloading the file from the course page, two commands:
@@ -102,4 +122,4 @@ Moodle logs that a student viewed the resource. Studium sends it nothing, unless
 ## Limits
 
 - Tried: automated tests of the packer, the importer and `studium-mcp import`; `studium-mcp import` run in a terminal on macOS, with a temporary `STUDIUM_HOME`, on a file made by `pack`, until `studium-mcp play` listed the lesson; a scripted round trip from pack to install with identical fingerprint; on a disposable local Moodle 5.3.1 with default settings and a hand-made zip (not one made by `pack`): upload as a File resource by an editing teacher, download by a student with identical bytes, refusal without a session, a `vscode://` link kept in a Label and a Page. On 28 November 2026, by one person on macOS: a file made by `pack` was uploaded to a university's Moodle and downloaded twice with Brave, both downloads had the bytes of the original, and `studium-mcp import` accepted one of them; one import through the command palette and the file dialog in a real VS Code window, with the extension built from the development branch.
-- Not tried: the right-click entry and the replacement of a lesson in a real VS Code window (drivers exercised them with a fake VS Code), a click on a `vscode://` link in a real browser, Safari, another Moodle version (the version of that university's site was not seen) or a site that restricts file types, an ENT or Teams, `studium-mcp import` on Windows or Linux, VS Code on Windows or Linux, a class.
+- Not tried: the SCORM package on any platform (see [Or give a SCORM package](#or-give-a-scorm-package)), the right-click entry and the replacement of a lesson in a real VS Code window (drivers exercised them with a fake VS Code), a click on a `vscode://` link in a real browser, Safari, another Moodle version (the version of that university's site was not seen) or a site that restricts file types, an ENT or Teams, `studium-mcp import` on Windows or Linux, VS Code on Windows or Linux, a class.
