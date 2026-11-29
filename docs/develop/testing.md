@@ -31,6 +31,8 @@ Without `STUDIUM_EPHEMERAL=1`, anything that starts the stdio MCP server writes 
 
 A run of `tools/pytest_all.py` succeeds with exit code 0 and a last line of the form `N suites, 0 failing`.
 
+`pnpm test:tools` includes `tools/test_scorm12_strict.test.mjs`, which runs the script of the SCORM 1.2 package against the strict SCORM 1.2 API of the `scorm-again` library (a development dependency, used in plain Node) and against a player that closes the course when `LMSFinish` succeeds. The hand-written fake in `tools/test_scorm12_script.test.mjs` accepts any call, so it cannot show either defect.
+
 ## TypeScript suites
 
 Each package and app has a `test` script; `pnpm test` runs them all. Most use Vitest, with tests next to
