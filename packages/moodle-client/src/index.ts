@@ -19,5 +19,6 @@ export { PLUGIN_CONNECT_TIMEOUT_MS, beginConnect, finishConnect, finishPluginCon
 export type { ConnectStart, MobileStart, PluginStart, PreviousKey } from "./connect.js";
 export { CALLBACK_PATH, listenForCode } from "./loopback.js";
 export type { CodeListener } from "./loopback.js";
-export { NOTEBOOK_REASON, fetchItems, fileTake } from "./sources.js";
+export { fetchItems, fileTake } from "./sources.js";
+export { NOTEBOOK_NOTE, notebookText } from "./notebook-text.js";
 export type { FetchOptions, FetchedItem } from "./sources.js";
