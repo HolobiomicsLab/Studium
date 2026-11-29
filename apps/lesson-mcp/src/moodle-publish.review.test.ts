@@ -99,3 +99,61 @@ describe("publish_lesson_to_moodle: the answer keys (review m5)", () => {
     expect(preview.body).not.toHaveProperty("key_warning");
   });
 });
+
+describe("preview and publish bound to the same file (review m8)", () => {
+  const writesOf = (fake: FakeMoodle, from: number) => fake.requests.slice(from)
+    .filter((r) => r.path === "/webservice/upload.php" || (r.wsfunction ?? "").startsWith("local_studium_add") || r.wsfunction === "local_studium_replace_lesson_file");
+
+  for (const tool of ["publish_lesson_to_moodle", "publish_quiz_to_moodle"] as const) {
+    it(`${tool} publishes when expected_sha256 is the preview's archive_sha256`, async () => {
+      const { fake, call } = await connected();
+      const path = lessonFile({ quizTitles: { q1: "Question one" } });
+      const preview = await call(tool, { course_id: 4, section: 1, lesson_file: path, preview: true });
+      const expected = (preview.body["lesson"] as Json)["archive_sha256"] as string;
+      expect(expected).toMatch(/^[0-9a-f]{64}$/);
+      const done = await call(tool, { course_id: 4, section: 1, lesson_file: path, expected_sha256: expected });
+      expect(done.isError, JSON.stringify(done.body)).toBe(false);
+      expect(fake.published).toHaveLength(1);
+    });
+
+    it(`${tool} refuses, with file_changed and nothing sent, a file packed again since the preview`, async () => {
+      const { fake, call } = await connected();
+      const path = lessonFile({ quizTitles: { q1: "Question one" } });
+      const preview = await call(tool, { course_id: 4, section: 1, lesson_file: path, preview: true });
+      const expected = (preview.body["lesson"] as Json)["archive_sha256"] as string;
+      // Another approved version at the same path, as a second pack would write it.
+      const lesson = JSON.parse(lessonBytes({ note: "edited" }).toString("utf8")) as Json;
+      lesson["scenes"] = [{ ...quizScene("q1", "Question one"), question: "Which one, now?" }];
+      const bytes = Buffer.from(JSON.stringify(lesson), "utf8");
+      writeFileSync(path, zipOf([{ name: "lesson.json", content: bytes }, { name: "approval.json", content: approvalBytes(bytes) }]));
+      const before = fake.requests.length;
+      const refused = await call(tool, { course_id: 4, section: 1, lesson_file: path, expected_sha256: expected });
+      expect(refused.isError).toBe(true);
+      expect(refused.body["code"]).toBe("file_changed");
+      expect(refused.body["error"]).toMatch(/preview/);
+      expect(writesOf(fake, before)).toEqual([]);
+      expect(fake.requests.slice(before)).toEqual([]);
+      expect(fake.published).toEqual([]);
+    });
+
+    it(`${tool}'s description tells the assistant to pass the preview's fingerprint`, async () => {
+      const { listed } = await toolsOf();
+      const description = listed.find((t) => t.name === tool)!.description!;
+      expect(description).toContain("expected_sha256");
+      expect(description).toContain("archive_sha256");
+    });
+  }
+});
+
+async function toolsOf(): Promise<{ listed: { name: string; description?: string; inputSchema: Json }[] }> {
+  const home = tempDir("review-home-");
+  const env = { STUDIUM_HOME: home, STUDIUM_EPHEMERAL: "1", BUNDLES_ROOT: tempDir("review-bundles-"), LITELLM_BASE_URL: "", STUDIUM_MOODLE_DOWNLOADS: tempDir("review-downloads-") };
+  const { host } = hostFromEnvironment(env, home);
+  const server = buildMcpServer(host, { moodle: moodleToolsContext(env, home) });
+  const [clientT, serverT] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverT);
+  const client = new Client({ name: "moodle-review-tools", version: "1" });
+  await client.connect(clientT);
+  closers.push(async () => { await client.close(); await server.close(); });
+  return { listed: (await client.listTools()).tools as { name: string; description?: string; inputSchema: Json }[] };
+}

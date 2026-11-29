@@ -96,7 +96,7 @@ describe("publish_lesson_to_moodle", () => {
     expect(description.toLowerCase()).toContain("never ask");
     expect(description).toContain("hidden");
     expect(description).toContain("preview");
-    expect(Object.keys((tool!.inputSchema as Json)["properties"]).sort()).toEqual(["course_id", "lesson_file", "name", "preview", "replace_cmid", "section", "site"]);
+    expect(Object.keys((tool!.inputSchema as Json)["properties"]).sort()).toEqual(["course_id", "expected_sha256", "lesson_file", "name", "preview", "replace_cmid", "section", "site"]);
   });
 
   it("preview reads the plugin's information once, uploads nothing and says what would be published", async () => {
@@ -108,7 +108,7 @@ describe("publish_lesson_to_moodle", () => {
     const before = fake.requests.length;
     const result = await call(TOOL, { course_id: 4, section: 1, lesson_file: file.path, preview: true });
     expect(result.isError).toBe(false);
-    expect(fake.requests.slice(before)).toEqual([{ path: "/webservice/rest/server.php", wsfunction: "local_studium_get_info" }]);
+    expect(fake.requests.slice(before)).toEqual([{ path: "/webservice/rest/server.php", wsfunction: "local_studium_get_info" }, { path: "/webservice/rest/server.php", wsfunction: "core_course_get_contents" }]);
     expect(fake.published).toEqual([]);
     expect(result.body).toMatchObject({
       site_url: fake.url, course_id: 4, section: 1, visible: false, preview: true, replaced: false, already_published: [], data_notice: DATA_NOTICE,
@@ -340,7 +340,7 @@ describe("publish_quiz_to_moodle", () => {
     expect(description).toContain("hidden");
     expect(description).toContain("preview");
     expect(description).toContain("hints");
-    expect(Object.keys((tool!.inputSchema as Json)["properties"]).sort()).toEqual(["course_id", "lesson_file", "name", "preview", "section", "site"]);
+    expect(Object.keys((tool!.inputSchema as Json)["properties"]).sort()).toEqual(["course_id", "expected_sha256", "lesson_file", "name", "preview", "section", "site"]);
   });
 
   it("preview reads the plugin's information once, writes nothing and names what would be sent and what is left", async () => {
@@ -352,7 +352,7 @@ describe("publish_quiz_to_moodle", () => {
     const before = fake.requests.length;
     const result = await call(QUIZ, { course_id: 4, section: 1, lesson_file: file.path, preview: true });
     expect(result.isError).toBe(false);
-    expect(fake.requests.slice(before)).toEqual([{ path: "/webservice/rest/server.php", wsfunction: "local_studium_get_info" }]);
+    expect(fake.requests.slice(before)).toEqual([{ path: "/webservice/rest/server.php", wsfunction: "local_studium_get_info" }, { path: "/webservice/rest/server.php", wsfunction: "core_course_get_contents" }]);
     expect(fake.published).toEqual([]);
     expect(result.body).toMatchObject({
       site_url: fake.url, course_id: 4, section: 1, visible: false, preview: true, data_notice: DATA_NOTICE,

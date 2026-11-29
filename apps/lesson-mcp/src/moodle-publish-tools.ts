@@ -64,17 +64,28 @@ export function plainLine(value: string): string {
   return kept.split(/\s+/u).filter(Boolean).join(" ");
 }
 
-async function checkedLesson(path: string): Promise<PublishableLesson> {
+async function checkedLesson(path: string, expectedSha256?: string): Promise<PublishableLesson> {
   if (!isAbsolute(path)) {
     throw new MoodleToolError("not_a_lesson_file", "lesson_file is the absolute path of the .studium.zip that pack wrote.");
   }
+  let lesson: PublishableLesson;
   try {
-    return await readPublishableLesson(path);
+    lesson = await readPublishableLesson(path);
   } catch (error) {
     if (error instanceof PublishCheckError) throw new MoodleToolError(error.code, `This lesson file is not published: ${error.message}.`);
     throw error;
   }
+  // Review m8: the file read now is the one the person agreed to in the preview, or nothing is sent.
+  if (expectedSha256 !== undefined && lesson.summary.archiveSha256 !== expectedSha256.toLowerCase()) {
+    throw new MoodleToolError("file_changed",
+      "This lesson file is not the one the preview showed: it was written again since (its archive_sha256 differs from " +
+      "expected_sha256). Nothing was sent. Preview it again, tell the person what it now holds, and publish once they agree.");
+  }
+  return lesson;
 }
+
+const expectedShaArg = z.string().regex(/^[0-9a-fA-F]{64}$/).optional()
+  .describe("the lesson.archive_sha256 the preview returned: the file is published only if it is still that file");
 
 /** The site's saved information lists the plugin functions the tool needs (no request), else plugin_missing. */
 function requirePlugin(functions: readonly string[], needed: string[], siteUrl: string): void {
@@ -187,7 +198,8 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       "announce to the person the title, reviewer, review date, fingerprint, course and section it returns, and texts (the " +
       "name and description exactly as Moodle will get them); when adjusted is not empty, say which texts were changed so " +
       "that Moodle takes them (a « < » Moodle would read as a tag becomes « ‹ »). Publish (the " +
-      "same call without preview) only once they agree. The item is always created hidden; there is no way to create it " +
+      "same call without preview, with expected_sha256 set to the preview's lesson.archive_sha256, so that a file written " +
+      "again since is refused with file_changed) only once they agree. The item is always created hidden; there is no way to create it " +
       "visible. When key_warning is present, tell the person: a quiz of this lesson is in that course and the file holds its " +
       "answers. replace_cmid replaces the file of this lesson where Studium published it in this course, and hides it " +
       "again. After the call, give the person url and tell them the item is hidden: showing it to students is their " +
@@ -204,13 +216,14 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       replace_cmid: z.number().int().positive().optional()
         .describe("the cmid of this lesson where Studium already published it in this course: its file is replaced and hidden again"),
       preview: z.boolean().optional().describe("check everything and say what would be published, writing nothing"),
+      expected_sha256: expectedShaArg,
     },
     annotations: { openWorldHint: true, destructiveHint: false },
-  }, async ({ site, course_id, section, lesson_file, name, replace_cmid, preview }) => guarded(async (state) => {
+  }, async ({ site, course_id, section, lesson_file, name, replace_cmid, preview, expected_sha256 }) => guarded(async (state) => {
     const { client, info, siteUrl } = open(site);
     state.site = siteUrl;
     requirePlugin(info.functions, [PLUGIN_FUNCTIONS.info, replace_cmid === undefined ? PLUGIN_FUNCTIONS.addLesson : PLUGIN_FUNCTIONS.replaceLesson], siteUrl);
-    const lesson = await checkedLesson(lesson_file);
+    const lesson = await checkedLesson(lesson_file, expected_sha256);
     const { summary } = lesson;
     const { bundleId, title, reviewer, reviewedAt, fingerprint, language, shown: lessonFields } = lessonShown(lesson);
 
@@ -244,6 +257,7 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       ["intro", intro, intro],
     ]);
     // O6 in the other direction (review m5): the quiz is already there, and this file holds its answer keys.
+    if (replace_cmid === undefined) await requireSection(client, course_id, section);
     const quizHere = sameBundle.find((p) => p.kind === "quiz");
     const shown = {
       site_url: siteUrl, course_id, section, visible: false as const, replaced: replace_cmid !== undefined, preview: preview === true,
@@ -263,7 +277,6 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       });
     }
 
-    if (replace_cmid === undefined) await requireSection(client, course_id, section);
     const draft = await client.uploadDraft(lesson.bytes, lesson.fileName);
     const done = replace_cmid === undefined
       ? await addLessonFile(client, { courseId: course_id, section, name: texts["name"]!, intro: texts["intro"]!, draftItemId: draft.itemId, bundleId, lessonSha256: summary.lessonSha256 })
@@ -285,7 +298,8 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       "left and named in left with its reason. An approval is a record, not a signature. section: the section number from " +
       "list_moodle_course_content. First call with preview: true, which checks everything and writes nothing: announce the " +
       "title, reviewer, review date, fingerprint, course, section, the questions sent and the scenes left, and publish (the " +
-      "same call without preview) only once they agree; announce too the texts (the quiz's name, description and question " +
+      "same call without preview, with expected_sha256 set to the preview's lesson.archive_sha256, so that a file written " +
+      "again since is refused with file_changed) only once they agree; announce too the texts (the quiz's name, description and question " +
       "names exactly as Moodle will get them) and, when adjusted is not empty, which texts were changed so that Moodle " +
       "takes them (a « < » Moodle would read as a tag becomes « ‹ »). When key_warning is present, tell the person: the lesson file in that " +
       "course holds the answers. When quiz_warning is present, a quiz of this lesson is already in that course (already_published " +
@@ -302,13 +316,14 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       lesson_file: z.string().min(1).max(4096).describe("the absolute path of the .studium.zip that pack wrote"),
       name: z.string().min(1).max(MAX_NAME).optional().describe("the quiz's name in the course; « <lesson title> — quiz » by default"),
       preview: z.boolean().optional().describe("check everything and say what would be published, writing nothing"),
+      expected_sha256: expectedShaArg,
     },
     annotations: { openWorldHint: true, destructiveHint: false },
-  }, async ({ site, course_id, section, lesson_file, name, preview }) => guarded(async (state) => {
+  }, async ({ site, course_id, section, lesson_file, name, preview, expected_sha256 }) => guarded(async (state) => {
     const { client, info, siteUrl } = open(site);
     state.site = siteUrl;
     requirePlugin(info.functions, [PLUGIN_FUNCTIONS.info, PLUGIN_FUNCTIONS.addQuiz], siteUrl);
-    const lesson = await checkedLesson(lesson_file);
+    const lesson = await checkedLesson(lesson_file, expected_sha256);
     const { bundleId, title, reviewer, reviewedAt, fingerprint, language, shown: lessonFields } = lessonShown(lesson);
     const { questions, left } = quizQuestionsOf(lesson.lesson);
     if (questions.length === 0) {
@@ -318,6 +333,7 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
 
     const course = await pluginCourse(client, course_id, siteUrl);
     if (!course.canPublishQuiz) throw noRight("a quiz", course_id, course.missing);
+    await requireSection(client, course_id, section);
     const sameBundle = course.published.filter((p) => p.bundleId === bundleId);
     const lessonFile = sameBundle.find((p) => p.kind === "lesson");
     // e2e F7: a quiz of this lesson is already there. A second one is allowed (by design); the person is told.
@@ -358,7 +374,6 @@ export function registerMoodlePublishTools(server: McpServer, ctx: MoodleToolsCo
       });
     }
 
-    await requireSection(client, course_id, section);
     const done = await addQuiz(client, {
       courseId: course_id, section, name: texts.name, intro: texts.intro, bundleId, lessonSha256: lesson.summary.lessonSha256,
       questions: questions.map(({ sceneId: _sceneId, ...q }, i) => ({ ...q, name: texts.questions[i]!.name })),

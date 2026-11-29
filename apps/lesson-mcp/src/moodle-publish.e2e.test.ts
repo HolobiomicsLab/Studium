@@ -189,3 +189,18 @@ describe("a quiz of the same lesson already in the course", () => {
     expect(preview.body).not.toHaveProperty("quiz_warning");
   });
 });
+
+describe("a section that is not in the course, in the preview", () => {
+  it("both tools refuse it in the preview, with no upload and no write", async () => {
+    const fake = await fakeMoodle();
+    const home = tempDir("e2e-home-");
+    await connectPlugin(fake, home);
+    const call = await serve(home);
+    const before = fake.requests.length;
+    for (const [tool, file] of [[LESSON, writeLessonFile(tempDir("e2e-file-")).path], [QUIZ, writeQuizFile(tempDir("e2e-file-")).path]] as const) {
+      const result = await call(tool, { course_id: 4, section: 99, lesson_file: file, preview: true });
+      expect(result).toMatchObject({ isError: true, body: { code: "section_not_found" } });
+    }
+    expect(writesOf(fake, before)).toEqual([]);
+  });
+});
