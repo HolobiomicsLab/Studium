@@ -9,7 +9,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { constants as fsConstants, copyFileSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import type { MoodleClient } from "./client.js";
-import { type CourseFile, type CourseModule, courseContent, moduleHtml } from "./course.js";
+import { type CourseFile, type CourseModule, courseContent, courseVisible, moduleHtml } from "./course.js";
 import { MoodleError } from "./errors.js";
 import { htmlToText } from "./html-text.js";
 import { siteKey } from "./site-url.js";
@@ -26,6 +26,9 @@ export interface FetchOptions {
   maxTotalChars: number;
   maxFileBytes: number;
   maxCallBytes: number;
+  /** The person's Moodle userid: given, the course's own visibility is asked too (one request more), and every item
+   *  taken from a course hidden from students is marked hidden (trial report point 8). */
+  userid?: number;
 }
 
 const TEXT_EXT = new Set([".txt", ".md", ".markdown", ".csv", ".tsv", ".tex", ".rst"]);
@@ -162,12 +165,15 @@ export async function fetchItems(
    *  subsection the section holding it. Read from the listing already asked for; the course's own flag is not. */
   const hidden = new Set<number>();
   const sections = await courseContent(client, courseId);
+  /** The course itself hidden from students: every item taken from it is too. Unknown (no userid, or the course not in
+   *  the person's list) marks nothing. */
+  const courseHidden = opts.userid !== undefined && (await courseVisible(client, opts.userid, courseId)) === false;
   const sectionShown = new Map(sections.map((s) => [s.number, s.visible]));
   for (const section of sections) {
     const shown = section.visible && (section.parentSection === undefined || sectionShown.get(section.parentSection) !== false);
     for (const m of section.modules) {
       modules.set(m.cmid, m);
-      if (!shown || !m.visible) hidden.add(m.cmid);
+      if (courseHidden || !shown || !m.visible) hidden.add(m.cmid);
     }
   }
   let totalChars = 0;

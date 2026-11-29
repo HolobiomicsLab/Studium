@@ -84,6 +84,10 @@ export interface FakeMoodleOptions {
    *  cmid 115, "Notebook", nb.ipynb declared application/json (as Moodle 5.1.9 declares it, recorded on a local site on
    *  29 Nov 2026). */
   notebooks?: boolean;
+  /** Course 4 is hidden from students (point 8), as Moodle 5.1.9 gives it (local site, 29 Nov 2026): visible 0 in
+   *  core_enrol_get_users_courses for the teachers; absent from a student's list, and core_course_get_contents refuses
+   *  the student (errorcoursecontextnotvalid). */
+  courseHidden?: boolean;
 }
 
 export type FakeUser = "teacher" | "student" | "noneditor";
@@ -480,9 +484,13 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         };
       case "core_enrol_get_users_courses":
         if (!params.has("userid")) return moodleError("invalid_parameter_exception", "invalidparameter", "Invalid parameter value detected");
-        return [{ id: 4, shortname: "WSCHK", fullname: "WS Check Course", displayname: "WS Check Course", enrolledusercount: 2, idnumber: "", visible: 1, summary: "", summaryformat: 1, format: "topics", showgrades: true, lang: "", enablecompletion: false, category: 1, progress: null, completed: false, startdate: 1764000000, enddate: 0, marker: 0, lastaccess: null, isfavourite: false, hidden: false, overviewfiles: [] }];
+        if (opts.courseHidden === true && student) return [];
+        return [{ id: 4, shortname: "WSCHK", fullname: "WS Check Course", displayname: "WS Check Course", enrolledusercount: 2, idnumber: "", visible: opts.courseHidden === true ? 0 : 1, summary: "", summaryformat: 1, format: "topics", showgrades: true, lang: "", enablecompletion: false, category: 1, progress: null, completed: false, startdate: 1764000000, enddate: 0, marker: 0, lastaccess: null, isfavourite: false, hidden: false, overviewfiles: [] }];
       case "core_course_get_contents": {
         if (params.get("courseid") !== "4") return moodleError("dml_missing_record_exception", "invalidrecordunknown", "Can't find data record in database.");
+        if (opts.courseHidden === true && student) {
+          return moodleError("moodle_exception", "errorcoursecontextnotvalid", "You cannot execute functions in the course context (course id:4). The context error message was: Course or activity not accessible.");
+        }
         const all = sections().map((s) => {
           const made = published.filter((i) => i.courseId === 4 && i.section === s.section)
             .map((i) => mod(i.cmid, i.kind === "lesson" ? "resource" : "quiz", i.name, i.visible ? 1 : 0, i.file === undefined ? {} : { contents: [fileOfItem(i)] }));

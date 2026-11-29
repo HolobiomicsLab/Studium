@@ -11,7 +11,7 @@ export {
 export type { CourseRights, PluginInfo, PluginPublicInfo, Published, PublishedItem, QuizQuestion } from "./plugin.js";
 export type { PublicConfig } from "./client.js";
 export { MOBILE_SERVICE, launchAddress, newPassport, readTokenAddress } from "./launch.js";
-export { READ_FUNCTIONS, courseContent, getSiteInfo, listCourses, moduleHtml } from "./course.js";
+export { READ_FUNCTIONS, courseContent, courseVisible, getSiteInfo, listCourses, moduleHtml } from "./course.js";
 export type { CourseFile, CourseModule, CourseSection, CourseSummary, SiteInfo } from "./course.js";
 export { MoodleSiteStore, PLUGIN_FUNCTION, SITE_SCHEMA, moodleStoreRoot } from "./site-store.js";
 export type { Route, SiteSummary } from "./site-store.js";

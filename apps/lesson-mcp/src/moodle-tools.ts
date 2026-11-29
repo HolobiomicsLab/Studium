@@ -19,7 +19,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { DEFAULT_MIN_CHARS, MAX_SOURCES, MAX_SOURCE_CHARS, MAX_TOTAL_SOURCE_CHARS, chunkText, resolvePersistence } from "@studium/lesson-session-host";
 import {
-  MoodleError, MoodleSiteStore, courseContent, fetchItems, fileTake, getSiteInfo, listCourses, moodleStoreRoot, normalizeSiteUrl,
+  MoodleError, MoodleSiteStore, courseContent, courseVisible, fetchItems, fileTake, getSiteInfo, listCourses, moodleStoreRoot, normalizeSiteUrl,
   type MoodleClient, type SiteInfo, type SiteSummary,
 } from "@studium/moodle-client";
 import { MOODLE_CLI } from "./moodle-command.js";
@@ -222,12 +222,13 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "them at all; Studium adds and removes nothing). text: true when Studium reads the activity's own text (a Page, " +
       "a Label, an Assignment's instructions); a file's take says what fetch_moodle_sources does with it: text, " +
       "download (a PDF or an office document, for you to extract) or null (not read; a Jupyter notebook, .ipynb, is never " +
-      "read, whatever type Moodle declares: the person exports it as text or Markdown first). A subsection appears twice, as " +
+      "read, whatever type Moodle declares: the person exports it as text or Markdown first). course_visible: false when " +
+      "the course itself is hidden from students (left out when Moodle does not say). A subsection appears twice, as " +
       "Moodle lists it: a module of modname subsection in its section, with section_number, the number of its own " +
       "section; and that section, with parent_section (the number of the section holding it) and subsection_cmid. A " +
       `section's summary goes to you as Moodle shows it, cut in summary_text to about ${SUMMARY_CHARS} characters (a cut ` +
       "ends with …); summary_chars is its full length. Pass section: <number> to list that section alone, with its whole " +
-      "summary. Returns {site_url, course_id, sections: [{number, name, visible, summary_text, summary_chars, parent_section?, subsection_cmid?, " +
+      "summary. Returns {site_url, course_id, course_visible?, sections: [{number, name, visible, summary_text, summary_chars, parent_section?, subsection_cmid?, " +
       "modules: [{cmid, name, modname, url, visible, text, section_number?, files: " +
       `[{file, size, mimetype, take}]}]}], data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: {
@@ -236,15 +237,17 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
     },
     annotations,
   }, async ({ site, course_id, section }) => guarded(async (state) => {
-    const { client, siteUrl } = open(site);
+    const { client, info, siteUrl } = open(site);
     state.site = siteUrl;
     const all = await courseContent(client, course_id);
     const sections = section === undefined ? all : all.filter((s) => s.number === section);
     if (section !== undefined && sections.length === 0) {
       throw new MoodleToolError("section_not_found", `Course ${course_id} has no section ${section} this person sees: list the course without section to see its sections.`);
     }
+    // Trial report point 8: one request more, since core_course_get_contents does not say whether the course is hidden.
+    const visible = await courseVisible(client, info.userid, course_id);
     return reply({
-      site_url: siteUrl, course_id,
+      site_url: siteUrl, course_id, ...(visible === undefined ? {} : { course_visible: visible }),
       sections: sections.map((s) => ({
         number: s.number, name: s.name, visible: s.visible,
         summary_text: section === undefined ? capSummary(s.summaryText) : s.summaryText, summary_chars: s.summaryText.length,
@@ -268,9 +271,10 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "yourself, each under its own title, with course_url as url, and pass it with the others; or leave them out (a " +
       `joined text still under ${DEFAULT_MIN_CHARS} characters is left out). A PDF or an office document is downloaded ` +
       "into the person's downloads folder and comes back in downloads with its path: extract its text yourself and pass " +
-      "it to prepare_sources as text, with the same title and url. An item Moodle hides from students (the activity or " +
-      "its section hidden) is taken all the same and carries hidden: true; tell the teacher that students do not see it. " +
-      "A Jupyter notebook (.ipynb) is skipped: the person exports it as text or Markdown first. Anything else, or over a limit (the text limits of " +
+      "it to prepare_sources as text, with the same title and url. An item Moodle hides from students (the activity, " +
+      "its section or the course hidden; the course's visibility costs one request more) is taken all the same and " +
+      "carries hidden: true; tell the teacher that students do not see it. A Jupyter notebook (.ipynb) is skipped: the " +
+      "person exports it as text or Markdown first. Anything else, or over a limit (the text limits of " +
       `prepare_sources, ${MAX_MOODLE_FILE_BYTES / 1024 / 1024} MiB a file, ${MAX_MOODLE_CALL_BYTES / 1024 / 1024} MiB a call), is in skipped with its reason. ` +
       "Returns {sources: [{title, text, url, hidden?}], source_chars, short_texts: [{title, text, url, chars, hidden?}], min_chars, course_url, " +
       `downloads: [{title, path, bytes, sha256, mimetype, url, hidden?}], skipped: [{cmid, file?, reason}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
@@ -294,9 +298,9 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       throw new MoodleToolError("downloads_refused",
         `The downloads folder ${downloadsDir} is inside Studium's own folder (${studiumHome}): set STUDIUM_MOODLE_DOWNLOADS to a folder of the person's own.`);
     }
-    const { client } = open(chosen.siteUrl);
+    const { client, info } = open(chosen.siteUrl);
     const fetched = await fetchItems(client, course_id, items.map((i) => (i.file === undefined ? { cmid: i.cmid } : { cmid: i.cmid, file: i.file })), {
-      downloadsDir, maxItems: MAX_SOURCES, maxTextChars: MAX_SOURCE_CHARS, maxTotalChars: MAX_TOTAL_SOURCE_CHARS,
+      userid: info.userid, downloadsDir, maxItems: MAX_SOURCES, maxTextChars: MAX_SOURCE_CHARS, maxTotalChars: MAX_TOTAL_SOURCE_CHARS,
       maxFileBytes: MAX_MOODLE_FILE_BYTES, maxCallBytes: MAX_MOODLE_CALL_BYTES,
     });
     const sources = [];

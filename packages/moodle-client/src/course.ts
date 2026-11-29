@@ -66,6 +66,12 @@ export async function listCourses(client: MoodleClient, userid: number): Promise
   return (Array.isArray(raw) ? raw : []).map((c) => ({ id: num(c.id), shortname: str(c.shortname), fullname: str(c.fullname), visible: shown(c.visible) }));
 }
 
+/** Whether Moodle shows the course itself to students (trial report point 8): core_course_get_contents does not say,
+ *  core_enrol_get_users_courses does (one request). undefined when the course is not in the person's list: never guessed. */
+export async function courseVisible(client: MoodleClient, userid: number, courseId: number): Promise<boolean | undefined> {
+  return (await listCourses(client, userid)).find((c) => c.id === courseId)?.visible;
+}
+
 /** A subsection is listed twice by core_course_get_contents: a module of type subsection in the section that holds it, and
  *  a section of its own (component mod_subsection, itemid the module's instance: mod_subsection's lib.php). Each gets
  *  the other's number; a section whose module this person does not get (hidden from a student) stays unlinked. */
