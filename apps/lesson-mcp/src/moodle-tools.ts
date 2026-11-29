@@ -207,8 +207,11 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "visible: false is what Moodle shows this person as hidden (a teacher sees hidden items, a student does not get " +
       "them at all; Studium adds and removes nothing). text: true when Studium reads the activity's own text (a Page, " +
       "a Label, an Assignment's instructions); a file's take says what fetch_moodle_sources does with it: text, " +
-      "download (a PDF or an office document, for you to extract) or null (not read). Returns {site_url, course_id, " +
-      "sections: [{number, name, visible, summary_text, modules: [{cmid, name, modname, url, visible, text, files: " +
+      "download (a PDF or an office document, for you to extract) or null (not read). A subsection appears twice, as " +
+      "Moodle lists it: a module of modname subsection in its section, with section_number, the number of its own " +
+      "section; and that section, with parent_section (the number of the section holding it) and subsection_cmid. " +
+      "Returns {site_url, course_id, sections: [{number, name, visible, summary_text, parent_section?, subsection_cmid?, " +
+      "modules: [{cmid, name, modname, url, visible, text, section_number?, files: " +
       `[{file, size, mimetype, take}]}]}], data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: { site: siteArg, course_id: courseIdArg },
     annotations,
@@ -220,8 +223,10 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       site_url: siteUrl, course_id,
       sections: sections.map((s) => ({
         number: s.number, name: s.name, visible: s.visible, summary_text: s.summaryText,
+        ...(s.parentSection === undefined ? {} : { parent_section: s.parentSection, subsection_cmid: s.subsectionCmid }),
         modules: s.modules.map((m) => ({
           cmid: m.cmid, name: m.name, modname: m.modname, url: m.url, visible: m.visible, text: m.hasText,
+          ...(m.sectionNumber === undefined ? {} : { section_number: m.sectionNumber }),
           files: m.files.map((f) => ({ file: f.path, size: f.size, mimetype: f.mimetype, take: fileTake(f) })),
         })),
       })),

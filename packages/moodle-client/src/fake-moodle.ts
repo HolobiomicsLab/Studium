@@ -69,6 +69,11 @@ export interface FakeMoodleOptions {
    *  the Label holds LABEL_HTML, which no filter changes. The filtered texts are fixture data: the fake does not run any
    *  filter. */
   labelIntro?: { stored: string; filtered: Record<FakeUser, string> };
+  /** Course 4 also holds a subsection (Moodle 4.5+): a module of type subsection (cmid 112, instance 12) at the end of
+   *  section 1, whose own section comes last in the listing (number 3, component mod_subsection, itemid 12), as
+   *  core_course_get_contents gives a delegated section. Its name holds an ampersand, which Moodle's format_string
+   *  escapes, as on the trial's site. */
+  subsection?: boolean;
 }
 
 export type FakeUser = "teacher" | "student" | "noneditor";
@@ -101,6 +106,8 @@ const READ = [
 const PAGE_HTML = '<p>Page body <b>HTML</b> <a href="vscode://example/open">link</a></p>';
 const HIDDEN_PAGE_HTML = "<p>Hidden page body, for teachers.</p>";
 const LABEL_HTML = "<p>Label text: read chapter 2 before Monday.</p>";
+/** As Moodle's format_string returns "Lab A & B": the ampersand escaped. */
+const SUBSECTION_NAME = "Lab A &amp; B";
 const ASSIGN_HTML = "<p>Write 500 words on <i>photosynthesis</i>.</p>";
 const utf8 = (s: string) => new Uint8Array(Buffer.from(s, "utf8"));
 
@@ -210,7 +217,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
 
   const sections = () => [
     {
-      id: 10, name: "General", visible: 1, summary: "<p>Welcome to the course.</p>", summaryformat: 1, section: 0, hiddenbynumsections: 0, uservisible: true,
+      id: 10, name: "General", visible: 1, summary: "<p>Welcome to the course.</p>", summaryformat: 1, section: 0, hiddenbynumsections: 0, uservisible: true, component: null, itemid: null,
       modules: [
         (() => { const m: Record<string, unknown> = mod(103, "label", "Label text: read chapter 2 before Monday.", 1, { description: LABEL_HTML, noviewlink: true }); delete m.url; return m; })(),
         mod(101, "resource", "Lesson text", 1, { contents: [fileEntry("23/mod_resource/content/1/lesson.txt")] }),
@@ -218,7 +225,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       ],
     },
     {
-      id: 11, name: "Week 1", visible: 1, summary: "", summaryformat: 1, section: 1, hiddenbynumsections: 0, uservisible: true,
+      id: 11, name: "Week 1", visible: 1, summary: "", summaryformat: 1, section: 1, hiddenbynumsections: 0, uservisible: true, component: null, itemid: null,
       modules: [
         mod(104, "folder", "Notes", 1, { contents: [fileEntry("26/mod_folder/content/0/notes-a.md"), fileEntry("26/mod_folder/content/0/sub/notes-b.txt", "/sub/")] }),
         mod(105, "assign", "Essay", 1, { description: ASSIGN_HTML }),
@@ -227,12 +234,18 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         mod(108, "resource", "Broken text", 1, { contents: [fileEntry("32/mod_resource/content/1/broken.txt")] }),
         mod(109, "resource", "Handout, another year", 1, { contents: [fileEntry("29/mod_resource/content/1/handout.pdf")] }),
         mod(110, "page", "Hidden page", 0, { contents: [fileEntry("30/mod_page/content/1/index.html")] }),
+        // subsection_get_coursemodule_info: the module takes the delegated section's name and customdata sectionid.
+        ...(opts.subsection === true ? [mod(112, "subsection", SUBSECTION_NAME, 1, { customdata: JSON.stringify({ sectionid: 13 }) })] : []),
       ],
     },
     {
-      id: 12, name: "Teachers only", visible: 0, summary: "<p>Not for students.</p>", summaryformat: 1, section: 2, hiddenbynumsections: 0, uservisible: true,
+      id: 12, name: "Teachers only", visible: 0, summary: "<p>Not for students.</p>", summaryformat: 1, section: 2, hiddenbynumsections: 0, uservisible: true, component: null, itemid: null,
       modules: [mod(111, "resource", "Teacher notes", 1, { contents: [fileEntry("31/mod_resource/content/1/notes.txt")] })],
     },
+    ...(opts.subsection === true ? [{
+      id: 13, name: SUBSECTION_NAME, visible: 1, summary: "", summaryformat: 1, section: 3, hiddenbynumsections: 0, uservisible: true,
+      component: "mod_subsection", itemid: 12, modules: [] as ReturnType<typeof mod>[],
+    }] : []),
   ];
 
   const pages = () => [

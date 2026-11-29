@@ -29,7 +29,8 @@ function codePoint(cp: number): string {
   return String.fromCodePoint(cp);
 }
 
-function decodeEntities(text: string): string {
+/** The HTML entities of a text decoded; nothing else changed. Moodle's format_string escapes an ampersand in a name. */
+export function decodeEntities(text: string): string {
   return text.replace(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9]*);/g, (whole, body: string) => {
     if (body[0] === "#") {
       const hex = body[1] === "x" || body[1] === "X";
