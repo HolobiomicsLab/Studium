@@ -4,6 +4,34 @@ All notable changes to Studium are recorded here. The format follows [Keep a Cha
 
 ## Unreleased
 
+## 0.9.0 — 2026-11-29
+
+This release repairs what the first trial of the Moodle read route on real sites showed, and reads Jupyter notebooks. A teacher connected their own account on two university Moodle 5.1.9+ sites with 0.8.0: the route worked from the connection to a lesson, and fifteen points came out of it. The connect command now works however Studium was started, the text your assistant reads is the text Moodle shows you, the course listing is clearer (subsections, hidden courses and items, shorter summaries), a notebook is read as its text and code without its outputs, and the authoring guide no longer contradicts Studium's own check. The version is a minor one because the answers of the Moodle tools changed. The repairs were checked on a local Moodle 5.1.9 with invented accounts; they have not been tried again on an institution's site, a site that uses the FilterCodes filter has not been tried, and no real notebook with outputs and images has been read from a real Moodle.
+
+### Added
+
+- **A Jupyter notebook in Moodle is read as its text and code, without its outputs.** `fetch_moodle_sources` now gives a notebook (`.ipynb`) as a text source: its Markdown cells as they are and its code cells as code blocks tagged with the notebook's language, in order. Every output (results, printed text, images, errors), every attachment and every execution count is left out; the source is titled with the file name and carries a note saying that outputs and images were left out, which your assistant is asked to tell you. A notebook is judged by its name, whatever type Moodle declares for it: one declared `text/plain` used to be offered as text and would have gone to `prepare_sources` as raw JSON with its outputs encoded in it, while one declared `application/json` (as Moodle 5.1.9 declares it) was skipped as an unknown file; both are now listed with `take: "text"`. The usual limits apply (50 MiB a file, the text limits of `prepare_sources`). A notebook with nothing left once its outputs are removed, one that is not valid JSON, and one in the older nbformat 3 are skipped with their reason.
+
+### Fixed
+
+- **The connect command works as Studium gives it.** Every instruction Studium gives to connect a Moodle site (the tools' answers, the skills, the connection page) now reads `npx -y studium-mcp moodle connect <site>`, which runs whether or not `studium-mcp` is installed; the bare `studium-mcp moodle connect` failed where it was not.
+- **Moodle's filters apply to what your assistant reads.** Studium now asks Moodle to run its text filters on every read, for your account, as Moodle shows the page: a multi-language text gives your language only (tried on a local Moodle 5.1.9). Studium itself reads no filter markup; whether a filter such as FilterCodes runs for web service calls depends on the site, and has not been tried on a site that has it.
+- **Subsections are linked to their section.** In `list_moodle_course_content`, a subsection's own section carries `parent_section` and `subsection_cmid`, and the subsection module carries `section_number`, so the assistant can tell which section holds which (Moodle 4.5 and later).
+- **Section and activity names are decoded.** A name Moodle gives as `A &amp; B` now reads `A & B`.
+
+### Changed
+
+- **A source Moodle hides from students is flagged.** When `fetch_moodle_sources` takes an item whose activity or section is hidden, it marks it `hidden: true` and asks the assistant to tell you that students do not see it, so that a lesson drawn from it does not reach them without you knowing. Nothing is refused. An item taken from a course hidden from students is flagged the same way; finding out costs one more request to Moodle per call.
+- **The course listing says whether the course itself is hidden.** `list_moodle_course_content` gives `course_visible`, read with one more request to Moodle (`core_enrol_get_users_courses`), since the course content Moodle returns does not say; it is left out when the course is not in your list.
+- **The list of courses says which site it covers.** `list_moodle_courses` says, in its answer and its description, that only the courses of the connected site are listed and that a course hosted on another Moodle site of your institution needs that site's own connection.
+- **Section summaries are shortened in the course listing.** `list_moodle_course_content` gives each section's summary cut at about 200 characters, with its full length in `summary_chars`; `section: <number>` lists one section with its whole summary. Section summaries go to your assistant as Moodle shows them, links and access codes included: Studium removes nothing.
+- **Advice for a PDF.** When a PDF is downloaded from Moodle, or refused by `prepare_sources`, the assistant is told to extract its text with `pdftotext -layout <path> -` (poppler) when it is there, or else to ask you to export the text or install poppler, and to remove the repeated footers and duplicated pages of slides before preparing the sources. Studium still extracts no PDF itself.
+- **The authoring guide agrees with Studium's own check.** In a lesson with two concepts or more, the guide now asks for two recall questions per concept, which is what the check after `create_lesson` looks for; it used to say one was enough, and the check then warned. When you give no goal, the assistant proposes one drawn from your sources, shows it in its sketch and uses it. Guide version 2026-11-29.1.
+
+### Documentation
+
+- [Connect Studium to your Moodle site](docs/teach/connect-a-moodle-site.md) covers connecting through `npx`, several Moodle sites, an address under a sub-path, what a teacher, a non-editing teacher and a student can take, a test course to try the route, hidden sources and hidden courses, section summaries, the PDF command and Jupyter notebooks.
+
 ## 0.8.0 — 2026-11-29
 
 This release connects Studium to a person's own Moodle account. Without anything installed on the site, your assistant can read your courses, as you see them, and take the documents you choose as the sources of a lesson. Where a site's administrators have installed the optional Studium plugin for Moodle, it can also put a lesson you approved, and its quiz, into your course, always hidden. The plugin is not published anywhere yet, so for now the second part is for sites that receive it from us. All of it was tried on local Moodle sites (5.3.1 and 5.0.12) with invented accounts, and one person tried the plugin's connection in Chrome; nothing was tried on an institution's site, in Firefox or Safari, on Windows or Linux, or with a class.

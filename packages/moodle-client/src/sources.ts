@@ -1,7 +1,8 @@
 // packages/moodle-client/src/sources.ts
 //
 // From course items the person chose to sources for prepare_sources. Text is read where Moodle has it
-// (a Page's content, a Label's or an Assignment's intro, a text file in strict UTF-8, an HTML file);
+// (a Page's content, a Label's or an Assignment's intro, a text file in strict UTF-8, an HTML file, a Jupyter
+// notebook's cells without their outputs);
 // a PDF or an office document is downloaded byte for byte into <downloadsDir>/<site key>/<course>/,
 // for the assistant to extract the text itself; anything else is skipped with its reason. An item
 // over a cap is skipped whole: nothing is cut, and nothing partial is left on disk.
@@ -9,14 +10,15 @@ import { createHash, randomBytes } from "node:crypto";
 import { constants as fsConstants, copyFileSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import type { MoodleClient } from "./client.js";
-import { type CourseFile, type CourseModule, courseContent, moduleHtml } from "./course.js";
+import { type CourseFile, type CourseModule, courseContent, courseVisible, moduleHtml } from "./course.js";
 import { MoodleError } from "./errors.js";
 import { htmlToText } from "./html-text.js";
+import { NOTEBOOK_NOTE, notebookText } from "./notebook-text.js";
 import { siteKey } from "./site-url.js";
 
 export type FetchedItem =
-  | { kind: "text"; cmid: number; file?: string; title: string; text: string; url: string }
-  | { kind: "download"; cmid: number; file: string; title: string; path: string; bytes: number; sha256: string; mimetype: string | null; url: string }
+  | { kind: "text"; cmid: number; file?: string; title: string; text: string; url: string; note?: string; hidden?: true }
+  | { kind: "download"; cmid: number; file: string; title: string; path: string; bytes: number; sha256: string; mimetype: string | null; url: string; hidden?: true }
   | { kind: "skipped"; cmid: number; file?: string; reason: string };
 
 export interface FetchOptions {
@@ -26,11 +28,18 @@ export interface FetchOptions {
   maxTotalChars: number;
   maxFileBytes: number;
   maxCallBytes: number;
+  /** The person's Moodle userid: given, the course's own visibility is asked too (one request more), and every item
+   *  taken from a course hidden from students is marked hidden (trial report point 8). */
+  userid?: number;
 }
 
 const TEXT_EXT = new Set([".txt", ".md", ".markdown", ".csv", ".tsv", ".tex", ".rst"]);
 const TEXT_MIME = new Set(["text/plain", "text/markdown", "text/x-markdown", "text/csv"]);
 const HTML_EXT = new Set([".html", ".htm"]);
+/** A Jupyter notebook is JSON whatever type Moodle declares for it (text/plain on one site, application/json on Moodle
+ *  5.1.9), with outputs encoded in it: judged by its extension (trial report point 7) and read as the text of its cells,
+ *  outputs left out (owner's decision of 2026-11-29). */
+const NOTEBOOK_EXT = ".ipynb";
 const DOWNLOAD_EXT = new Set([".pdf", ".doc", ".docx", ".odt", ".ppt", ".pptx", ".odp", ".xls", ".xlsx", ".ods", ".rtf"]);
 /** Errors that say the connection as a whole is broken: every item would fail the same way, so the call stops. A site
  *  unreachable before any item fails in courseContent, before the items are read; any other failure (a time-out or a
@@ -46,16 +55,17 @@ function localReason(error: unknown): string {
   return `the file could not be saved in the downloads folder${safe}`;
 }
 
-type Take = "text" | "html" | "download" | null;
+type Take = "text" | "html" | "notebook" | "download" | null;
 
 export function fileTake(file: Pick<CourseFile, "path" | "mimetype">): "text" | "download" | null {
   const take = classify(file);
-  return take === "html" ? "text" : take;
+  return take === "html" || take === "notebook" ? "text" : take;
 }
 
 function classify(file: Pick<CourseFile, "path" | "mimetype">): Take {
   const ext = extname(file.path).toLowerCase();
   const mime = (file.mimetype ?? "").toLowerCase();
+  if (ext === NOTEBOOK_EXT) return "notebook";
   if (HTML_EXT.has(ext) || mime === "text/html") return "html";
   if (TEXT_EXT.has(ext) || TEXT_MIME.has(mime)) return "text";
   if (DOWNLOAD_EXT.has(ext) || mime === "application/pdf") return "download";
@@ -153,7 +163,21 @@ export async function fetchItems(
   opts: FetchOptions,
 ): Promise<FetchedItem[]> {
   const modules = new Map<number, CourseModule>();
-  for (const section of await courseContent(client, courseId)) for (const m of section.modules) modules.set(m.cmid, m);
+  /** Modules Moodle hides from students (trial report point 9): the module's own flag, its section's, or for a
+   *  subsection the section holding it. Read from the listing already asked for; the course's own flag is not. */
+  const hidden = new Set<number>();
+  const sections = await courseContent(client, courseId);
+  /** The course itself hidden from students: every item taken from it is too. Unknown (no userid, or the course not in
+   *  the person's list) marks nothing. */
+  const courseHidden = opts.userid !== undefined && (await courseVisible(client, opts.userid, courseId)) === false;
+  const sectionShown = new Map(sections.map((s) => [s.number, s.visible]));
+  for (const section of sections) {
+    const shown = section.visible && (section.parentSection === undefined || sectionShown.get(section.parentSection) !== false);
+    for (const m of section.modules) {
+      modules.set(m.cmid, m);
+      if (courseHidden || !shown || !m.visible) hidden.add(m.cmid);
+    }
+  }
   let totalChars = 0;
   let callBytes = 0;
   const out: FetchedItem[] = [];
@@ -161,12 +185,13 @@ export async function fetchItems(
   const skip = (item: { cmid: number; file?: string }, reason: string): FetchedItem =>
     item.file === undefined ? { kind: "skipped", cmid: item.cmid, reason } : { kind: "skipped", cmid: item.cmid, file: item.file, reason };
 
-  const keepText = (base: { cmid: number; file?: string }, title: string, text: string, url: string): FetchedItem => {
+  const keepText = (base: { cmid: number; file?: string }, title: string, text: string, url: string, note?: string): FetchedItem => {
     if (text.trim() === "") return skip(base, "it holds no text");
     if (text.length > opts.maxTextChars) return skip(base, `its text is longer than ${opts.maxTextChars} characters`);
     if (totalChars + text.length > opts.maxTotalChars) return skip(base, `the texts of this call would go over ${opts.maxTotalChars} characters`);
     totalChars += text.length;
-    return base.file === undefined ? { kind: "text", cmid: base.cmid, title, text, url } : { kind: "text", cmid: base.cmid, file: base.file, title, text, url };
+    const kept: FetchedItem = base.file === undefined ? { kind: "text", cmid: base.cmid, title, text, url } : { kind: "text", cmid: base.cmid, file: base.file, title, text, url };
+    return note === undefined ? kept : { ...kept, note };
   };
 
   const one = async (item: { cmid: number; file?: string }, index: number): Promise<FetchedItem> => {
@@ -224,12 +249,19 @@ export async function fetchItems(
     } catch {
       return skip(base, "the file is not UTF-8 text");
     }
+    if (take === "notebook") {
+      const read = notebookText(text);
+      if ("reason" in read) return skip(base, read.reason);
+      if (read.text.trim() === "") return skip(base, "the notebook holds no text or code once its outputs are left out");
+      return keepText(base, baseName(file.path), read.text, module.url, NOTEBOOK_NOTE);
+    }
     return keepText(base, title, take === "html" ? htmlToText(text) : text, module.url);
   };
 
   for (const [index, item] of items.entries()) {
     try {
-      out.push(await one(item, index));
+      const got = await one(item, index);
+      out.push(got.kind !== "skipped" && hidden.has(got.cmid) ? { ...got, hidden: true } : got);
     } catch (e) {
       if (!(e instanceof MoodleError) || FATAL.has(e.code)) throw e;
       out.push(skip(item, e.message));
