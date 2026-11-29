@@ -12,6 +12,7 @@ All notable changes to Studium are recorded here. The format follows [Keep a Cha
 ### Documentation
 
 - **The quiz page says that question texts leave as the lesson wrote them.** `publish_quiz_to_moodle` adds no text to a question and removes none, so a question that speaks of Studium's own player (the confidence row of the Discover Studium lesson's first question, seen in a Moodle quiz preview) reads the same in Moodle, where there is no such row. The page [Publish a lesson and its quiz to Moodle](docs/teach/publish-to-moodle.md) now says it, in English and French, and a test pins that the tool leaves a question's text untouched.
+- **The Moodle publication page says exactly what makes a lesson "self-study" and refused.** The check reads the lesson's authoring mode (`self_study`), not its name or identifier, so a lesson built in teacher mode and approved is accepted even when its identifier starts with `self-study-`, as the Discover Studium lesson shipped with Studium is. The page said only "a self-study lesson is refused"; it now says what is read, in English and French, and a test pins the case.
 
 ## 0.9.0 — 2026-11-29
 
