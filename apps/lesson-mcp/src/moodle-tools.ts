@@ -36,6 +36,19 @@ export interface MoodleToolsContext {
   fetch?: typeof fetch;
 }
 
+/** Trial report of 2026-11-29, point 6: a section summary is listed cut to about this many characters; section: <number>
+ *  gives it whole. */
+export const SUMMARY_CHARS = 200;
+
+/** `text` cut to at most SUMMARY_CHARS characters, at the last space when one falls in the second half, marked « … ». */
+export function capSummary(text: string): string {
+  if (text.length <= SUMMARY_CHARS) return text;
+  let cut = text.slice(0, SUMMARY_CHARS);
+  const space = cut.search(/\s\S*$/);
+  if (space > SUMMARY_CHARS / 2) cut = cut.slice(0, space);
+  return `${cut.trimEnd()}…`;
+}
+
 /** Decision 5: 50 MiB per file, 100 MiB per call. */
 export const MAX_MOODLE_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_MOODLE_CALL_BYTES = 100 * 1024 * 1024;
@@ -65,7 +78,7 @@ export const NO_MOODLE: MoodleToolsContext = {
 
 export type ToolResult = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
 /** The read tools' own refusal codes; the publish tools add theirs. */
-export type ToolErrorCode = "no_site" | "site_required" | "downloads_refused";
+export type ToolErrorCode = "no_site" | "site_required" | "downloads_refused" | "section_not_found";
 
 /** A refusal of these tools, before Moodle is asked anything. The publish tools (moodle-publish-tools.ts) give their own
  *  codes through it; failure() answers each the same way. */
@@ -209,20 +222,30 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "a Label, an Assignment's instructions); a file's take says what fetch_moodle_sources does with it: text, " +
       "download (a PDF or an office document, for you to extract) or null (not read). A subsection appears twice, as " +
       "Moodle lists it: a module of modname subsection in its section, with section_number, the number of its own " +
-      "section; and that section, with parent_section (the number of the section holding it) and subsection_cmid. " +
-      "Returns {site_url, course_id, sections: [{number, name, visible, summary_text, parent_section?, subsection_cmid?, " +
+      "section; and that section, with parent_section (the number of the section holding it) and subsection_cmid. A " +
+      `section's summary goes to you as Moodle shows it, cut in summary_text to about ${SUMMARY_CHARS} characters (a cut ` +
+      "ends with …); summary_chars is its full length. Pass section: <number> to list that section alone, with its whole " +
+      "summary. Returns {site_url, course_id, sections: [{number, name, visible, summary_text, summary_chars, parent_section?, subsection_cmid?, " +
       "modules: [{cmid, name, modname, url, visible, text, section_number?, files: " +
       `[{file, size, mimetype, take}]}]}], data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
-    inputSchema: { site: siteArg, course_id: courseIdArg },
+    inputSchema: {
+      site: siteArg, course_id: courseIdArg,
+      section: z.number().int().min(0).optional().describe("a section's number: list that section alone, with its whole summary"),
+    },
     annotations,
-  }, async ({ site, course_id }) => guarded(async (state) => {
+  }, async ({ site, course_id, section }) => guarded(async (state) => {
     const { client, siteUrl } = open(site);
     state.site = siteUrl;
-    const sections = await courseContent(client, course_id);
+    const all = await courseContent(client, course_id);
+    const sections = section === undefined ? all : all.filter((s) => s.number === section);
+    if (section !== undefined && sections.length === 0) {
+      throw new MoodleToolError("section_not_found", `Course ${course_id} has no section ${section} this person sees: list the course without section to see its sections.`);
+    }
     return reply({
       site_url: siteUrl, course_id,
       sections: sections.map((s) => ({
-        number: s.number, name: s.name, visible: s.visible, summary_text: s.summaryText,
+        number: s.number, name: s.name, visible: s.visible,
+        summary_text: section === undefined ? capSummary(s.summaryText) : s.summaryText, summary_chars: s.summaryText.length,
         ...(s.parentSection === undefined ? {} : { parent_section: s.parentSection, subsection_cmid: s.subsectionCmid }),
         modules: s.modules.map((m) => ({
           cmid: m.cmid, name: m.name, modname: m.modname, url: m.url, visible: m.visible, text: m.hasText,

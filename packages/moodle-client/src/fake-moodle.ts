@@ -77,6 +77,8 @@ export interface FakeMoodleOptions {
   /** Course 4 also holds a hidden PDF (cmid 113, "Hidden handout", hidden.pdf) at the end of section 1, as Moodle 5.1.9
    *  lists a resource the teacher hid (visible 0; trial report of 2026-11-29, point 9). */
   hiddenPdf?: boolean;
+  /** The summary (HTML) of section 1, "Week 1", empty otherwise: a real site had one of 4511 characters (point 6). */
+  weekSummary?: string;
 }
 
 export type FakeUser = "teacher" | "student" | "noneditor";
@@ -229,7 +231,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       ],
     },
     {
-      id: 11, name: "Week 1", visible: 1, summary: "", summaryformat: 1, section: 1, hiddenbynumsections: 0, uservisible: true, component: null, itemid: null,
+      id: 11, name: "Week 1", visible: 1, summary: opts.weekSummary ?? "", summaryformat: 1, section: 1, hiddenbynumsections: 0, uservisible: true, component: null, itemid: null,
       modules: [
         mod(104, "folder", "Notes", 1, { contents: [fileEntry("26/mod_folder/content/0/notes-a.md"), fileEntry("26/mod_folder/content/0/sub/notes-b.txt", "/sub/")] }),
         mod(105, "assign", "Essay", 1, { description: ASSIGN_HTML }),
