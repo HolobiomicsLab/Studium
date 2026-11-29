@@ -6,13 +6,14 @@
 import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import {
-  beginConnect, finishConnect, getSiteInfo, MoodleError, MoodleSiteStore, moodleStoreRoot, normalizeSiteUrl,
-  type SiteSummary,
+  beginConnect, finishConnect, finishPluginConnect, getPluginPublicInfo, getSiteInfo, MoodleError, MoodleSiteStore, moodleStoreRoot, normalizeSiteUrl, revokeToken,
+  type PluginStart, type SiteSummary,
 } from '@studium/moodle-client';
 import { resolvePersistence, shownText } from '@studium/lesson-session-host';
 
 export type MoodleVerb = 'connect' | 'status' | 'disconnect';
-export interface MoodleArgs { verb: MoodleVerb; site: string | undefined; noBrowser: boolean; check: boolean }
+/** mobile is present (true) only when --mobile was given: it forces lot 1's route on a site that has the plugin. */
+export interface MoodleArgs { verb: MoodleVerb; site: string | undefined; noBrowser: boolean; check: boolean; mobile?: boolean }
 export interface MoodleDeps {
   env: Readonly<Record<string, string | undefined>>;
   home: string;
@@ -20,34 +21,46 @@ export interface MoodleDeps {
   interactive: boolean;
   /** Reads one line without showing it; what it returns holds the token and is never printed. */
   askHidden: (question: string) => Promise<string>;
-  openBrowser: (url: string) => void;
+  openBrowser: (url: string) => void | Promise<void>;
   print: (line: string) => void;
   fetch?: typeof fetch;
+  /** The person cancelled (SIGINT): the plugin route stops waiting and saves nothing. */
+  signal?: AbortSignal;
+  /** How long the plugin route waits for the confirmation in the browser; the client's default when absent. */
+  timeoutMs?: number;
 }
 
 export const MOODLE_HELP = `studium-mcp moodle: connect Studium to your own Moodle account, so your assistant can read your courses
 
 Usage
-  npx -y studium-mcp moodle connect <site> [--no-browser]
+  npx -y studium-mcp moodle connect <site> [--no-browser] [--mobile]
   npx -y studium-mcp moodle status [<site>] [--check]
   npx -y studium-mcp moodle disconnect <site>
 
   site          the address of your Moodle site, for example https://moodle.example.edu
   --no-browser  print the address to open instead of opening your browser
+  --mobile      use Moodle's mobile sign-in (read only) even if the site has the Studium plugin
   --check       ask the site whether the connection still works
 
-connect opens Moodle's own sign-in page in your browser: you sign in there (Studium never sees your
-password). Moodle then shows a link that starts with moodlemobile://token=: copy it and paste it at
-the hidden prompt. The key is kept in a private file of your Studium folder and is never shown to the
-assistant. Studium only reads; nothing is written to Moodle.
+On a site that has the Studium plugin, connect opens the plugin's own page in your browser: you sign in
+to Moodle there, check the code shown here against the code on the page, and confirm. Nothing is pasted
+and Studium never sees your password. The plugin lets Studium add hidden items to courses you edit.
+disconnect then revokes this key at Moodle.
+
+Without the plugin, connect opens Moodle's own sign-in page in your browser: you sign in there (Studium
+never sees your password). Moodle then shows a link that starts with moodlemobile://token=: copy it and
+paste it at the hidden prompt. Studium only reads; nothing is written to Moodle.
+
+In both cases the key is kept in a private file of your Studium folder and is never shown to the assistant.
 `;
 
 const VERBS: readonly string[] = ['connect', 'status', 'disconnect'];
 
 /** The command line after `moodle`; one line of error for anything it cannot read. */
 export function parseMoodleArgs(argv: readonly string[]): MoodleArgs {
-  let verb: string | undefined; let site: string | undefined; let noBrowser = false; let check = false;
+  let verb: string | undefined; let site: string | undefined; let noBrowser = false; let check = false; let mobile = false;
   for (const arg of argv) {
+    if (arg === '--mobile') { mobile = true; continue; }
     if (arg === '--no-browser') { noBrowser = true; continue; }
     if (arg === '--check') { check = true; continue; }
     if (arg.startsWith('-')) throw new Error(`unknown option ${arg}; see studium-mcp moodle --help`);
@@ -60,7 +73,7 @@ export function parseMoodleArgs(argv: readonly string[]): MoodleArgs {
   }
   if (verb === undefined) throw new Error('give a verb: connect, status or disconnect; see studium-mcp moodle --help');
   if (site === undefined && verb !== 'status') throw new Error('give the address of your Moodle site; see studium-mcp moodle --help');
-  return { verb: verb as MoodleVerb, site, noBrowser, check };
+  return { verb: verb as MoodleVerb, site, noBrowser, check, ...(mobile ? { mobile } : {}) };
 }
 
 /** One line for a failure: a MoodleError's message already names the site and never a token or a pasted text. */
@@ -71,6 +84,7 @@ function errorLine(error: unknown): string {
 
 function summaryLines(s: SiteSummary): string[] {
   const lines = [`${shownText(s.siteName, 200)}  ${shownText(s.siteUrl, 300)}`, `  signed in as ${shownText(s.fullname, 200)} (${shownText(s.username, 100)}), Moodle ${shownText(s.release, 100)}`];
+  if (s.route === 'plugin') lines.push('  route: Studium plugin');
   if (s.missingFunctions.length > 0) lines.push(`  this site does not offer: ${s.missingFunctions.join(', ')}`);
   return lines;
 }
@@ -81,11 +95,14 @@ function storeOf(deps: MoodleDeps): MoodleSiteStore {
 
 async function connect(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   const { print } = deps;
+  // Before any request: the route is not known yet, and a site without the plugin needs a person to paste the address.
   if (!deps.interactive) {
     print('Nothing was done: this is not a terminal, so there is no one to paste the address. Run the command in a terminal, or use "Studium: Connect a Moodle site" in VS Code.');
     return 1;
   }
-  const start = await beginConnect(args.site ?? '', deps.fetch);
+  const start = await beginConnect(args.site ?? '', deps.fetch, { route: args.mobile === true ? 'mobile' : 'auto' });
+  if (start.route === 'plugin') return connectWithPlugin(start, args, deps);
+  if (args.mobile !== true && await pluginConnectOff(start.siteUrl, deps)) print(PLUGIN_CONNECT_OFF);
   if (start.config.typeoflogin === 1) {
     print('This site lets people sign in with a password. Studium never asks for your password: sign in on the Moodle page that opens, as you do for the Moodle app.');
     print('That page works only right after you sign in: if you are already signed in to Moodle in this browser, sign out of Moodle there first.');
@@ -111,6 +128,58 @@ async function connect(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   return 0;
 }
 
+/** The line said when the site has the plugin but its connection switch is off, so connect fell back to the mobile route (e2e F9). */
+export const PLUGIN_CONNECT_OFF = 'This site has the Studium plugin, but its administrators switched connections off: Studium connects through Moodle\'s mobile sign-in instead, for reading only.';
+
+/** The site has the plugin with « Allow Studium to connect » off. Read again after beginConnect chose the mobile route,
+ *  best effort: a failure here says nothing and changes nothing. */
+async function pluginConnectOff(siteUrl: string, deps: MoodleDeps): Promise<boolean> {
+  try {
+    const plugin = await getPluginPublicInfo(siteUrl, deps.fetch);
+    return plugin !== null && !plugin.connectEnabled;
+  } catch { return false; }
+}
+
+/** How a person revokes a key of the plugin's service by hand (e2e repairs, docs item b): not under Preferences,
+ *  Security keys, which Moodle shows only to people allowed to create web service keys. */
+function revokeByHand(siteUrl: string): string {
+  return `To revoke it by hand: sign in to Moodle and open ${shownText(siteUrl, 300)}/local/studium/keys.php, « Your Studium connections on this site »; ` +
+    "or ask the site's administrators, who revoke it under Site administration, Server, Web services, Manage tokens. " +
+    "Moodle's Preferences, Security keys page does not list it unless you are allowed to create web service keys.";
+}
+
+/** The plugin route: no pasting, so no terminal is needed once the route is known (see the note in connect). */
+async function connectWithPlugin(start: PluginStart, args: MoodleArgs, deps: MoodleDeps): Promise<number> {
+  const { print } = deps;
+  print(`Site: ${shownText(start.config.sitename, 200)} (${shownText(start.siteUrl, 300)})`);
+  print(`This site has the Studium plugin: confirm on its page; it shows the code ${start.code}. Check that it is the same.`);
+  const open = async (url: string): Promise<void> => {
+    print('The connection page:');
+    print(url);
+    print('Waiting for your confirmation in the browser (Ctrl+C to cancel).');
+    if (args.noBrowser) return;
+    try { await deps.openBrowser(url); print('Opening your browser. If it does not open, open the address above in your browser.'); }
+    catch { print('Could not open a browser: open the address above in your browser.'); }
+  };
+  const { summary, file, previousKey } = await finishPluginConnect(start, storeOf(deps), {
+    open,
+    ...(deps.signal === undefined ? {} : { signal: deps.signal }),
+    ...(deps.timeoutMs === undefined ? {} : { timeoutMs: deps.timeoutMs }),
+    ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }),
+  });
+  print('Connected.');
+  for (const line of summaryLines(summary)) print(line);
+  print(`The key is kept in ${shownText(file, 1000)} (readable by you only). Moodle keeps it for 12 weeks by default: after that, connect again.`);
+  print('It is the key of the Studium plugin\'s own service: disconnect revokes it at Moodle. Your Moodle app is not affected.');
+  // Review m6: the key this connection replaced.
+  if (previousKey === 'revoked') print('The previous key of this connection was revoked at Moodle.');
+  if (previousKey === 'gone') print('The previous key of this connection had already been dropped by Moodle.');
+  if (previousKey === 'not_revoked') {
+    print('Studium could not revoke the previous key of this connection at Moodle: it may still be live until it expires. ' + revokeByHand(start.siteUrl));
+  }
+  return 0;
+}
+
 async function status(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   const { print } = deps;
   const store = storeOf(deps);
@@ -131,10 +200,28 @@ async function status(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   return failed ? 1 : 0;
 }
 
-function disconnect(args: MoodleArgs, deps: MoodleDeps): number {
+async function disconnect(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   const { print } = deps;
   const site = normalizeSiteUrl(args.site ?? '');
-  if (!storeOf(deps).remove(site)) { print(`No connection to ${shownText(site, 300)} was saved: nothing was removed.`); return 1; }
+  const store = storeOf(deps);
+  if (store.summary(site)?.route === 'plugin') {
+    // Amendment A2: only this connection's own key is revoked, then the file goes whatever the answer.
+    let revoked = 'could not revoke it at Moodle';
+    try {
+      const opened = store.open(site, deps.fetch);
+      if (opened !== null) {
+        const count = await revokeToken(opened.client);
+        revoked = count > 0 ? 'Revoked the key at Moodle' : 'Moodle had already dropped the key (nothing left to revoke)';
+      }
+    } catch (error) { revoked = `could not revoke it at Moodle: ${errorLine(error)}`; }
+    store.remove(site);
+    print(`Removed the saved key for ${shownText(site, 300)}.`);
+    if (revoked.startsWith('could not')) {
+      print(`${revoked[0]!.toUpperCase()}${revoked.slice(1)}. ${revokeByHand(site)}`);
+    } else print(`${revoked}.`);
+    return 0;
+  }
+  if (!store.remove(site)) { print(`No connection to ${shownText(site, 300)} was saved: nothing was removed.`); return 1; }
   print(`Removed the saved key for ${shownText(site, 300)}.`);
   print('Studium cannot revoke the key at Moodle. To revoke it there: sign in to Moodle, Preferences, Security keys, and reset the key of the Moodle mobile web service.');
   print('Moodle gives your Moodle app the same key: resetting it signs the Moodle app out too.');
@@ -146,8 +233,9 @@ export async function runMoodleCommand(args: MoodleArgs, deps: MoodleDeps): Prom
   try {
     if (args.verb === 'connect') return await connect(args, deps);
     if (args.verb === 'status') return await status(args, deps);
-    return disconnect(args, deps);
+    return await disconnect(args, deps);
   } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') { deps.print('Cancelled: nothing was saved.'); return CANCELLED_EXIT; }
     deps.print(errorLine(error));
     return 1;
   }
@@ -241,10 +329,15 @@ export async function runMoodle(argv: readonly string[]): Promise<void> {
   let args: MoodleArgs;
   try { args = parseMoodleArgs(argv); }
   catch (error) { process.stderr.write(`studium-mcp moodle: ${error instanceof Error ? error.message : String(error)}\n`); process.exitCode = 2; return; }
+  const controller = new AbortController();
+  const onSigint = (): void => controller.abort();
+  process.once('SIGINT', onSigint);
   process.exitCode = await runMoodleCommand(args, {
     env: process.env, home: homedir(), interactive: process.stdin.isTTY === true,
     askHidden: question => askHiddenOnTerminal(question),
     openBrowser: openInBrowser,
     print: line => process.stdout.write(`${line}\n`),
+    signal: controller.signal,
   });
+  process.off('SIGINT', onSigint);
 }

@@ -69,7 +69,7 @@ Ask your assistant:
 
 > Call the Studium tool get_server_info and tell me the version and the number of tools.
 
-It should answer with a version, 0.6.8 or later, and 44 tools. If the assistant does not know the tool, see
+It should answer with a version, 0.6.8 or later, and 46 tools. If the assistant does not know the tool, see
 [Troubleshooting](troubleshooting.md#connecting-an-assistant).
 
 ## Without VS Code: Claude Desktop

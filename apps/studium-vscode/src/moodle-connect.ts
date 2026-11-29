@@ -3,7 +3,7 @@
 // browser, and the call to the connect flow of @studium/moodle-client (beginConnect, finishConnect), the same one the
 // terminal command uses. No phrase has a placeholder for a token or for what the person pasted, and an error is shown
 // by its code, never by its message.
-import { MoodleError, normalizeSiteUrl, type MoodleErrorCode, type SiteSummary } from "@studium/moodle-client";
+import { MoodleError, normalizeSiteUrl, type MoodleErrorCode, type PreviousKey, type SiteSummary } from "@studium/moodle-client";
 import { shownText } from "@studium/lesson-panel/shown-text";
 import { frenchSpacing, type Locale, type PhraseParams } from "./phrases.js";
 
@@ -15,7 +15,11 @@ const EN = {
   token_placeholder: "Paste the copied link here",
   connected: "Studium is connected to {site} as {person} (Moodle {release}). The key is valid until it expires (12 weeks by default). Your assistant can now list your courses and read their content; it cannot change anything in Moodle.",
   connected_plugin: " The Studium plugin is installed on this site.",
+  connected_publishing: "Studium is connected to {site} as {person} (Moodle {release}) through the Studium plugin. Your assistant can now list your courses, read their content and, when you ask, put a lesson you approved into a course of yours; what it adds stays hidden until you show it. The key stays on this computer until it expires or the site's administrators revoke it.",
+  plugin_waiting: "Studium opened your Moodle in the browser. Sign in if asked, then check that the page shows this code and confirm there. Nothing is typed here. To stop waiting, press Cancel on this notice. Code:",
+  plugin_connect_off: "This site has the Studium plugin, but its administrators switched connections off: Studium connects through Moodle's mobile sign-in instead, for reading only.",
   connected_missing: " Moodle does not offer {count} of the functions Studium reads with, so some tools will say what is missing.",
+  previous_key_not_revoked: " Studium could not revoke the previous key of this connection at Moodle: it may still be live until it expires. To revoke it by hand, sign in to Moodle and open the plugin's page /local/studium/keys.php on the site, « Your Studium connections on this site »; or ask the site's administrators, who revoke it under Site administration, Server, Web services, Manage tokens. Moodle's Preferences, Security keys page does not list it unless you are allowed to create web service keys.",
   failed: "Studium could not connect to Moodle: {error}",
   error_not_a_url: "that is not a web address. Give the address of your Moodle site, for example https://moodle.your-university.edu.",
   error_not_https: "the address must start with https:// (http:// is accepted only for a site on your own computer, 127.0.0.1).",
@@ -47,7 +51,11 @@ const FR: typeof EN = {
   token_placeholder: "Collez ici le lien copié",
   connected: "Studium est connecté à {site} au nom de {person} (Moodle {release}). La clé reste valable jusqu'à son expiration (12 semaines par défaut). Votre assistant peut maintenant lister vos cours et lire leur contenu ; il ne peut rien modifier dans Moodle.",
   connected_plugin: " Le plugin Studium est installé sur ce site.",
+  connected_publishing: "Studium est connecté à {site} au nom de {person} (Moodle {release}) par le plugin Studium. Votre assistant peut maintenant lister vos cours, lire leur contenu et, quand vous le demandez, déposer dans un de vos cours une leçon que vous avez approuvée ; ce qu'il ajoute reste masqué tant que vous ne l'affichez pas. La clé reste sur cet ordinateur jusqu'à son expiration ou sa révocation par les administrateurs du site.",
+  plugin_waiting: "Studium a ouvert votre Moodle dans le navigateur. Connectez-vous si on vous le demande, vérifiez que la page affiche ce code, puis confirmez-y. Rien ne se tape ici. Pour arrêter d'attendre, cliquez sur Annuler dans cette notification. Code :",
+  plugin_connect_off: "Ce site a le plugin Studium, mais ses administrateurs ont désactivé les connexions : Studium se connecte à la place par la connexion mobile de Moodle, en lecture seule.",
   connected_missing: " Moodle n'offre pas {count} des fonctions que Studium lit : certains outils diront ce qui manque.",
+  previous_key_not_revoked: " Studium n'a pas pu révoquer à Moodle la clé précédente de cette connexion : elle est peut-être encore valable jusqu'à son expiration. Pour la révoquer vous-même, connectez-vous à Moodle et ouvrez la page du plugin /local/studium/keys.php sur le site ; ou demandez aux administrateurs du site, qui la révoquent sous Administration du site, Serveur, Services web, Gérer les jetons. La page Préférences, Clés de sécurité de Moodle ne la montre que si vous avez le droit de créer des clés de service web.",
   failed: "Studium n'a pas pu se connecter à Moodle : {error}",
   error_not_a_url: "ce n'est pas une adresse web. Donnez l'adresse de votre site Moodle, par exemple https://moodle.votre-universite.fr.",
   error_not_https: "l'adresse doit commencer par https:// (http:// n'est accepté que pour un site sur votre propre ordinateur, 127.0.0.1).",
@@ -124,9 +132,32 @@ export function moodleErrorMessage(error: unknown, locale: Locale): string {
   return moodlePhrase("failed", { error: reason(error, locale) }, locale);
 }
 
+/** What the progress notice says while the person confirms in the browser: the phrase, then the code the plugin's page shows
+ *  too (appended, so that no phrase has a placeholder for it). */
+export function pluginWaitingMessage(code: string, locale: Locale): string {
+  return `${moodlePhrase("plugin_waiting", {}, locale)} ${code}`;
+}
+
+/** What is said when the site has the plugin but its connection switch is off, so connect falls back to the mobile route (e2e F9). */
+export function pluginConnectOffMessage(locale: Locale): string {
+  return moodlePhrase("plugin_connect_off", {}, locale);
+}
+
+/** What is added to the connected message about the key a plugin-route connection replaced (review m6): only when
+ *  Moodle could not revoke it, since it may then still be live. */
+export function previousKeyNotice(previousKey: PreviousKey | undefined, locale: Locale): string {
+  return previousKey === "not_revoked" ? moodlePhrase("previous_key_not_revoked", {}, locale) : "";
+}
+
 /** The information message once the site is connected: the site, the person, the expiry. */
 export function connectedMessage(summary: SiteSummary, locale: Locale): string {
   const missing = summary.missingFunctions.length;
+  if (summary.route === "plugin") {
+    return moodlePhrase("connected_publishing", {
+      site: shownText(summary.siteName || summary.siteUrl, 120), person: shownText(summary.fullname || summary.username, 120),
+      release: shownText(summary.release, 40),
+    }, locale) + (missing > 0 ? moodlePhrase("connected_missing", { count: missing }, locale) : "");
+  }
   return moodlePhrase("connected", {
     site: shownText(summary.siteName || summary.siteUrl, 120), person: shownText(summary.fullname || summary.username, 120),
     release: shownText(summary.release, 40),

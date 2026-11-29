@@ -6,6 +6,28 @@ Journal des unités TDD par milestone. Mis à jour à chaque commit significatif
 
 ---
 
+## 2026-11-28 (nuit) — le connecteur Moodle, lots 2 et 3 : déposer une leçon approuvée et son test (INT-STUDIUM-066)
+
+Construit sous la délégation du propriétaire du 28 nov. au soir, par des sous-agents Opus 5.5 et Sonnet 5.5 conduits
+par le lead (Fable 5.2) ; plan et pièces dans le hub (`docs/superpowers/plans/2026-11-28-connecteur-moodle-lots2-3.md`,
+`docs/superpowers/audits/2026-11-28-moodle-lots2-3/`). Rien de poussé quand ceci est écrit.
+
+Deux outils MCP de plus, 46 au total (changement de contrat dit : les cinq endroits qui fixent le nombre passent de 44
+à 46) : `publish_lesson_to_moodle` dépose le `.studium.zip` de `pack` comme ressource Fichier **cachée**, avec la
+consigne d'import de la route A ; `publish_quiz_to_moodle` fait de ses scènes `quiz` un test Moodle **caché**. Les deux
+exigent une leçon approuvée dont l'empreinte est recalculée (`publish-check.ts` : ni `self_study`, ni approbation
+périmée ou sans date, ni archive qui contient autre chose que ce que `pack` écrit), ont un mode `preview`, et passent
+par le plugin Moodle `local_studium` (autre dépôt, GPL). `studium-mcp moodle connect` et la commande VS Code prennent
+la voie du plugin quand il est là : un code à usage unique et un vérificateur (forme RFC 8252 avec PKCE), la clé ne
+passe dans aucune adresse ; sans plugin, la voie du lot 1 est inchangée. `disconnect` ne révoque que sa clé.
+
+Montré : les tests du dépôt (faux Moodle aligné sur le vrai plugin) ; une relecture indépendante, deux défauts majeurs
+et neuf mineurs réparés ; deux passes de bout en bout depuis un clone neuf sur un Moodle 5.3.1 et un 5.0.12 locaux,
+comptes inventés, vraie leçon approuvée et empaquetée. Non montré : un vrai navigateur, https, la commande VS Code
+dans une vraie fenêtre, Windows et Linux, tout site d'université. En attente du propriétaire : deux correctifs en
+patch dans le hub (l'aperçu vérifie la section ; le dépôt lié à l'empreinte de l'aperçu), qui demandent de changer
+des assertions d'un test.
+
 ## 2026-11-28 (matin) — les pages du connecteur Moodle, lot 1 (INT-STUDIUM-066, tâche 7)
 
 Pages écrites après les outils (`moodle-tools.ts`), la commande de terminal (`moodle-command.ts`) et la commande

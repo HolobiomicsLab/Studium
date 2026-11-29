@@ -76,7 +76,7 @@ propose toujours le navigateur. Dans une fenêtre VS Code distante (SSH, WSL, co
 
 ### Ce que vous obtenez
 
-La vérification liste 44 outils. Dans l'essai décrit sous Limites, Vibe a lu un fichier de notes de
+La vérification liste 46 outils. Dans l'essai décrit sous Limites, Vibe a lu un fichier de notes de
 cours, construit une leçon de 8 étapes sur 4 notions dont Studium a accepté les citations dès le premier
 appel à `create_lesson`, l'a démarrée, a relayé chaque étape et transmis une réponse de quiz à Studium,
 qui l'a évaluée avec la clé. L'exemple complet est [vibe.toml](../examples/vibe.toml).

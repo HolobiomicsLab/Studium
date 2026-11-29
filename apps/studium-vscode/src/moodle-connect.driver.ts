@@ -3,7 +3,7 @@
 // both languages; the address box's check; and no phrase that could hold a token or what the person pasted.
 //   node_modules/.pnpm/node_modules/.bin/tsx apps/studium-vscode/src/moodle-connect.driver.ts
 import { MoodleError, type MoodleErrorCode, type SiteSummary } from "@studium/moodle-client";
-import { MOODLE_CATALOGUES, connectedMessage, moodleErrorMessage, moodlePrompts, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
+import { MOODLE_CATALOGUES, connectedMessage, moodleErrorMessage, moodlePrompts, pluginWaitingMessage, tokenPrompt, validateSiteAddress } from "./moodle-connect.js";
 import type { Locale } from "./phrases.js";
 
 const failures: string[] = [];
@@ -87,9 +87,100 @@ for (const locale of LOCALES) {
   expect(!control.includes("\u{202e}") && !control.includes("\n"), "a name with control characters is cleaned before it is shown");
 }
 
+// Lot 2, S6: the plugin route. Its phrases exist in both catalogues, hold no placeholder for a key, and the waiting
+// message carries the code the plugin's page shows too.
+{
+  for (const locale of LOCALES) {
+    for (const key of ["plugin_waiting", "connected_publishing"] as const) {
+      const text = MOODLE_CATALOGUES[locale][key];
+      expect(typeof text === "string" && text.length > 20, `${locale}: the phrase ${key} exists`);
+      expect(!/\{(key|token|code|pasted)\}/i.test(text ?? ""), `${locale}: the phrase ${key} has no place for a key or a code`);
+    }
+    const waiting = nbsp(pluginWaitingMessage("1A2B-3C4D", locale));
+    expect(waiting.includes("1A2B-3C4D"), `${locale}: the waiting message carries the code (got ${waiting})`);
+    expect(waiting.length > 40 && !waiting.includes("{"), `${locale}: the waiting message is a complete line (got ${waiting})`);
+  }
+  const plugged: SiteSummary = {
+    siteUrl: "http://127.0.0.1:8080", siteName: "Dockerized_Moodle", fullname: "Tessa Teacher", username: "wsteacher", release: "5.3.1 (Build: 20261112)",
+    route: "plugin", plugin: true, missingFunctions: [], connectedAt: "2026-11-28T10:00:00Z",
+  };
+  const en = connectedMessage(plugged, "en");
+  expect(en.includes("Dockerized_Moodle") && en.includes("Tessa Teacher") && en.includes("5.3.1"), `the plugin route's message names the site, the person and the release (got ${en})`);
+  expect(!/cannot change anything/.test(en) && /hidden/.test(en), `it says what the assistant may now do, and that it stays hidden (got ${en})`);
+  expect(!en.includes("12 weeks"), "it does not claim the lot 1 expiry of 12 weeks");
+  expect(connectedMessage({ ...plugged, route: "mobile" }, "en").includes("cannot change anything"), "the mobile route's message is unchanged");
+}
+
 if (failures.length) {
   console.error(`FAIL — ${failures.length}/${checks} moodle-connect assertions failed:`);
   for (const f of failures) console.error("  - " + f);
   process.exit(1);
 }
 console.log(`OK — moodle-connect passed all ${checks} assertions.`);
+
+// Review m6 (appended): a plugin-route connection that replaced a saved plugin-route key whose revocation failed says,
+// in both languages, that the old key may still be live and how to revoke it by hand; otherwise nothing is added.
+void (async () => {
+  const later: string[] = [];
+  const check = (cond: boolean, msg: string) => { if (!cond) later.push(msg); };
+  const { previousKeyNotice } = await import("./moodle-connect.js");
+  for (const locale of ["en", "fr"] as const) {
+    const notice = nbsp(previousKeyNotice("not_revoked", locale));
+    check(notice.length > 60 && !notice.includes("{"), `${locale}: the notice is a complete line (got ${notice})`);
+    check(locale === "en" ? /may still be live/.test(notice) && /Security keys/.test(notice) : /peut-être/.test(notice) && /Clés de sécurité/.test(notice),
+      `${locale}: it says the old key may still be live and where to revoke it (got ${notice})`);
+    for (const outcome of ["none", "revoked", "gone", undefined] as const) {
+      check(previousKeyNotice(outcome, locale) === "", `${locale}: nothing is added for ${String(outcome)}`);
+    }
+  }
+  if (later.length) {
+    console.error(`FAIL — ${later.length} moodle-connect review assertions failed:`);
+    for (const f of later) console.error("  - " + f);
+    process.exit(1);
+  }
+  console.log("OK — moodle-connect review assertions passed.");
+})();
+
+// Review m7 (appended): the waiting notice names its own Cancel button, the way to stop waiting when the person does not
+// confirm on the Moodle page (Cancel there does not reach Studium).
+{
+  const en = nbsp(pluginWaitingMessage("1A2B-3C4D", "en"));
+  const fr = nbsp(pluginWaitingMessage("1A2B-3C4D", "fr"));
+  if (!/Cancel/.test(en) || !/Annuler/.test(fr) || !en.includes("1A2B-3C4D") || !fr.includes("1A2B-3C4D")) {
+    console.error(`FAIL — the waiting notice names its Cancel button and keeps the code (got « ${en} » and « ${fr} »)`);
+    process.exit(1);
+  }
+  console.log("OK — the waiting notice names its Cancel button.");
+}
+
+// e2e F9 (appended): a site that has the plugin with its connection switch off falls back to the mobile route; the
+// person is told in one line, in both languages, that the administrators switched connections off and Studium only reads.
+void (async () => {
+  const { pluginConnectOffMessage } = await import("./moodle-connect.js");
+  const en = nbsp(pluginConnectOffMessage("en"));
+  const fr = nbsp(pluginConnectOffMessage("fr"));
+  const ok = /Studium plugin/.test(en) && /switched connections off/.test(en) && /reading only/.test(en) && !en.includes("\n")
+    && /plugin Studium/.test(fr) && /désactivé les connexions/.test(fr) && /lecture seule/.test(fr) && !fr.includes("\n");
+  if (!ok) {
+    console.error(`FAIL — the switched-off notice says the plugin is there, connections are off, reading only (got « ${en} » and « ${fr} »)`);
+    process.exit(1);
+  }
+  console.log("OK — the switched-off notice is said in both languages.");
+})();
+
+// Docs item b of the e2e repairs (appended): the previous key is revoked by hand on the plugin's page or by an
+// administrator, not under Preferences, Security keys, which lists keys only to people allowed to create them.
+void (async () => {
+  const { previousKeyNotice } = await import("./moodle-connect.js");
+  const en = nbsp(previousKeyNotice("not_revoked", "en"));
+  const fr = nbsp(previousKeyNotice("not_revoked", "fr"));
+  const ok = en.includes("/local/studium/keys.php") && en.includes("Your Studium connections on this site") && en.includes("Manage tokens")
+    && !/reset the older key/.test(en)
+    && fr.includes("/local/studium/keys.php") && fr.includes("Gérer les jetons")
+    && !/réinitialisez la plus ancienne clé/.test(fr);
+  if (!ok) {
+    console.error(`FAIL — the notice names the plugin page and the administrators' page (got « ${en} » and « ${fr} »)`);
+    process.exit(1);
+  }
+  console.log("OK — the notice names where the previous key is revoked by hand.");
+})();

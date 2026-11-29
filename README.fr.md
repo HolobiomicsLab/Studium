@@ -115,7 +115,7 @@ Pour modifier le code de Studium, lisez plutôt [`AGENTS.md`](AGENTS.md).
 | Apprendre seul un sujet avec un assistant IA | [Apprendre avec votre assistant](docs/learn/learn-with-your-assistant.fr.md) | Une leçon construite à partir des sources choisies, puis des révisions espacées les jours suivants |
 | Étudier dans une classe | [Guide étudiant](docs/learn/student-guide.fr.md) | Une leçon approuvée par l'enseignant, dans VS Code ou dans votre assistant, avec un retour après chaque réponse |
 | Enseigner | [Guide enseignant](docs/teach/teacher-guide.fr.md) | Une leçon sourcée, un enregistrement d'approbation lié à son contenu exact et un rapport de classe agrégé |
-| Construire sur Studium | [Architecture](docs/develop/architecture.fr.md) et [outils MCP](docs/reference/mcp-tools.fr.md) | Les contrats du moteur, les 44 outils MCP et le format des leçons |
+| Construire sur Studium | [Architecture](docs/develop/architecture.fr.md) et [outils MCP](docs/reference/mcp-tools.fr.md) | Les contrats du moteur, les 46 outils MCP et le format des leçons |
 
 Le [portail de la documentation](docs/index.fr.md) classe toutes les pages par rôle. Les mêmes pages se construisent en un site avec
 un menu, une recherche, les deux langues et les thèmes clair et sombre, lisible sans réseau :
