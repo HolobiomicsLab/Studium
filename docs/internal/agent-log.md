@@ -6,6 +6,15 @@ Journal des unités TDD par milestone. Mis à jour à chaque commit significatif
 
 ---
 
+## 2026-11-29 — carnets Jupyter lus (décision du propriétaire, « notebook oui »)
+
+`notebookText` (`packages/moodle-client/src/notebook-text.ts`) tire d'un carnet nbformat 4 le texte des cellules
+Markdown et brutes et le code en blocs balisés du langage du noyau, sorties, pièces jointes et adresses base64 retirées ;
+nbformat 3, JSON invalide ou autre chose qu'un carnet donnent une raison, jamais une exception. Un `.ipynb` est
+désormais offert `take: "text"` et lu dans les limites habituelles, avec une `note` ; un carnet vide une fois les
+sorties retirées est ignoré avec sa raison. Les assertions de `sources.notebook.test.ts` et
+`moodle-tools.notebook.test.ts` qui disaient le carnet ignoré disent maintenant qu'il est lu (décision du propriétaire).
+
 ## 2026-11-29 — essai Moodle : points 2, 7 et 8
 
 Chaque réparation avec un test qui échouait avant. Point 7 : un fichier `.ipynb` est jugé par son extension, jamais lu
