@@ -260,6 +260,23 @@ def test_embedded_script_never_reads_the_student_and_sends_no_score_time_or_data
     assert source == (TOOLS / "scorm12" / "studium-scorm.js").read_text(encoding="utf-8")
 
 
+def test_every_file_the_manifest_names_is_in_the_zip_and_the_script_is_the_source_byte_for_byte(lesson, tmp_path):
+    # Complements the checks above (member list, manifest file list, lesson zip bytes): a path the manifest
+    # names but the zip lacks makes a platform reject the package, and the script is compared as bytes.
+    out = tmp_path / "out"
+    assert _scorm(lesson, out) == 0
+    scorm = _paths(lesson, out)[1]
+    root = ElementTree.fromstring(_read(scorm, "imsmanifest.xml"))
+    resource = root.find(f"{IMSCP}resources").find(f"{IMSCP}resource")
+    with zipfile.ZipFile(scorm) as z:
+        members = set(z.namelist())
+    assert resource.get("href") in members
+    hrefs = [f.get("href") for f in resource.findall(f"{IMSCP}file")]
+    assert hrefs and set(hrefs) <= members
+    assert resource.get("href") in hrefs
+    assert _read(scorm, "studium-scorm.js") == (TOOLS / "scorm12" / "studium-scorm.js").read_bytes()
+
+
 def test_json_report_gains_the_package_path_only_with_the_option(lesson, tmp_path, capsys):
     out = tmp_path / "out"
     capsys.readouterr()

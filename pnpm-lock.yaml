@@ -38,6 +38,9 @@ importers:
       prettier:
         specifier: ^3.9.10
         version: 3.9.10
+      scorm-again:
+        specifier: 3.5.0
+        version: 3.5.0
       typescript:
         specifier: ^5.4.0
         version: 5.9.3
@@ -5061,6 +5064,10 @@ packages:
 
   scheduler@0.23.2:
     resolution: {integrity: sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ==}
+
+  scorm-again@3.5.0:
+    resolution: {integrity: sha512-zA+pEpj9CshatiqS6riAEhnEEktBkHrC6sk039uyP8B4n5qWcB7I3sSPrmiAYrWz+JlKuVLHcFlaTNa/3ofR/w==}
+    engines: {node: '>=20.19.0'}
 
   secure-json-parse@4.1.1:
     resolution: {integrity: sha512-lnd81MQEZKjhW/Gd2TQqdd4XP6QYNdDW/EP+I7nTrFHP9y2LmaGPIHk9xsnzcOiEr1c39c/e84xFgGviQKBTRw==}
@@ -10700,6 +10707,8 @@ snapshots:
   scheduler@0.23.2:
     dependencies:
       loose-envify: 1.4.0
+
+  scorm-again@3.5.0: {}
 
   secure-json-parse@4.1.1: {}
 

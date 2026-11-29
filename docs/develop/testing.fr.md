@@ -32,6 +32,8 @@ Sans `STUDIUM_EPHEMERAL=1`, tout ce qui démarre le serveur MCP stdio écrit l'�
 `tools/pytest_all.py` réussit avec le code de sortie 0 et une dernière ligne de la forme
 `N suites, 0 failing`.
 
+`pnpm test:tools` comprend `tools/test_scorm12_strict.test.mjs`, qui joue le script du paquet SCORM 1.2 contre l'API SCORM 1.2 stricte de la bibliothèque `scorm-again` (dépendance de développement, utilisée en Node seul) et contre un lecteur qui ferme le cours quand `LMSFinish` réussit. Le faux écrit à la main de `tools/test_scorm12_script.test.mjs` accepte tout appel et ne peut montrer ni l'un ni l'autre défaut.
+
 ## Suites TypeScript
 
 Chaque paquet et chaque application a un script `test` ; `pnpm test` les lance tous. La plupart utilisent
