@@ -30,6 +30,11 @@ export interface MoodleDeps {
   timeoutMs?: number;
 }
 
+/** How every text tells a person to run a moodle command (trial report 2026-11-29, point 1): the npx form works whether
+ *  or not studium-mcp is on the PATH, and Studium cannot tell from inside whether it is (a server started by
+ *  `npx -y studium-mcp`, by VS Code's bundle or from a checkout runs the same code). */
+export const MOODLE_CLI = 'npx -y studium-mcp moodle';
+
 export const MOODLE_HELP = `studium-mcp moodle: connect Studium to your own Moodle account, so your assistant can read your courses
 
 Usage
@@ -63,16 +68,16 @@ export function parseMoodleArgs(argv: readonly string[]): MoodleArgs {
     if (arg === '--mobile') { mobile = true; continue; }
     if (arg === '--no-browser') { noBrowser = true; continue; }
     if (arg === '--check') { check = true; continue; }
-    if (arg.startsWith('-')) throw new Error(`unknown option ${arg}; see studium-mcp moodle --help`);
+    if (arg.startsWith('-')) throw new Error(`unknown option ${arg}; see ${MOODLE_CLI} --help`);
     if (verb === undefined) {
-      if (!VERBS.includes(arg)) throw new Error(`unknown verb ${arg}; see studium-mcp moodle --help`);
+      if (!VERBS.includes(arg)) throw new Error(`unknown verb ${arg}; see ${MOODLE_CLI} --help`);
       verb = arg; continue;
     }
     if (site !== undefined) throw new Error('give one address at most');
     site = arg;
   }
-  if (verb === undefined) throw new Error('give a verb: connect, status or disconnect; see studium-mcp moodle --help');
-  if (site === undefined && verb !== 'status') throw new Error('give the address of your Moodle site; see studium-mcp moodle --help');
+  if (verb === undefined) throw new Error(`give a verb: connect, status or disconnect; see ${MOODLE_CLI} --help`);
+  if (site === undefined && verb !== 'status') throw new Error(`give the address of your Moodle site; see ${MOODLE_CLI} --help`);
   return { verb: verb as MoodleVerb, site, noBrowser, check, ...(mobile ? { mobile } : {}) };
 }
 
@@ -185,7 +190,7 @@ async function status(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   const store = storeOf(deps);
   let sites = store.list();
   if (args.site !== undefined) { const wanted = normalizeSiteUrl(args.site); sites = sites.filter(s => s.siteUrl === wanted); }
-  if (sites.length === 0) { print('No Moodle site is connected. Connect one with: studium-mcp moodle connect <site>'); return 0; }
+  if (sites.length === 0) { print(`No Moodle site is connected. Connect one with: ${MOODLE_CLI} connect <site>`); return 0; }
   let failed = false;
   for (const s of sites) {
     for (const line of summaryLines(s)) print(line);

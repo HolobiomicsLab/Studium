@@ -2,7 +2,7 @@
 //
 // The four Moodle tools (INT-STUDIUM-066, lot 1; spec F3, F4): what a connected Moodle site shows the person, read
 // through its mobile service with their own token, and the items they choose taken as sources for prepare_sources.
-// Read only: nothing is written to Moodle. The person connects a site themselves (studium-mcp moodle connect, or the
+// Read only: nothing is written to Moodle. The person connects a site themselves (npx -y studium-mcp moodle connect, or the
 // VS Code command); these tools only read the sites already connected.
 //
 // The token never passes through here: the store hands back a client that holds it (MoodleSiteStore.open), and no
@@ -22,6 +22,7 @@ import {
   MoodleError, MoodleSiteStore, courseContent, fetchItems, fileTake, getSiteInfo, listCourses, moodleStoreRoot, normalizeSiteUrl,
   type MoodleClient, type SiteInfo, type SiteSummary,
 } from "@studium/moodle-client";
+import { MOODLE_CLI } from "./moodle-command.js";
 
 export const MOODLE_TOOL_NAMES = ["fetch_moodle_sources", "list_moodle_course_content", "list_moodle_courses", "moodle_status"] as const;
 
@@ -45,7 +46,7 @@ const CONNECT_COMMAND = "« Studium: Connect a Moodle site… » in VS Code";
 
 /** What the person does to connect (or reconnect) a site: only they can, outside the conversation. */
 export function connectHint(siteUrl?: string): string {
-  return `The person connects a Moodle site themselves: they run \`studium-mcp moodle connect ${siteUrl ?? "<site address>"}\` in a ` +
+  return `The person connects a Moodle site themselves: they run \`${MOODLE_CLI} connect ${siteUrl ?? "<site address>"}\` in a ` +
     `terminal, or ${CONNECT_COMMAND}, and sign in in their browser. You cannot do it for them, and nothing is to be pasted ` +
     "into this conversation.";
 }

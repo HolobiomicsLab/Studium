@@ -128,7 +128,7 @@ Put a lesson file from a course page into your library, without VS Code
   npx -y studium-mcp import <file>     asks before it writes; studium-mcp import --help
 
 Connect your own Moodle account so the assistant can read your courses (read only)
-  npx -y studium-mcp moodle connect <site>     studium-mcp moodle --help
+  npx -y studium-mcp moodle connect <site>     npx -y studium-mcp moodle --help
 
 Options
   -v, --version   print the version and exit
