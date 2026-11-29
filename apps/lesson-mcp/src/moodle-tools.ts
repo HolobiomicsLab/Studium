@@ -228,8 +228,8 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "visible: false is what Moodle shows this person as hidden (a teacher sees hidden items, a student does not get " +
       "them at all; Studium adds and removes nothing). text: true when Studium reads the activity's own text (a Page, " +
       "a Label, an Assignment's instructions); a file's take says what fetch_moodle_sources does with it: text, " +
-      "download (a PDF or an office document, for you to extract) or null (not read; a Jupyter notebook, .ipynb, is never " +
-      "read, whatever type Moodle declares: the person exports it as text or Markdown first). course_visible: false when " +
+      "download (a PDF or an office document, for you to extract) or null (not read). A Jupyter notebook (.ipynb) is " +
+      "text whatever type Moodle declares: its text and code are read without their outputs. course_visible: false when " +
       "the course itself is hidden from students (left out when Moodle does not say). A subsection appears twice, as " +
       "Moodle lists it: a module of modname subsection in its section, with section_number, the number of its own " +
       "section; and that section, with parent_section (the number of the section holding it) and subsection_cmid. A " +
@@ -280,10 +280,11 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "into the person's downloads folder and comes back in downloads with its path: extract its text yourself and pass " +
       "it to prepare_sources as text, with the same title and url. An item Moodle hides from students (the activity, " +
       "its section or the course hidden; the course's visibility costs one request more) is taken all the same and " +
-      "carries hidden: true; tell the teacher that students do not see it. A Jupyter notebook (.ipynb) is skipped: the " +
-      "person exports it as text or Markdown first. Anything else, or over a limit (the text limits of " +
+      "carries hidden: true; tell the teacher that students do not see it. A Jupyter notebook (.ipynb) comes back as " +
+      "text, titled with its file name: its markdown cells, and its code cells as fenced code, without their outputs " +
+      "(results, images); it carries a note saying so. Anything else, or over a limit (the text limits of " +
       `prepare_sources, ${MAX_MOODLE_FILE_BYTES / 1024 / 1024} MiB a file, ${MAX_MOODLE_CALL_BYTES / 1024 / 1024} MiB a call), is in skipped with its reason. ` +
-      "Returns {sources: [{title, text, url, hidden?}], source_chars, short_texts: [{title, text, url, chars, hidden?}], min_chars, course_url, " +
+      "Returns {sources: [{title, text, url, note?, hidden?}], source_chars, short_texts: [{title, text, url, chars, note?, hidden?}], min_chars, course_url, " +
       `downloads: [{title, path, bytes, sha256, mimetype, url, hidden?}], skipped: [{cmid, file?, reason}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: {
       site: siteArg,
@@ -318,9 +319,10 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
     for (const item of fetched) {
       const hidden = item.kind !== "skipped" && item.hidden === true ? { hidden: true } : {};
       if (item.kind === "text") {
+        const note = item.note === undefined ? {} : { note: item.note };
         // The test prepare_sources applies: a text from which no passage of DEFAULT_MIN_CHARS survives is refused.
-        if (chunkText(item.text).passages.length > 0) { sources.push({ title: item.title, text: item.text, url: item.url, ...hidden }); sourceChars.push(item.text.length); }
-        else shortTexts.push({ title: item.title, text: item.text, url: item.url, chars: item.text.length, ...hidden });
+        if (chunkText(item.text).passages.length > 0) { sources.push({ title: item.title, text: item.text, url: item.url, ...note, ...hidden }); sourceChars.push(item.text.length); }
+        else shortTexts.push({ title: item.title, text: item.text, url: item.url, chars: item.text.length, ...note, ...hidden });
       }
       else if (item.kind === "download") {
         downloads.push({ title: item.title, path: item.path, bytes: item.bytes, sha256: item.sha256, mimetype: item.mimetype, url: item.url, ...hidden });
@@ -334,6 +336,8 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
         `the others, or leave them out (a joined text still under ${DEFAULT_MIN_CHARS} characters is left out).` : "",
       downloads.length ? "For each download, extract the text of the file at its path yourself and pass it to prepare_sources as {title, text, url} with its title and url." : "",
       downloads.some((d) => d.mimetype === "application/pdf" || d.path.toLowerCase().endsWith(".pdf")) ? PDF_TEXT_ADVICE : "",
+      fetched.some((i) => i.kind === "text" && i.note !== undefined)
+        ? "The texts with a note were read from a Jupyter notebook: tell the person that its outputs and images were left out." : "",
       skipped.length ? "Tell the person which items were skipped, and why." : "",
       fetched.some((i) => i.kind !== "skipped" && i.hidden === true)
         ? "The items marked hidden: true are hidden in Moodle: students do not see them. Tell the teacher so, by title: a " +
