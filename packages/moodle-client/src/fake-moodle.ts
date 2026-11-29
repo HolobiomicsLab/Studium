@@ -79,6 +79,11 @@ export interface FakeMoodleOptions {
   hiddenPdf?: boolean;
   /** The summary (HTML) of section 1, "Week 1", empty otherwise: a real site had one of 4511 characters (point 6). */
   weekSummary?: string;
+  /** Course 4 also holds two Jupyter notebooks at the end of section 1 (trial report of 2026-11-29, point 7): cmid 114,
+   *  "Notebook as text", nb-text.ipynb declared text/plain (as another site's file type settings may declare it), and
+   *  cmid 115, "Notebook", nb.ipynb declared application/json (as Moodle 5.1.9 declares it, recorded on a local site on
+   *  29 Nov 2026). */
+  notebooks?: boolean;
 }
 
 export type FakeUser = "teacher" | "student" | "noneditor";
@@ -114,6 +119,14 @@ const LABEL_HTML = "<p>Label text: read chapter 2 before Monday.</p>";
 /** As Moodle's format_string returns "Lab A & B": the ampersand escaped. */
 const SUBSECTION_NAME = "Lab A &amp; B";
 const ASSIGN_HTML = "<p>Write 500 words on <i>photosynthesis</i>.</p>";
+/** A small Jupyter notebook: JSON, with an output encoded in base64 as notebooks carry them. */
+const NOTEBOOK = JSON.stringify({
+  cells: [
+    { cell_type: "markdown", metadata: {}, source: ["# Photosynthesis\n", "Light into chemical energy."] },
+    { cell_type: "code", execution_count: 1, metadata: {}, source: ["plot()"], outputs: [{ output_type: "display_data", data: { "image/png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }, metadata: {} }] },
+  ],
+  metadata: {}, nbformat: 4, nbformat_minor: 5,
+});
 const utf8 = (s: string) => new Uint8Array(Buffer.from(s, "utf8"));
 
 function moodleError(exception: string, errorcode: string, message: string) {
@@ -175,6 +188,8 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       ["30/mod_page/content/1/index.html", { bytes: utf8(HIDDEN_PAGE_HTML), mimetype: "text/html", teacherOnly: true }],
       ["31/mod_resource/content/1/notes.txt", { bytes: utf8("Teacher notes: the answers.\n"), mimetype: "text/plain", teacherOnly: true }],
       ["33/mod_resource/content/1/hidden.pdf", { bytes: utf8("%PDF-1.4\n% a handout the teacher hid\n%%EOF\n"), mimetype: "application/pdf", teacherOnly: true }],
+      ["34/mod_resource/content/1/nb-text.ipynb", { bytes: utf8(NOTEBOOK), mimetype: "text/plain", teacherOnly: false }],
+      ["35/mod_resource/content/1/nb.ipynb", { bytes: utf8(NOTEBOOK), mimetype: "application/json", teacherOnly: false }],
     ]);
   };
 
@@ -242,6 +257,10 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         mod(110, "page", "Hidden page", 0, { contents: [fileEntry("30/mod_page/content/1/index.html")] }),
         // subsection_get_coursemodule_info: the module takes the delegated section's name and customdata sectionid.
         ...(opts.hiddenPdf === true ? [mod(113, "resource", "Hidden handout", 0, { contents: [fileEntry("33/mod_resource/content/1/hidden.pdf")] })] : []),
+        ...(opts.notebooks === true ? [
+          mod(114, "resource", "Notebook as text", 1, { contents: [fileEntry("34/mod_resource/content/1/nb-text.ipynb")] }),
+          mod(115, "resource", "Notebook", 1, { contents: [fileEntry("35/mod_resource/content/1/nb.ipynb")] }),
+        ] : []),
         ...(opts.subsection === true ? [mod(112, "subsection", SUBSECTION_NAME, 1, { customdata: JSON.stringify({ sectionid: 13 }) })] : []),
       ],
     },

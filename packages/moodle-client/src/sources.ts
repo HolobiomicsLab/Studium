@@ -31,6 +31,10 @@ export interface FetchOptions {
 const TEXT_EXT = new Set([".txt", ".md", ".markdown", ".csv", ".tsv", ".tex", ".rst"]);
 const TEXT_MIME = new Set(["text/plain", "text/markdown", "text/x-markdown", "text/csv"]);
 const HTML_EXT = new Set([".html", ".htm"]);
+/** A Jupyter notebook is JSON whatever type Moodle declares for it (text/plain on one site, application/json on Moodle
+ *  5.1.9), with outputs encoded in it: never read, judged by its extension (trial report point 7). */
+const NOTEBOOK_EXT = ".ipynb";
+export const NOTEBOOK_REASON = "a Jupyter notebook, which Studium does not read: export it as text or Markdown first, and take that file";
 const DOWNLOAD_EXT = new Set([".pdf", ".doc", ".docx", ".odt", ".ppt", ".pptx", ".odp", ".xls", ".xlsx", ".ods", ".rtf"]);
 /** Errors that say the connection as a whole is broken: every item would fail the same way, so the call stops. A site
  *  unreachable before any item fails in courseContent, before the items are read; any other failure (a time-out or a
@@ -56,6 +60,7 @@ export function fileTake(file: Pick<CourseFile, "path" | "mimetype">): "text" | 
 function classify(file: Pick<CourseFile, "path" | "mimetype">): Take {
   const ext = extname(file.path).toLowerCase();
   const mime = (file.mimetype ?? "").toLowerCase();
+  if (ext === NOTEBOOK_EXT) return null;
   if (HTML_EXT.has(ext) || mime === "text/html") return "html";
   if (TEXT_EXT.has(ext) || TEXT_MIME.has(mime)) return "text";
   if (DOWNLOAD_EXT.has(ext) || mime === "application/pdf") return "download";
@@ -202,6 +207,7 @@ export async function fetchItems(
 
     const base = { cmid: item.cmid, file: file.path };
     const take = classify(file);
+    if (take === null && extname(file.path).toLowerCase() === NOTEBOOK_EXT) return skip(base, NOTEBOOK_REASON);
     if (take === null) return skip(base, `Studium does not read this kind of file (${file.mimetype ?? (extname(file.path) || "no extension")})`);
     const title = module.files.length === 1 ? module.name : `${module.name}: ${baseName(file.path)}`;
     const fileCap = () => `the file is larger than ${opts.maxFileBytes} bytes`;

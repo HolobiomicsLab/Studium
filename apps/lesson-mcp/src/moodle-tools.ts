@@ -221,7 +221,8 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "visible: false is what Moodle shows this person as hidden (a teacher sees hidden items, a student does not get " +
       "them at all; Studium adds and removes nothing). text: true when Studium reads the activity's own text (a Page, " +
       "a Label, an Assignment's instructions); a file's take says what fetch_moodle_sources does with it: text, " +
-      "download (a PDF or an office document, for you to extract) or null (not read). A subsection appears twice, as " +
+      "download (a PDF or an office document, for you to extract) or null (not read; a Jupyter notebook, .ipynb, is never " +
+      "read, whatever type Moodle declares: the person exports it as text or Markdown first). A subsection appears twice, as " +
       "Moodle lists it: a module of modname subsection in its section, with section_number, the number of its own " +
       "section; and that section, with parent_section (the number of the section holding it) and subsection_cmid. A " +
       `section's summary goes to you as Moodle shows it, cut in summary_text to about ${SUMMARY_CHARS} characters (a cut ` +
@@ -268,7 +269,8 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       `joined text still under ${DEFAULT_MIN_CHARS} characters is left out). A PDF or an office document is downloaded ` +
       "into the person's downloads folder and comes back in downloads with its path: extract its text yourself and pass " +
       "it to prepare_sources as text, with the same title and url. An item Moodle hides from students (the activity or " +
-      "its section hidden) is taken all the same and carries hidden: true; tell the teacher that students do not see it. Anything else, or over a limit (the text limits of " +
+      "its section hidden) is taken all the same and carries hidden: true; tell the teacher that students do not see it. " +
+      "A Jupyter notebook (.ipynb) is skipped: the person exports it as text or Markdown first. Anything else, or over a limit (the text limits of " +
       `prepare_sources, ${MAX_MOODLE_FILE_BYTES / 1024 / 1024} MiB a file, ${MAX_MOODLE_CALL_BYTES / 1024 / 1024} MiB a call), is in skipped with its reason. ` +
       "Returns {sources: [{title, text, url, hidden?}], source_chars, short_texts: [{title, text, url, chars, hidden?}], min_chars, course_url, " +
       `downloads: [{title, path, bytes, sha256, mimetype, url, hidden?}], skipped: [{cmid, file?, reason}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
