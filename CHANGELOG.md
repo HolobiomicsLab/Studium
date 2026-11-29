@@ -4,13 +4,16 @@ All notable changes to Studium are recorded here. The format follows [Keep a Cha
 
 ## Unreleased
 
+### Added
+
+- **A Jupyter notebook in Moodle is read as its text and code, without its outputs.** `fetch_moodle_sources` now gives a notebook (`.ipynb`) as a text source: its Markdown cells as they are and its code cells as code blocks tagged with the notebook's language, in order. Every output (results, printed text, images, errors), every attachment and every execution count is left out; the source is titled with the file name and carries a note saying that outputs and images were left out, which your assistant is asked to tell you. A notebook is judged by its name, whatever type Moodle declares for it: one declared `text/plain` used to be offered as text and would have gone to `prepare_sources` as raw JSON with its outputs encoded in it, while one declared `application/json` (as Moodle 5.1.9 declares it) was skipped as an unknown file; both are now listed with `take: "text"`. The usual limits apply (50 MiB a file, the text limits of `prepare_sources`). A notebook with nothing left once its outputs are removed, one that is not valid JSON, and one in the older nbformat 3 are skipped with their reason.
+
 ### Fixed
 
 - **The connect command works as Studium gives it.** Every instruction Studium gives to connect a Moodle site (the tools' answers, the skills, the connection page) now reads `npx -y studium-mcp moodle connect <site>`, which runs whether or not `studium-mcp` is installed; the bare `studium-mcp moodle connect` failed where it was not.
 - **Moodle's filters apply to what your assistant reads.** Studium now asks Moodle to run its text filters on every read, for your account, as Moodle shows the page: a multi-language text gives your language only (tried on a local Moodle 5.1.9). Studium itself reads no filter markup; whether a filter such as FilterCodes runs for web service calls depends on the site, and has not been tried on a site that has it.
 - **Subsections are linked to their section.** In `list_moodle_course_content`, a subsection's own section carries `parent_section` and `subsection_cmid`, and the subsection module carries `section_number`, so the assistant can tell which section holds which (Moodle 4.5 and later).
 - **Section and activity names are decoded.** A name Moodle gives as `A &amp; B` now reads `A & B`.
-- **A Jupyter notebook is no longer read as text.** A file whose name ends in `.ipynb` is judged by its name, not by the type Moodle declares: one declared `text/plain` used to be offered as text, and would have gone to `prepare_sources` as raw JSON with its outputs encoded, while one declared `application/json` (as Moodle 5.1.9 declares it) was skipped as an unknown file. Every notebook is now listed with `take: null` and skipped with a reason that asks to export it as text or Markdown first. Studium does not extract a notebook's cells.
 
 ### Changed
 

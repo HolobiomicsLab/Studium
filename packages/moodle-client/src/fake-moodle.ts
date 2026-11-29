@@ -79,10 +79,11 @@ export interface FakeMoodleOptions {
   hiddenPdf?: boolean;
   /** The summary (HTML) of section 1, "Week 1", empty otherwise: a real site had one of 4511 characters (point 6). */
   weekSummary?: string;
-  /** Course 4 also holds two Jupyter notebooks at the end of section 1 (trial report of 2026-11-29, point 7): cmid 114,
+  /** Course 4 also holds Jupyter notebooks at the end of section 1 (trial report of 2026-11-29, point 7): cmid 114,
    *  "Notebook as text", nb-text.ipynb declared text/plain (as another site's file type settings may declare it), and
    *  cmid 115, "Notebook", nb.ipynb declared application/json (as Moodle 5.1.9 declares it, recorded on a local site on
-   *  29 Nov 2026). */
+   *  29 Nov 2026), both the same notebook with a stream output and an image output; cmid 116, "Empty notebook",
+   *  empty.ipynb, whose only cell is empty code with an output; cmid 117, "Broken notebook", broken.ipynb, not JSON. */
   notebooks?: boolean;
   /** Course 4 is hidden from students (point 8), as Moodle 5.1.9 gives it (local site, 29 Nov 2026): visible 0 in
    *  core_enrol_get_users_courses for the teachers; absent from a student's list, and core_course_get_contents refuses
@@ -127,8 +128,16 @@ const ASSIGN_HTML = "<p>Write 500 words on <i>photosynthesis</i>.</p>";
 const NOTEBOOK = JSON.stringify({
   cells: [
     { cell_type: "markdown", metadata: {}, source: ["# Photosynthesis\n", "Light into chemical energy."] },
-    { cell_type: "code", execution_count: 1, metadata: {}, source: ["plot()"], outputs: [{ output_type: "display_data", data: { "image/png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }, metadata: {} }] },
+    { cell_type: "code", execution_count: 1, metadata: {}, source: ["plot()"], outputs: [
+      { output_type: "stream", name: "stdout", text: ["STREAM-OUTPUT: 42 photons\n"] },
+      { output_type: "display_data", data: { "image/png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }, metadata: {} },
+    ] },
   ],
+  metadata: {}, nbformat: 4, nbformat_minor: 5,
+});
+/** A notebook whose only cell is empty code with an output: nothing to read once outputs are left out. */
+const EMPTY_NOTEBOOK = JSON.stringify({
+  cells: [{ cell_type: "code", execution_count: 1, metadata: {}, source: [], outputs: [{ output_type: "stream", name: "stdout", text: "only an output" }] }],
   metadata: {}, nbformat: 4, nbformat_minor: 5,
 });
 const utf8 = (s: string) => new Uint8Array(Buffer.from(s, "utf8"));
@@ -194,6 +203,8 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       ["33/mod_resource/content/1/hidden.pdf", { bytes: utf8("%PDF-1.4\n% a handout the teacher hid\n%%EOF\n"), mimetype: "application/pdf", teacherOnly: true }],
       ["34/mod_resource/content/1/nb-text.ipynb", { bytes: utf8(NOTEBOOK), mimetype: "text/plain", teacherOnly: false }],
       ["35/mod_resource/content/1/nb.ipynb", { bytes: utf8(NOTEBOOK), mimetype: "application/json", teacherOnly: false }],
+      ["36/mod_resource/content/1/empty.ipynb", { bytes: utf8(EMPTY_NOTEBOOK), mimetype: "application/json", teacherOnly: false }],
+      ["37/mod_resource/content/1/broken.ipynb", { bytes: utf8('{"cells": [ {"cell_type": "markdown", '), mimetype: "application/json", teacherOnly: false }],
     ]);
   };
 
@@ -264,6 +275,8 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         ...(opts.notebooks === true ? [
           mod(114, "resource", "Notebook as text", 1, { contents: [fileEntry("34/mod_resource/content/1/nb-text.ipynb")] }),
           mod(115, "resource", "Notebook", 1, { contents: [fileEntry("35/mod_resource/content/1/nb.ipynb")] }),
+          mod(116, "resource", "Empty notebook", 1, { contents: [fileEntry("36/mod_resource/content/1/empty.ipynb")] }),
+          mod(117, "resource", "Broken notebook", 1, { contents: [fileEntry("37/mod_resource/content/1/broken.ipynb")] }),
         ] : []),
         ...(opts.subsection === true ? [mod(112, "subsection", SUBSECTION_NAME, 1, { customdata: JSON.stringify({ sectionid: 13 }) })] : []),
       ],
