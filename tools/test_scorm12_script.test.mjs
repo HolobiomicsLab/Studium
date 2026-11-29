@@ -25,23 +25,63 @@ function recorder(overrides = {}) {
   return { api, calls };
 }
 
+/** A window that records its listeners; leave(win, type) fires them as the browser does on leaving. */
+function listening(win) {
+  win.listeners = [];
+  win.addEventListener = (type, fn) => win.listeners.push([type, fn]);
+  return win;
+}
+
+function leave(win, type) {
+  for (const [name, fn] of win.listeners) if (name === type) fn({ type });
+}
+
 /** Run the script with `self` as window; returns nothing, throws if the script throws. */
 function run(win) {
   win.window = win;
   runInNewContext(SOURCE, win);
 }
 
-test("with an API in the page's own window: the four calls, in order, and nothing else", () => {
+test("on opening: initialise, set completed, commit, and no finish yet", () => {
+  // A player that closes the course on LMSFinish (SCORM Cloud does) would close the page before the
+  // student reads it: the session is ended when the page is left, not when it opens.
   const { api, calls } = recorder();
-  const win = { API: api };
+  const win = listening({ API: api });
   win.parent = win;
   run(win);
   assert.deepEqual(calls, [
     ["LMSInitialize", ""],
     ["LMSSetValue", "cmi.core.lesson_status", "completed"],
     ["LMSCommit", ""],
-    ["LMSFinish", ""],
   ]);
+});
+
+test("on leaving the page: LMSFinish, once, whichever leave event the browser fires", () => {
+  for (const events of [["pagehide"], ["beforeunload"], ["beforeunload", "pagehide"], ["pagehide", "pagehide"]]) {
+    const { api, calls } = recorder();
+    const win = listening({ API: api });
+    win.parent = win;
+    run(win);
+    for (const type of events) leave(win, type);
+    assert.deepEqual(calls.slice(3), [["LMSFinish", ""]], events.join("+"));
+  }
+});
+
+test("a finish that throws on leaving does not throw, and a window that cannot listen still reports", () => {
+  const { api } = recorder({
+    LMSFinish: () => {
+      throw new Error("platform error");
+    },
+  });
+  const win = listening({ API: api });
+  win.parent = win;
+  run(win);
+  leave(win, "pagehide");
+  const second = recorder();
+  const bare = { API: second.api };
+  bare.parent = bare;
+  run(bare);
+  assert.equal(second.calls.length, 3);
 });
 
 test("the API is found by walking up the parents", () => {
@@ -51,7 +91,7 @@ test("the API is found by walking up the parents", () => {
   const middle = { parent: top };
   const win = { parent: middle };
   run(win);
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 3);
 });
 
 test("the API is found on the opener when no parent has it", () => {
@@ -61,7 +101,7 @@ test("the API is found on the opener when no parent has it", () => {
   const win = { opener };
   win.parent = win;
   run(win);
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 3);
 });
 
 test("the search is bounded: an API further up than the limit is not found, and a cycle ends", () => {
@@ -102,7 +142,7 @@ test("an API that throws, or refuses to initialise, never breaks the page", () =
   };
   for (const overrides of [{ LMSInitialize: boom }, { LMSSetValue: boom }, { LMSCommit: boom }, { LMSFinish: boom }]) {
     const { api } = recorder(overrides);
-    const win = { API: api };
+    const win = listening({ API: api });
     win.parent = win;
     run(win);
   }

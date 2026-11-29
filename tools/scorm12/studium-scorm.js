@@ -1,5 +1,6 @@
 // Studium SCORM 1.2 launcher. On opening, tell the course platform one thing: this page was opened
-// (cmi.core.lesson_status = completed). Nothing else is sent or read, and no network call is made.
+// (cmi.core.lesson_status = completed), and end the session when the page is left. Nothing else is sent
+// or read, and no network call is made.
 // Without a platform API the page just shows.
 (function () {
   "use strict";
@@ -41,6 +42,27 @@
     return opener ? findInChain(opener) : null;
   }
 
+  // End the session when the page is left, not when it opens: a player that closes the course on
+  // LMSFinish (SCORM Cloud does) would otherwise close the page before the student reads it.
+  function finishOnLeave(api) {
+    var finished = false;
+    function finish() {
+      if (finished) {
+        return;
+      }
+      finished = true;
+      try {
+        api.LMSFinish("");
+      } catch (error) {
+        // Leaving the page must never fail.
+      }
+    }
+    if (typeof window.addEventListener === "function") {
+      window.addEventListener("pagehide", finish);
+      window.addEventListener("beforeunload", finish);
+    }
+  }
+
   function report() {
     try {
       var api = findApi(window);
@@ -53,7 +75,7 @@
       }
       api.LMSSetValue("cmi.core.lesson_status", "completed");
       api.LMSCommit("");
-      api.LMSFinish("");
+      finishOnLeave(api);
     } catch (error) {
       // A strict or broken platform must never keep the page from showing.
     }
