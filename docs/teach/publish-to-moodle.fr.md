@@ -68,6 +68,6 @@ Chaque appel est un appel du service web de Moodle pour votre compte, journalis�
 ## Limites
 
 - Le plugin n'est publié nulle part pour l'instant et s'installe à la main.
-- Essayé seulement sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés. **Jamais sur le site d'un établissement** : demandez d'abord au service informatique de l'établissement.
+- Des copies antérieures ont été essayées sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés. La prochaine version du plugin, pas encore soumise, a été installée depuis son ZIP par l'interface d'administration sur des Moodle locaux 5.1.9 (PostgreSQL) et 5.3.1 (MariaDB), avec le débogage développeur activé, et ses tests ont tourné sur Moodle 5.1 à 5.3 avec PostgreSQL et MariaDB ; Moodle 5.0 ne fait plus partie des versions qu'elle prend en charge. **Jamais sur le site d'un établissement** : demandez d'abord au service informatique de l'établissement.
 - Il écrit un fichier et un test, rien d'autre : ni note, ni réglage, ni donnée d'étudiant. Il ne lit et n'écrit que ce que vos propres droits Moodle permettent.
 - Le fournisseur de votre assistant reçoit tout ce que l'assistant lit, comme pour toute source : voir [Confidentialité et limites](../concepts/privacy-and-limits.fr.md).

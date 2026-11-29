@@ -68,6 +68,6 @@ Every call is a call of Moodle's web service for your account, logged by the sit
 ## Limits
 
 - The plugin is not published anywhere yet and is installed by hand.
-- Tried only on local Moodle 5.3.1 and 5.0.12 sites with invented accounts. **Never on an institution's site**: ask the institution's IT first.
+- Earlier copies were tried on local Moodle 5.3.1 and 5.0.12 sites with invented accounts. The plugin's next version, not yet submitted, was installed from its ZIP through the admin interface on local Moodle 5.1.9 (PostgreSQL) and 5.3.1 (MariaDB), with developer debugging on, and its tests ran on Moodle 5.1 to 5.3 with PostgreSQL and MariaDB; Moodle 5.0 is no longer among the versions it supports. **Never on an institution's site**: ask the institution's IT first.
 - It writes a file and a quiz, nothing else: no grade, no setting, no student data. It reads and writes only what your own Moodle rights allow.
 - The assistant's own provider receives whatever the assistant reads, as with any source: see [Privacy and limits](../concepts/privacy-and-limits.md).

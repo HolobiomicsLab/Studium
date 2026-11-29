@@ -7,7 +7,7 @@ Cette page s'adresse aux administrateurs d'un site Moodle et à la personne char
 ## État
 
 - Le plugin n'est publié nulle part pour l'instant : son dépôt n'a pas d'adresse publique, et il n'y a pas de téléchargement à citer. Ne l'installez qu'à partir d'une copie qu'on vous a remise et que vous avez lue.
-- Il a été essayé seulement sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés, jamais sur le site d'un établissement. Essayez-le d'abord sur un site de test.
+- Des copies antérieures du plugin ont été essayées sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés. Sa prochaine version, pas encore soumise, a été installée depuis son ZIP par l'interface d'administration sur des Moodle locaux 5.1.9 (PostgreSQL) et 5.3.1 (MariaDB), avec le débogage développeur activé, et ses tests ont tourné sur Moodle 5.1 à 5.3 avec PostgreSQL et MariaDB. Moodle 5.0 ne fait plus partie des versions que cette prochaine version prend en charge. Jamais sur le site d'un établissement : essayez-la d'abord sur un site de test.
 
 ## Ce qu'il fait
 
@@ -33,7 +33,12 @@ Tout ce qu'il crée est **masqué** ; aucun réglage ni appel ne le crée visibl
 
 ## Ce qu'il conserve sur une personne
 
-Le fournisseur de confidentialité du plugin est le fournisseur nul, parce que le plugin ne conserve durablement aucune donnée personnelle qui lui soit propre : sa table n'a aucun champ utilisateur, et les clés qu'il crée sont les jetons de service web de Moodle lui-même (`external_tokens` du cœur), que les outils de confidentialité de Moodle couvrent déjà. Tant qu'une connexion est en attente, le plugin garde en revanche deux entrées dans le cache d'application de Moodle : sous le code à usage unique, l'identifiant d'utilisateur de la personne, le défi envoyé par Studium et l'heure, valables 120 secondes au plus ; et un repère par personne, qui désigne ce code en attente, jusqu'à ce que le code soit échangé ou remplacé par une nouvelle connexion de la même personne. Un échange fait dans les deux minutes supprime les deux, qu'il émette une clé ou soit refusé. Un code jamais échangé n'est plus utilisable après deux minutes, mais le stockage de cache par fichiers, celui de Moodle par défaut, laisse son entrée sur le disque jusqu'à ce que la même personne se connecte à nouveau ou que les caches soient purgés. Le plugin est sous licence GPL-3.0-or-later et n'a aucune bibliothèque tierce.
+Le plugin met en œuvre l'API de confidentialité de Moodle avec un fournisseur de métadonnées (c'est la prochaine version du plugin, pas encore soumise). Il déclare :
+
+- **Un emplacement externe : le programme Studium, sur l'ordinateur de la personne.** Il reçoit la clé de service web, et avec cette clé il lit l'identifiant d'utilisateur, le nom d'utilisateur et le nom complet de la personne, les cours où elle est inscrite, et le contenu de ces cours tel qu'elle le voit.
+- **Des liens vers trois parties du cœur de Moodle :** les jetons de service web (les clés que le plugin crée sont des jetons de Moodle lui-même), les fichiers (le fichier de leçon téléversé) et la banque de questions (les questions d'un test).
+
+Le plugin ne conserve aucune donnée personnelle dans des tables qui lui soient propres : son unique table n'a aucun champ utilisateur. Pendant une connexion, le cache d'application du plugin garde, peu de temps, l'identifiant d'utilisateur de la personne avec un code à usage unique, utilisable une seule fois et seulement dans les deux minutes. Dans le détail, il y a deux entrées : sous le code à usage unique, l'identifiant d'utilisateur de la personne, le défi envoyé par Studium et l'heure, valables 120 secondes au plus ; et un repère par personne, qui désigne ce code en attente, jusqu'à ce que le code soit échangé ou remplacé par une nouvelle connexion de la même personne. Un échange fait dans les deux minutes supprime les deux, qu'il émette une clé ou soit refusé. Un code jamais échangé n'est plus utilisable après deux minutes, mais le stockage de cache par fichiers, celui de Moodle par défaut, laisse son entrée sur le disque jusqu'à ce que la même personne se connecte à nouveau ou que les caches soient purgés. Le plugin est sous licence GPL-3.0-or-later et n'a aucune bibliothèque tierce.
 
 ## Ce qu'il faut sur le site
 
@@ -52,7 +57,7 @@ Le fournisseur de confidentialité du plugin est le fournisseur nul, parce que l
 | La personne est connectée sous l'identité d'un autre utilisateur | « Studium ne peut pas être connecté tant que vous êtes connecté sous l'identité d'un autre utilisateur. Déconnectez-vous, puis connectez-vous avec votre propre compte pour connecter Studium. » |
 - Sur les sites essayés, activer le réglage des services web mobiles de Moodle a aussi accordé `webservice/rest:use` aux utilisateurs authentifiés. Si vous l'activez, ou l'avez activé pour l'application Moodle, tout utilisateur authentifié peut utiliser REST.
 - `local/studium:connect` du plugin pour se connecter et `local/studium:publish` pour publier, en plus des droits propres à Moodle pour ajouter une ressource Fichier ou un test et une question à un cours (`moodle/course:manageactivities`, `mod/resource:addinstance`, `mod/quiz:addinstance`, `moodle/question:add`). Un étudiant et un enseignant sans droits d'édition ne peuvent pas publier.
-- Sur Moodle 5.3, dont le code web est sous `public/`, le dossier du plugin est `public/local/studium`. Sur Moodle 5.0, le code web n'est pas sous `public/`, et le dossier est `local/studium`. Ce sont les deux versions essayées, 5.3.1 et 5.0.12 ; vérifiez où votre version range ses plugins locaux.
+- Sur Moodle 5.3, dont le code web est sous `public/`, le dossier du plugin est `public/local/studium`. Sur Moodle 5.0, le code web n'est pas sous `public/`, et le dossier est `local/studium`. La prochaine version du plugin a été installée sur 5.1.9 et 5.3.1 et ne prend plus en charge la 5.0 ; vérifiez où votre version range ses plugins locaux.
 
 ## Comment une connexion se passe
 
@@ -88,5 +93,5 @@ Studium garde sa copie de la clé dans un fichier privé de l'ordinateur de l'en
 ## Limites
 
 - Cette page décrit le plugin. Ce n'est pas une déclaration de conformité.
-- Essayé seulement sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés ; pas sur le site d'un établissement, ni sur une autre version de Moodle, ni sur une grappe de serveurs web.
+- Installé seulement sur les sites Moodle locaux nommés sous « État », avec des comptes inventés ; pas sur le site d'un établissement, ni sur une autre version de Moodle (les tests ont tourné sur 5.1 à 5.3), ni sur une grappe de serveurs web.
 - La page de réglages du plugin et le chemin des administrateurs vers les jetons sont ceux de Moodle 5.3.1 ; vérifiez les noms sur votre version.

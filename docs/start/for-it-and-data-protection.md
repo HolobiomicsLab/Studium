@@ -19,7 +19,7 @@ The extension carries its lesson server and its viewers and runs them with VS Co
 
 ## What is installed on the institution's servers
 
-Nothing, unless the institution chooses to. Studium has no server of its own to host, no LTI tool, no single sign-on and no link to a gradebook, and no plugin for the course platform unless the institution installs the optional [Studium plugin for Moodle](moodle-plugin-for-it.md). Without it, the course platform only carries a file and a text, and a user who connects Studium to their own Moodle account lets it read their courses through the mobile web service that the site already offers its mobile app; nothing is added to the site. The plugin is not published anywhere yet and has been tried only on a local Moodle 5.3.1.
+Nothing, unless the institution chooses to. Studium has no server of its own to host, no LTI tool, no single sign-on and no link to a gradebook, and no plugin for the course platform unless the institution installs the optional [Studium plugin for Moodle](moodle-plugin-for-it.md). Without it, the course platform only carries a file and a text, and a user who connects Studium to their own Moodle account lets it read their courses through the mobile web service that the site already offers its mobile app; nothing is added to the site. The plugin is not published anywhere yet. Its next version, not yet submitted, was installed from its ZIP through the admin interface on local Moodle 5.1.9 and 5.3.1, never on an institution's site, and it declares what it receives and keeps in Moodle's privacy registry: see [what it keeps about a person](moodle-plugin-for-it.md#what-it-keeps-about-a-person).
 
 ## What goes over the network by default
 
