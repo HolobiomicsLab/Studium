@@ -55,6 +55,8 @@ lesson already covers it; offer that lesson before building a new one.
 ## 2. Gather the goal and the sources
 
 Ask for the goal in the learner's own words: one thing they want to be able to do.
+If they give none, propose one in one sentence drawn from the sources, show it in the
+sketch and pass it as `goal`.
 If they mention what they already know, their interests, minutes per day or a
 target date, keep it for the draft's `learner_profile {prior?, interests?,
 minutes_per_day?, target_date?}`. It shapes the draft; only `minutes_per_day` and
