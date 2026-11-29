@@ -6,6 +6,28 @@ Journal des unités TDD par milestone. Mis à jour à chaque commit significatif
 
 ---
 
+## 2026-11-29 — essai Moodle : points 2, 7 et 8
+
+Chaque réparation avec un test qui échouait avant. Point 7 : un fichier `.ipynb` est jugé par son extension, jamais lu
+(`take: null`, ignoré avec une raison qui nomme les carnets Jupyter), quel que soit le type déclaré par Moodle
+(`application/json` sur Moodle 5.1.9, `text/plain` ailleurs). Point 8 : `list_moodle_course_content` donne
+`course_visible`, lu par `core_enrol_get_users_courses` (une requête de plus), absent si le cours n'est pas dans la
+liste ; `fetch_moodle_sources` marque `hidden: true` toute source d'un cours masqué (une requête de plus par appel).
+Point 2 : `list_moodle_courses` dit, dans `note` et sa description, que seuls les cours du site connecté sont listés.
+Vérifié sur un Moodle local 5.1.9 (compte enseignant inventé).
+
+## 2026-11-29 — essai Moodle d'une enseignante : réparations de la route de lecture (points 1, 4, 5, 10)
+
+Rapport d'essai dans le hub (`results/2026-11-29-moodle-read-trial/`). Chaque réparation avec un test qui échouait avant.
+Point 1 : toute phrase qui dit de lancer une commande `moodle` donne la forme `npx -y studium-mcp moodle …`
+(`MOODLE_CLI`), qui marche que `studium-mcp` soit dans le PATH ou non. Point 10 : chaque appel REST envoie
+`moodlewssettingfilter=1` ; Moodle applique alors ses filtres (FilterCodes, multilang) pour le compte connecté, comme
+pour l'app mobile ; Studium ne lit lui-même aucune balise entre accolades. Point 4 : `list_moodle_course_content`
+relie une sous-section à sa section (`parent_section`, `subsection_cmid`, `section_number`), d'après
+`component`/`itemid` de Moodle 4.5+. Point 5 : noms de sections et d'activités décodés de leurs entités HTML.
+Non montré : un vrai site avec FilterCodes ; les champs vérifiés sur le source de Moodle, pas encore sur des
+enregistrements.
+
 ## 2026-11-28 (nuit) — le connecteur Moodle, lots 2 et 3 : déposer une leçon approuvée et son test (INT-STUDIUM-066)
 
 Construit sous la délégation du propriétaire du 28 nov. au soir, par des sous-agents Opus 5.5 et Sonnet 5.5 conduits

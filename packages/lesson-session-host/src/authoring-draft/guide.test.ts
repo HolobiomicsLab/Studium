@@ -199,8 +199,12 @@ describe("authoringGuide", () => {
   // plan gave BN-2 300 characters and D3 400; D4's resend sentence takes about 200 more.
   const GUIDE_064_CHARS = { en: 4601, fr: 5054 } as const;
   const WAITING_REVIEW_BUDGET = 900;
+  // Changed (owner's decision of 29 Nov 2026, trial report points 13 and 14): two recall questions per concept in a lesson
+  // with two concepts or more, and a goal proposed when the learner gives none, take about 400 characters more; the
+  // guide stood at 5500 (en) and 5952 (fr), at the budget (was GUIDE_064_CHARS[language] + WAITING_REVIEW_BUDGET).
+  const TRIAL_REPAIRS_BUDGET = 400;
   it.each(["fr", "en"] as const)("stays within the waiting review's budget over the 0.6.4 guide (%s)", (language) => {
-    expect(authoringGuide({ language }).markdown.length).toBeLessThanOrEqual(GUIDE_064_CHARS[language] + WAITING_REVIEW_BUDGET);
+    expect(authoringGuide({ language }).markdown.length).toBeLessThanOrEqual(GUIDE_064_CHARS[language] + WAITING_REVIEW_BUDGET + TRIAL_REPAIRS_BUDGET);
   });
 
   it("writes its French example to the learner with « tu »", () => {

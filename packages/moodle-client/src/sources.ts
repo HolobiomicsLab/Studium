@@ -9,14 +9,14 @@ import { createHash, randomBytes } from "node:crypto";
 import { constants as fsConstants, copyFileSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import type { MoodleClient } from "./client.js";
-import { type CourseFile, type CourseModule, courseContent, moduleHtml } from "./course.js";
+import { type CourseFile, type CourseModule, courseContent, courseVisible, moduleHtml } from "./course.js";
 import { MoodleError } from "./errors.js";
 import { htmlToText } from "./html-text.js";
 import { siteKey } from "./site-url.js";
 
 export type FetchedItem =
-  | { kind: "text"; cmid: number; file?: string; title: string; text: string; url: string }
-  | { kind: "download"; cmid: number; file: string; title: string; path: string; bytes: number; sha256: string; mimetype: string | null; url: string }
+  | { kind: "text"; cmid: number; file?: string; title: string; text: string; url: string; hidden?: true }
+  | { kind: "download"; cmid: number; file: string; title: string; path: string; bytes: number; sha256: string; mimetype: string | null; url: string; hidden?: true }
   | { kind: "skipped"; cmid: number; file?: string; reason: string };
 
 export interface FetchOptions {
@@ -26,11 +26,18 @@ export interface FetchOptions {
   maxTotalChars: number;
   maxFileBytes: number;
   maxCallBytes: number;
+  /** The person's Moodle userid: given, the course's own visibility is asked too (one request more), and every item
+   *  taken from a course hidden from students is marked hidden (trial report point 8). */
+  userid?: number;
 }
 
 const TEXT_EXT = new Set([".txt", ".md", ".markdown", ".csv", ".tsv", ".tex", ".rst"]);
 const TEXT_MIME = new Set(["text/plain", "text/markdown", "text/x-markdown", "text/csv"]);
 const HTML_EXT = new Set([".html", ".htm"]);
+/** A Jupyter notebook is JSON whatever type Moodle declares for it (text/plain on one site, application/json on Moodle
+ *  5.1.9), with outputs encoded in it: never read, judged by its extension (trial report point 7). */
+const NOTEBOOK_EXT = ".ipynb";
+export const NOTEBOOK_REASON = "a Jupyter notebook, which Studium does not read: export it as text or Markdown first, and take that file";
 const DOWNLOAD_EXT = new Set([".pdf", ".doc", ".docx", ".odt", ".ppt", ".pptx", ".odp", ".xls", ".xlsx", ".ods", ".rtf"]);
 /** Errors that say the connection as a whole is broken: every item would fail the same way, so the call stops. A site
  *  unreachable before any item fails in courseContent, before the items are read; any other failure (a time-out or a
@@ -56,6 +63,7 @@ export function fileTake(file: Pick<CourseFile, "path" | "mimetype">): "text" | 
 function classify(file: Pick<CourseFile, "path" | "mimetype">): Take {
   const ext = extname(file.path).toLowerCase();
   const mime = (file.mimetype ?? "").toLowerCase();
+  if (ext === NOTEBOOK_EXT) return null;
   if (HTML_EXT.has(ext) || mime === "text/html") return "html";
   if (TEXT_EXT.has(ext) || TEXT_MIME.has(mime)) return "text";
   if (DOWNLOAD_EXT.has(ext) || mime === "application/pdf") return "download";
@@ -153,7 +161,21 @@ export async function fetchItems(
   opts: FetchOptions,
 ): Promise<FetchedItem[]> {
   const modules = new Map<number, CourseModule>();
-  for (const section of await courseContent(client, courseId)) for (const m of section.modules) modules.set(m.cmid, m);
+  /** Modules Moodle hides from students (trial report point 9): the module's own flag, its section's, or for a
+   *  subsection the section holding it. Read from the listing already asked for; the course's own flag is not. */
+  const hidden = new Set<number>();
+  const sections = await courseContent(client, courseId);
+  /** The course itself hidden from students: every item taken from it is too. Unknown (no userid, or the course not in
+   *  the person's list) marks nothing. */
+  const courseHidden = opts.userid !== undefined && (await courseVisible(client, opts.userid, courseId)) === false;
+  const sectionShown = new Map(sections.map((s) => [s.number, s.visible]));
+  for (const section of sections) {
+    const shown = section.visible && (section.parentSection === undefined || sectionShown.get(section.parentSection) !== false);
+    for (const m of section.modules) {
+      modules.set(m.cmid, m);
+      if (courseHidden || !shown || !m.visible) hidden.add(m.cmid);
+    }
+  }
   let totalChars = 0;
   let callBytes = 0;
   const out: FetchedItem[] = [];
@@ -191,6 +213,7 @@ export async function fetchItems(
 
     const base = { cmid: item.cmid, file: file.path };
     const take = classify(file);
+    if (take === null && extname(file.path).toLowerCase() === NOTEBOOK_EXT) return skip(base, NOTEBOOK_REASON);
     if (take === null) return skip(base, `Studium does not read this kind of file (${file.mimetype ?? (extname(file.path) || "no extension")})`);
     const title = module.files.length === 1 ? module.name : `${module.name}: ${baseName(file.path)}`;
     const fileCap = () => `the file is larger than ${opts.maxFileBytes} bytes`;
@@ -229,7 +252,8 @@ export async function fetchItems(
 
   for (const [index, item] of items.entries()) {
     try {
-      out.push(await one(item, index));
+      const got = await one(item, index);
+      out.push(got.kind !== "skipped" && hidden.has(got.cmid) ? { ...got, hidden: true } : got);
     } catch (e) {
       if (!(e instanceof MoodleError) || FATAL.has(e.code)) throw e;
       out.push(skip(item, e.message));

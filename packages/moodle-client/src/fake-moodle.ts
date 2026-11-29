@@ -63,6 +63,31 @@ export interface FakeMoodleOptions {
   pluginToken?: string;
   pluginStudentToken?: string;
   noneditingToken?: string;
+  /** The Label 103's intro as stored, with filter markup in it, and what Moodle's filters make of it for each person.
+   *  Moodle applies filters to a web service answer only when the call asks (moodlewssettingfilter, default off: core's
+   *  webservice_base_server::set_web_service_call_settings and \core_external\util::format_text); without the option
+   *  the Label holds LABEL_HTML, which no filter changes. The filtered texts are fixture data: the fake does not run any
+   *  filter. */
+  labelIntro?: { stored: string; filtered: Record<FakeUser, string> };
+  /** Course 4 also holds a subsection (Moodle 4.5+): a module of type subsection (cmid 112, instance 12) at the end of
+   *  section 1, whose own section comes last in the listing (number 3, component mod_subsection, itemid 12), as
+   *  core_course_get_contents gives a delegated section. Its name holds an ampersand, which Moodle's format_string
+   *  escapes, as on the trial's site. */
+  subsection?: boolean;
+  /** Course 4 also holds a hidden PDF (cmid 113, "Hidden handout", hidden.pdf) at the end of section 1, as Moodle 5.1.9
+   *  lists a resource the teacher hid (visible 0; trial report of 2026-11-29, point 9). */
+  hiddenPdf?: boolean;
+  /** The summary (HTML) of section 1, "Week 1", empty otherwise: a real site had one of 4511 characters (point 6). */
+  weekSummary?: string;
+  /** Course 4 also holds two Jupyter notebooks at the end of section 1 (trial report of 2026-11-29, point 7): cmid 114,
+   *  "Notebook as text", nb-text.ipynb declared text/plain (as another site's file type settings may declare it), and
+   *  cmid 115, "Notebook", nb.ipynb declared application/json (as Moodle 5.1.9 declares it, recorded on a local site on
+   *  29 Nov 2026). */
+  notebooks?: boolean;
+  /** Course 4 is hidden from students (point 8), as Moodle 5.1.9 gives it (local site, 29 Nov 2026): visible 0 in
+   *  core_enrol_get_users_courses for the teachers; absent from a student's list, and core_course_get_contents refuses
+   *  the student (errorcoursecontextnotvalid). */
+  courseHidden?: boolean;
 }
 
 export type FakeUser = "teacher" | "student" | "noneditor";
@@ -95,7 +120,17 @@ const READ = [
 const PAGE_HTML = '<p>Page body <b>HTML</b> <a href="vscode://example/open">link</a></p>';
 const HIDDEN_PAGE_HTML = "<p>Hidden page body, for teachers.</p>";
 const LABEL_HTML = "<p>Label text: read chapter 2 before Monday.</p>";
+/** As Moodle's format_string returns "Lab A & B": the ampersand escaped. */
+const SUBSECTION_NAME = "Lab A &amp; B";
 const ASSIGN_HTML = "<p>Write 500 words on <i>photosynthesis</i>.</p>";
+/** A small Jupyter notebook: JSON, with an output encoded in base64 as notebooks carry them. */
+const NOTEBOOK = JSON.stringify({
+  cells: [
+    { cell_type: "markdown", metadata: {}, source: ["# Photosynthesis\n", "Light into chemical energy."] },
+    { cell_type: "code", execution_count: 1, metadata: {}, source: ["plot()"], outputs: [{ output_type: "display_data", data: { "image/png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }, metadata: {} }] },
+  ],
+  metadata: {}, nbformat: 4, nbformat_minor: 5,
+});
 const utf8 = (s: string) => new Uint8Array(Buffer.from(s, "utf8"));
 
 function moodleError(exception: string, errorcode: string, message: string) {
@@ -156,6 +191,9 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       ["29/mod_resource/content/1/handout.pdf", { bytes: utf8("%PDF-1.4\n% the handout of another year\n%%EOF\n"), mimetype: "application/pdf", teacherOnly: false }],
       ["30/mod_page/content/1/index.html", { bytes: utf8(HIDDEN_PAGE_HTML), mimetype: "text/html", teacherOnly: true }],
       ["31/mod_resource/content/1/notes.txt", { bytes: utf8("Teacher notes: the answers.\n"), mimetype: "text/plain", teacherOnly: true }],
+      ["33/mod_resource/content/1/hidden.pdf", { bytes: utf8("%PDF-1.4\n% a handout the teacher hid\n%%EOF\n"), mimetype: "application/pdf", teacherOnly: true }],
+      ["34/mod_resource/content/1/nb-text.ipynb", { bytes: utf8(NOTEBOOK), mimetype: "text/plain", teacherOnly: false }],
+      ["35/mod_resource/content/1/nb.ipynb", { bytes: utf8(NOTEBOOK), mimetype: "application/json", teacherOnly: false }],
     ]);
   };
 
@@ -204,7 +242,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
 
   const sections = () => [
     {
-      id: 10, name: "General", visible: 1, summary: "<p>Welcome to the course.</p>", summaryformat: 1, section: 0, hiddenbynumsections: 0, uservisible: true,
+      id: 10, name: "General", visible: 1, summary: "<p>Welcome to the course.</p>", summaryformat: 1, section: 0, hiddenbynumsections: 0, uservisible: true, component: null, itemid: null,
       modules: [
         (() => { const m: Record<string, unknown> = mod(103, "label", "Label text: read chapter 2 before Monday.", 1, { description: LABEL_HTML, noviewlink: true }); delete m.url; return m; })(),
         mod(101, "resource", "Lesson text", 1, { contents: [fileEntry("23/mod_resource/content/1/lesson.txt")] }),
@@ -212,7 +250,7 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       ],
     },
     {
-      id: 11, name: "Week 1", visible: 1, summary: "", summaryformat: 1, section: 1, hiddenbynumsections: 0, uservisible: true,
+      id: 11, name: "Week 1", visible: 1, summary: opts.weekSummary ?? "", summaryformat: 1, section: 1, hiddenbynumsections: 0, uservisible: true, component: null, itemid: null,
       modules: [
         mod(104, "folder", "Notes", 1, { contents: [fileEntry("26/mod_folder/content/0/notes-a.md"), fileEntry("26/mod_folder/content/0/sub/notes-b.txt", "/sub/")] }),
         mod(105, "assign", "Essay", 1, { description: ASSIGN_HTML }),
@@ -221,12 +259,24 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         mod(108, "resource", "Broken text", 1, { contents: [fileEntry("32/mod_resource/content/1/broken.txt")] }),
         mod(109, "resource", "Handout, another year", 1, { contents: [fileEntry("29/mod_resource/content/1/handout.pdf")] }),
         mod(110, "page", "Hidden page", 0, { contents: [fileEntry("30/mod_page/content/1/index.html")] }),
+        // subsection_get_coursemodule_info: the module takes the delegated section's name and customdata sectionid.
+        ...(opts.hiddenPdf === true ? [mod(113, "resource", "Hidden handout", 0, { contents: [fileEntry("33/mod_resource/content/1/hidden.pdf")] })] : []),
+        ...(opts.notebooks === true ? [
+          mod(114, "resource", "Notebook as text", 1, { contents: [fileEntry("34/mod_resource/content/1/nb-text.ipynb")] }),
+          mod(115, "resource", "Notebook", 1, { contents: [fileEntry("35/mod_resource/content/1/nb.ipynb")] }),
+        ] : []),
+        ...(opts.subsection === true ? [mod(112, "subsection", SUBSECTION_NAME, 1, { customdata: JSON.stringify({ sectionid: 13 }) })] : []),
       ],
     },
     {
-      id: 12, name: "Teachers only", visible: 0, summary: "<p>Not for students.</p>", summaryformat: 1, section: 2, hiddenbynumsections: 0, uservisible: true,
-      modules: [mod(111, "resource", "Teacher notes", 1, { contents: [fileEntry("31/mod_resource/content/1/notes.txt")] })],
+      id: 12, name: "Teachers only", visible: 0, summary: "<p>Not for students.</p>", summaryformat: 1, section: 2, hiddenbynumsections: 0, uservisible: true, component: null, itemid: null,
+      // Moodle 5.1.9 gives a module of a hidden section visible 0 too (recorded on a local site, 29 Nov 2026).
+      modules: [mod(111, "resource", "Teacher notes", 0, { contents: [fileEntry("31/mod_resource/content/1/notes.txt")] })],
     },
+    ...(opts.subsection === true ? [{
+      id: 13, name: SUBSECTION_NAME, visible: 1, summary: "", summaryformat: 1, section: 3, hiddenbynumsections: 0, uservisible: true,
+      component: "mod_subsection", itemid: 12, modules: [] as ReturnType<typeof mod>[],
+    }] : []),
   ];
 
   const pages = () => [
@@ -418,6 +468,8 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       return moodleError("dml_missing_record_exception", "invalidrecord", "Can't find data record in database table external_functions.");
     }
     const student = user === "student";
+    // PARAM_BOOL, as the web service server reads moodlewssettingfilter.
+    const filtered = ["1", "true", "yes", "on"].includes((params.get("moodlewssettingfilter") ?? "").toLowerCase());
     const courseIds = () => [...params.entries()].filter(([k]) => k.startsWith("courseids[")).map(([, v]) => Number(v));
     switch (fn) {
       case "core_webservice_get_site_info":
@@ -432,9 +484,13 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         };
       case "core_enrol_get_users_courses":
         if (!params.has("userid")) return moodleError("invalid_parameter_exception", "invalidparameter", "Invalid parameter value detected");
-        return [{ id: 4, shortname: "WSCHK", fullname: "WS Check Course", displayname: "WS Check Course", enrolledusercount: 2, idnumber: "", visible: 1, summary: "", summaryformat: 1, format: "topics", showgrades: true, lang: "", enablecompletion: false, category: 1, progress: null, completed: false, startdate: 1764000000, enddate: 0, marker: 0, lastaccess: null, isfavourite: false, hidden: false, overviewfiles: [] }];
+        if (opts.courseHidden === true && student) return [];
+        return [{ id: 4, shortname: "WSCHK", fullname: "WS Check Course", displayname: "WS Check Course", enrolledusercount: 2, idnumber: "", visible: opts.courseHidden === true ? 0 : 1, summary: "", summaryformat: 1, format: "topics", showgrades: true, lang: "", enablecompletion: false, category: 1, progress: null, completed: false, startdate: 1764000000, enddate: 0, marker: 0, lastaccess: null, isfavourite: false, hidden: false, overviewfiles: [] }];
       case "core_course_get_contents": {
         if (params.get("courseid") !== "4") return moodleError("dml_missing_record_exception", "invalidrecordunknown", "Can't find data record in database.");
+        if (opts.courseHidden === true && student) {
+          return moodleError("moodle_exception", "errorcoursecontextnotvalid", "You cannot execute functions in the course context (course id:4). The context error message was: Course or activity not accessible.");
+        }
         const all = sections().map((s) => {
           const made = published.filter((i) => i.courseId === 4 && i.section === s.section)
             .map((i) => mod(i.cmid, i.kind === "lesson" ? "resource" : "quiz", i.name, i.visible ? 1 : 0, i.file === undefined ? {} : { contents: [fileOfItem(i)] }));
@@ -455,7 +511,10 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         return { pages: pages().filter((p) => !student || p.visible === 1), warnings: [] };
       case "mod_label_get_labels_by_courses":
         if (!courseIds().includes(4)) return { labels: [], warnings: [] };
-        return { labels: [{ id: 3, coursemodule: 103, course: 4, name: "Label text: read chapter 2 before Monday.", intro: LABEL_HTML, introformat: 1 }], warnings: [] };
+        {
+        const intro = opts.labelIntro === undefined ? LABEL_HTML : filtered ? opts.labelIntro.filtered[user] : opts.labelIntro.stored;
+        return { labels: [{ id: 3, coursemodule: 103, course: 4, name: "Label text: read chapter 2 before Monday.", intro, introformat: 1 }], warnings: [] };
+      }
       case "mod_assign_get_assignments":
         if (!courseIds().includes(4)) return { courses: [], warnings: [] };
         return { courses: [{ id: 4, fullname: "WS Check Course", shortname: "WSCHK", assignments: [{ id: 5, cmid: 105, course: 4, name: "Essay", intro: ASSIGN_HTML, introformat: 1, introattachments: [] }] }], warnings: [] };

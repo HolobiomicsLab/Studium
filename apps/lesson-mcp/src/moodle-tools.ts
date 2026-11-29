@@ -2,7 +2,7 @@
 //
 // The four Moodle tools (INT-STUDIUM-066, lot 1; spec F3, F4): what a connected Moodle site shows the person, read
 // through its mobile service with their own token, and the items they choose taken as sources for prepare_sources.
-// Read only: nothing is written to Moodle. The person connects a site themselves (studium-mcp moodle connect, or the
+// Read only: nothing is written to Moodle. The person connects a site themselves (npx -y studium-mcp moodle connect, or the
 // VS Code command); these tools only read the sites already connected.
 //
 // The token never passes through here: the store hands back a client that holds it (MoodleSiteStore.open), and no
@@ -19,9 +19,11 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { DEFAULT_MIN_CHARS, MAX_SOURCES, MAX_SOURCE_CHARS, MAX_TOTAL_SOURCE_CHARS, chunkText, resolvePersistence } from "@studium/lesson-session-host";
 import {
-  MoodleError, MoodleSiteStore, courseContent, fetchItems, fileTake, getSiteInfo, listCourses, moodleStoreRoot, normalizeSiteUrl,
+  MoodleError, MoodleSiteStore, courseContent, courseVisible, fetchItems, fileTake, getSiteInfo, listCourses, moodleStoreRoot, normalizeSiteUrl,
   type MoodleClient, type SiteInfo, type SiteSummary,
 } from "@studium/moodle-client";
+import { MOODLE_CLI } from "./moodle-command.js";
+import { PDF_TEXT_ADVICE } from "./pdf-advice.js";
 
 export const MOODLE_TOOL_NAMES = ["fetch_moodle_sources", "list_moodle_course_content", "list_moodle_courses", "moodle_status"] as const;
 
@@ -35,6 +37,25 @@ export interface MoodleToolsContext {
   fetch?: typeof fetch;
 }
 
+/** Trial report of 2026-11-29, point 6: a section summary is listed cut to about this many characters; section: <number>
+ *  gives it whole. */
+export const SUMMARY_CHARS = 200;
+
+/** `text` cut to at most SUMMARY_CHARS characters, at the last space when one falls in the second half, marked « … ». */
+export function capSummary(text: string): string {
+  if (text.length <= SUMMARY_CHARS) return text;
+  let cut = text.slice(0, SUMMARY_CHARS);
+  const space = cut.search(/\s\S*$/);
+  if (space > SUMMARY_CHARS / 2) cut = cut.slice(0, space);
+  return `${cut.trimEnd()}…`;
+}
+
+/** Trial report of 2026-11-29, point 2: a course hosted on another Moodle site of the institution is not in this list. */
+const COURSES_NOTE_GENERAL = "Only the courses of the connected site(s) are listed: a course hosted on another Moodle site of " +
+  "the institution is not, and that site needs its own connection (moodle_status lists the connected sites).";
+const COURSES_NOTE = "Only the courses of this connected site are listed. A course hosted on another Moodle site of the " +
+  "institution is not here: that site needs its own connection, which the person makes themselves (moodle_status lists the connected sites).";
+
 /** Decision 5: 50 MiB per file, 100 MiB per call. */
 export const MAX_MOODLE_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_MOODLE_CALL_BYTES = 100 * 1024 * 1024;
@@ -45,7 +66,7 @@ const CONNECT_COMMAND = "« Studium: Connect a Moodle site… » in VS Code";
 
 /** What the person does to connect (or reconnect) a site: only they can, outside the conversation. */
 export function connectHint(siteUrl?: string): string {
-  return `The person connects a Moodle site themselves: they run \`studium-mcp moodle connect ${siteUrl ?? "<site address>"}\` in a ` +
+  return `The person connects a Moodle site themselves: they run \`${MOODLE_CLI} connect ${siteUrl ?? "<site address>"}\` in a ` +
     `terminal, or ${CONNECT_COMMAND}, and sign in in their browser. You cannot do it for them, and nothing is to be pasted ` +
     "into this conversation.";
 }
@@ -64,7 +85,7 @@ export const NO_MOODLE: MoodleToolsContext = {
 
 export type ToolResult = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
 /** The read tools' own refusal codes; the publish tools add theirs. */
-export type ToolErrorCode = "no_site" | "site_required" | "downloads_refused";
+export type ToolErrorCode = "no_site" | "site_required" | "downloads_refused" | "section_not_found";
 
 /** A refusal of these tools, before Moodle is asked anything. The publish tools (moodle-publish-tools.ts) give their own
  *  codes through it; failure() answers each the same way. */
@@ -191,14 +212,15 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
 
   server.registerTool("list_moodle_courses", {
     description: "List the courses the person is enrolled in on a connected Moodle site, as Moodle shows them to them. " +
-      `Returns {site_url, courses: [{id, shortname, fullname, visible}], data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
+      `${COURSES_NOTE_GENERAL} ` +
+      `Returns {site_url, courses: [{id, shortname, fullname, visible}], note, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: { site: siteArg },
     annotations,
   }, async ({ site }) => guarded(async (state) => {
     const { client, info, siteUrl } = open(site);
     state.site = siteUrl;
     const courses = await listCourses(client, info.userid);
-    return reply({ site_url: siteUrl, courses: courses.map((c) => ({ id: c.id, shortname: c.shortname, fullname: c.fullname, visible: c.visible })) });
+    return reply({ site_url: siteUrl, courses: courses.map((c) => ({ id: c.id, shortname: c.shortname, fullname: c.fullname, visible: c.visible })), note: COURSES_NOTE });
   }));
 
   server.registerTool("list_moodle_course_content", {
@@ -206,21 +228,40 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "visible: false is what Moodle shows this person as hidden (a teacher sees hidden items, a student does not get " +
       "them at all; Studium adds and removes nothing). text: true when Studium reads the activity's own text (a Page, " +
       "a Label, an Assignment's instructions); a file's take says what fetch_moodle_sources does with it: text, " +
-      "download (a PDF or an office document, for you to extract) or null (not read). Returns {site_url, course_id, " +
-      "sections: [{number, name, visible, summary_text, modules: [{cmid, name, modname, url, visible, text, files: " +
+      "download (a PDF or an office document, for you to extract) or null (not read; a Jupyter notebook, .ipynb, is never " +
+      "read, whatever type Moodle declares: the person exports it as text or Markdown first). course_visible: false when " +
+      "the course itself is hidden from students (left out when Moodle does not say). A subsection appears twice, as " +
+      "Moodle lists it: a module of modname subsection in its section, with section_number, the number of its own " +
+      "section; and that section, with parent_section (the number of the section holding it) and subsection_cmid. A " +
+      `section's summary goes to you as Moodle shows it, cut in summary_text to about ${SUMMARY_CHARS} characters (a cut ` +
+      "ends with …); summary_chars is its full length. Pass section: <number> to list that section alone, with its whole " +
+      "summary. Returns {site_url, course_id, course_visible?, sections: [{number, name, visible, summary_text, summary_chars, parent_section?, subsection_cmid?, " +
+      "modules: [{cmid, name, modname, url, visible, text, section_number?, files: " +
       `[{file, size, mimetype, take}]}]}], data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
-    inputSchema: { site: siteArg, course_id: courseIdArg },
+    inputSchema: {
+      site: siteArg, course_id: courseIdArg,
+      section: z.number().int().min(0).optional().describe("a section's number: list that section alone, with its whole summary"),
+    },
     annotations,
-  }, async ({ site, course_id }) => guarded(async (state) => {
-    const { client, siteUrl } = open(site);
+  }, async ({ site, course_id, section }) => guarded(async (state) => {
+    const { client, info, siteUrl } = open(site);
     state.site = siteUrl;
-    const sections = await courseContent(client, course_id);
+    const all = await courseContent(client, course_id);
+    const sections = section === undefined ? all : all.filter((s) => s.number === section);
+    if (section !== undefined && sections.length === 0) {
+      throw new MoodleToolError("section_not_found", `Course ${course_id} has no section ${section} this person sees: list the course without section to see its sections.`);
+    }
+    // Trial report point 8: one request more, since core_course_get_contents does not say whether the course is hidden.
+    const visible = await courseVisible(client, info.userid, course_id);
     return reply({
-      site_url: siteUrl, course_id,
+      site_url: siteUrl, course_id, ...(visible === undefined ? {} : { course_visible: visible }),
       sections: sections.map((s) => ({
-        number: s.number, name: s.name, visible: s.visible, summary_text: s.summaryText,
+        number: s.number, name: s.name, visible: s.visible,
+        summary_text: section === undefined ? capSummary(s.summaryText) : s.summaryText, summary_chars: s.summaryText.length,
+        ...(s.parentSection === undefined ? {} : { parent_section: s.parentSection, subsection_cmid: s.subsectionCmid }),
         modules: s.modules.map((m) => ({
           cmid: m.cmid, name: m.name, modname: m.modname, url: m.url, visible: m.visible, text: m.hasText,
+          ...(m.sectionNumber === undefined ? {} : { section_number: m.sectionNumber }),
           files: m.files.map((f) => ({ file: f.path, size: f.size, mimetype: f.mimetype, take: fileTake(f) })),
         })),
       })),
@@ -237,10 +278,13 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       "yourself, each under its own title, with course_url as url, and pass it with the others; or leave them out (a " +
       `joined text still under ${DEFAULT_MIN_CHARS} characters is left out). A PDF or an office document is downloaded ` +
       "into the person's downloads folder and comes back in downloads with its path: extract its text yourself and pass " +
-      "it to prepare_sources as text, with the same title and url. Anything else, or over a limit (the text limits of " +
+      "it to prepare_sources as text, with the same title and url. An item Moodle hides from students (the activity, " +
+      "its section or the course hidden; the course's visibility costs one request more) is taken all the same and " +
+      "carries hidden: true; tell the teacher that students do not see it. A Jupyter notebook (.ipynb) is skipped: the " +
+      "person exports it as text or Markdown first. Anything else, or over a limit (the text limits of " +
       `prepare_sources, ${MAX_MOODLE_FILE_BYTES / 1024 / 1024} MiB a file, ${MAX_MOODLE_CALL_BYTES / 1024 / 1024} MiB a call), is in skipped with its reason. ` +
-      "Returns {sources: [{title, text, url}], source_chars, short_texts: [{title, text, url, chars}], min_chars, course_url, " +
-      `downloads: [{title, path, bytes, sha256, mimetype, url}], skipped: [{cmid, file?, reason}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
+      "Returns {sources: [{title, text, url, hidden?}], source_chars, short_texts: [{title, text, url, chars, hidden?}], min_chars, course_url, " +
+      `downloads: [{title, path, bytes, sha256, mimetype, url, hidden?}], skipped: [{cmid, file?, reason}], next_step, data_notice}. ${NEVER_ASK} ${DATA_NOTICE}`,
     inputSchema: {
       site: siteArg,
       course_id: courseIdArg,
@@ -261,9 +305,9 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
       throw new MoodleToolError("downloads_refused",
         `The downloads folder ${downloadsDir} is inside Studium's own folder (${studiumHome}): set STUDIUM_MOODLE_DOWNLOADS to a folder of the person's own.`);
     }
-    const { client } = open(chosen.siteUrl);
+    const { client, info } = open(chosen.siteUrl);
     const fetched = await fetchItems(client, course_id, items.map((i) => (i.file === undefined ? { cmid: i.cmid } : { cmid: i.cmid, file: i.file })), {
-      downloadsDir, maxItems: MAX_SOURCES, maxTextChars: MAX_SOURCE_CHARS, maxTotalChars: MAX_TOTAL_SOURCE_CHARS,
+      userid: info.userid, downloadsDir, maxItems: MAX_SOURCES, maxTextChars: MAX_SOURCE_CHARS, maxTotalChars: MAX_TOTAL_SOURCE_CHARS,
       maxFileBytes: MAX_MOODLE_FILE_BYTES, maxCallBytes: MAX_MOODLE_CALL_BYTES,
     });
     const sources = [];
@@ -272,13 +316,14 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
     const downloads = [];
     const skipped = [];
     for (const item of fetched) {
+      const hidden = item.kind !== "skipped" && item.hidden === true ? { hidden: true } : {};
       if (item.kind === "text") {
         // The test prepare_sources applies: a text from which no passage of DEFAULT_MIN_CHARS survives is refused.
-        if (chunkText(item.text).passages.length > 0) { sources.push({ title: item.title, text: item.text, url: item.url }); sourceChars.push(item.text.length); }
-        else shortTexts.push({ title: item.title, text: item.text, url: item.url, chars: item.text.length });
+        if (chunkText(item.text).passages.length > 0) { sources.push({ title: item.title, text: item.text, url: item.url, ...hidden }); sourceChars.push(item.text.length); }
+        else shortTexts.push({ title: item.title, text: item.text, url: item.url, chars: item.text.length, ...hidden });
       }
       else if (item.kind === "download") {
-        downloads.push({ title: item.title, path: item.path, bytes: item.bytes, sha256: item.sha256, mimetype: item.mimetype, url: item.url });
+        downloads.push({ title: item.title, path: item.path, bytes: item.bytes, sha256: item.sha256, mimetype: item.mimetype, url: item.url, ...hidden });
       } else skipped.push(item.file === undefined ? { cmid: item.cmid, reason: item.reason } : { cmid: item.cmid, file: item.file, reason: item.reason });
     }
     const courseUrl = `${chosen.siteUrl}/course/view.php?id=${course_id}`;
@@ -288,7 +333,11 @@ export function registerMoodleTools(server: McpServer, ctx: MoodleToolsContext):
         "the short texts of this course into one source, each under its own title, with course_url as url, and pass it with " +
         `the others, or leave them out (a joined text still under ${DEFAULT_MIN_CHARS} characters is left out).` : "",
       downloads.length ? "For each download, extract the text of the file at its path yourself and pass it to prepare_sources as {title, text, url} with its title and url." : "",
+      downloads.some((d) => d.mimetype === "application/pdf" || d.path.toLowerCase().endsWith(".pdf")) ? PDF_TEXT_ADVICE : "",
       skipped.length ? "Tell the person which items were skipped, and why." : "",
+      fetched.some((i) => i.kind !== "skipped" && i.hidden === true)
+        ? "The items marked hidden: true are hidden in Moodle: students do not see them. Tell the teacher so, by title: a " +
+          "lesson drawn from them should not go to students without the teacher knowing." : "",
     ].filter(Boolean).join(" ");
     return reply({
       sources, source_chars: sourceChars, short_texts: shortTexts, min_chars: DEFAULT_MIN_CHARS, course_url: courseUrl, downloads, skipped,

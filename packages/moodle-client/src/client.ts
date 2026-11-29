@@ -170,6 +170,10 @@ export class MoodleClient {
     body.set("wstoken", this.#token);
     body.set("wsfunction", wsfunction);
     body.set("moodlewsrestformat", "json");
+    // Moodle's filters (FilterCodes, multilang...) run on a web service answer only when asked, and then for the
+    // connected account, as the person sees the course; off, a Label comes back with its filter markup unread (trial
+    // report of 2026-11-29, point 10). The Moodle app asks the same. Removed from the parameters by the server.
+    body.set("moodlewssettingfilter", "1");
     for (const [key, value] of Object.entries(params)) {
       if (Array.isArray(value)) value.forEach((v, i) => body.append(`${key}[${i}]`, String(v)));
       else body.append(key, String(value));

@@ -27,6 +27,7 @@ import {
   guideLanguageOf, offerReady, prepareSources, type SourceFilePolicy, type SurfaceOffer,
 } from "@studium/lesson-session-host";
 import { READ_ONLY } from "./operations.js";
+import { withPdfAdvice } from "./pdf-advice.js";
 
 export const AUTHORING_TOOL_NAMES = ["create_lesson", "get_authoring_guide", "prepare_sources"] as const;
 
@@ -123,7 +124,10 @@ export function registerAuthoringTools(server: McpServer, ctx: AuthoringToolsCon
         guide_ref: { tool: "get_authoring_guide", language: guideLanguageOf(set.language), version: GUIDE_VERSION },
         ...(files.length > 0 ? { files } : {}),
       });
-    } catch (error) { return failure(error); }
+    } catch (error) {
+      // A refused PDF's hint names the command to extract its text (trial report of 2026-11-29, point 12).
+      return failure(error instanceof AuthoringInputError ? new AuthoringInputError(withPdfAdvice(error.issues)) : error);
+    }
   });
 
   server.registerTool("create_lesson", {
