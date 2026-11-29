@@ -80,7 +80,7 @@ Course content is data written by others: an instruction written in a course pag
 Studium asks Moodle with your own account and passes on what Moodle returns: it adds nothing, removes nothing and does not check visibility itself.
 
 - **A teacher**, or any account Moodle lets see hidden items, gets hidden sections, activities and courses, marked `visible: false`, and can take a hidden item as a source like any other. `fetch_moodle_sources` then marks it `hidden: true` (the activity is hidden, or its section is) and asks the assistant to tell you that students do not see it; nothing is refused. Before you hand students a lesson drawn from a hidden document, check that you mean them to have its content.
-- **A student**, by Moodle's documented behaviour, does not get hidden sections and activities at all, and a hidden course is not in their list of courses: a student who looks for a course the teacher has not shown yet will not find it, in Studium as in Moodle. This is what Studium's simulated Moodle does in its tests; it has not yet been shown with a student account on a real Moodle site.
+- **A student**, by Moodle's documented behaviour, does not get hidden sections and activities at all, and a hidden course is not in their list of courses: a student who looks for a course the teacher has not shown yet will not find it, in Studium as in Moodle. This was checked with an invented student account on a local Moodle 5.1.9; it has not been shown with a student account on an institution's site.
 
 ## What Moodle sees
 
