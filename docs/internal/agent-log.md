@@ -6,6 +6,16 @@ Journal des unités TDD par milestone. Mis à jour à chaque commit significatif
 
 ---
 
+## 2026-11-29 — essai Moodle : points 2, 7 et 8
+
+Chaque réparation avec un test qui échouait avant. Point 7 : un fichier `.ipynb` est jugé par son extension, jamais lu
+(`take: null`, ignoré avec une raison qui nomme les carnets Jupyter), quel que soit le type déclaré par Moodle
+(`application/json` sur Moodle 5.1.9, `text/plain` ailleurs). Point 8 : `list_moodle_course_content` donne
+`course_visible`, lu par `core_enrol_get_users_courses` (une requête de plus), absent si le cours n'est pas dans la
+liste ; `fetch_moodle_sources` marque `hidden: true` toute source d'un cours masqué (une requête de plus par appel).
+Point 2 : `list_moodle_courses` dit, dans `note` et sa description, que seuls les cours du site connecté sont listés.
+Vérifié sur un Moodle local 5.1.9 (compte enseignant inventé).
+
 ## 2026-11-29 — essai Moodle d'une enseignante : réparations de la route de lecture (points 1, 4, 5, 10)
 
 Rapport d'essai dans le hub (`results/2026-11-29-moodle-read-trial/`). Chaque réparation avec un test qui échouait avant.
