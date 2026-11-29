@@ -63,6 +63,12 @@ export interface FakeMoodleOptions {
   pluginToken?: string;
   pluginStudentToken?: string;
   noneditingToken?: string;
+  /** The Label 103's intro as stored, with filter markup in it, and what Moodle's filters make of it for each person.
+   *  Moodle applies filters to a web service answer only when the call asks (moodlewssettingfilter, default off: core's
+   *  webservice_base_server::set_web_service_call_settings and \core_external\util::format_text); without the option
+   *  the Label holds LABEL_HTML, which no filter changes. The filtered texts are fixture data: the fake does not run any
+   *  filter. */
+  labelIntro?: { stored: string; filtered: Record<FakeUser, string> };
 }
 
 export type FakeUser = "teacher" | "student" | "noneditor";
@@ -418,6 +424,8 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
       return moodleError("dml_missing_record_exception", "invalidrecord", "Can't find data record in database table external_functions.");
     }
     const student = user === "student";
+    // PARAM_BOOL, as the web service server reads moodlewssettingfilter.
+    const filtered = ["1", "true", "yes", "on"].includes((params.get("moodlewssettingfilter") ?? "").toLowerCase());
     const courseIds = () => [...params.entries()].filter(([k]) => k.startsWith("courseids[")).map(([, v]) => Number(v));
     switch (fn) {
       case "core_webservice_get_site_info":
@@ -455,7 +463,10 @@ export async function startFakeMoodle(opts: FakeMoodleOptions): Promise<FakeMood
         return { pages: pages().filter((p) => !student || p.visible === 1), warnings: [] };
       case "mod_label_get_labels_by_courses":
         if (!courseIds().includes(4)) return { labels: [], warnings: [] };
-        return { labels: [{ id: 3, coursemodule: 103, course: 4, name: "Label text: read chapter 2 before Monday.", intro: LABEL_HTML, introformat: 1 }], warnings: [] };
+        {
+        const intro = opts.labelIntro === undefined ? LABEL_HTML : filtered ? opts.labelIntro.filtered[user] : opts.labelIntro.stored;
+        return { labels: [{ id: 3, coursemodule: 103, course: 4, name: "Label text: read chapter 2 before Monday.", intro, introformat: 1 }], warnings: [] };
+      }
       case "mod_assign_get_assignments":
         if (!courseIds().includes(4)) return { courses: [], warnings: [] };
         return { courses: [{ id: 4, fullname: "WS Check Course", shortname: "WSCHK", assignments: [{ id: 5, cmid: 105, course: 4, name: "Essay", intro: ASSIGN_HTML, introformat: 1, introattachments: [] }] }], warnings: [] };
