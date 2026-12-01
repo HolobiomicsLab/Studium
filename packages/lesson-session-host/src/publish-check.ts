@@ -71,6 +71,11 @@ export async function readPublishableLesson(path: string): Promise<PublishableLe
   if (!summary.approval.recorded) throw new PublishCheckError("no_approval", "the lesson file has no approval record: approve the lesson, then pack it again");
   if (!summary.approval.matches) throw new PublishCheckError("stale_approval", "the approval record is not for this lesson (edited since approval, or not its approval): approve again, then pack again");
   if (!summary.approval.reviewed_at?.trim()) throw new PublishCheckError("incomplete_approval", "the approval record has no review date: approve again, then pack again");
-  if (lesson.metadata.authoring?.mode === "self_study") throw new PublishCheckError("self_study", "a self-study lesson is the learner's own, not a validated lesson: it is not put into a course");
+  if (lesson.metadata.authoring?.mode === "self_study") {
+    const message = lesson.metadata.authoring.drafted_by === "agent"
+      ? "this assistant-drafted lesson is still self-study and cannot be put into a course: approve it in VS Code with command `Studium: Approve a Lesson for My Students…`, then create the lesson file again"
+      : "a learner-authored self-study lesson cannot be approved or put into a course";
+    throw new PublishCheckError("self_study", message);
+  }
   return { bytes, fileName: lesson.bundle_id + LESSON_FILE_SUFFIX, summary, lesson };
 }

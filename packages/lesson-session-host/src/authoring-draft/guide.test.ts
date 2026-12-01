@@ -231,9 +231,13 @@ describe("authoringGuide", () => {
     expect(authoringGuide({ language: "fr" }).markdown).toMatch(/suivez son offre \(lien : ici seulement sur « ici »\)/);
   });
 
-  it("says in teacher mode that this route writes self-study lessons and names the teacher route", () => {
-    expect(authoringGuide({ language: "en", mode: "teacher" }).markdown).toMatch(/self-study lessons only[\s\S]*experience_packet\.py approve/);
-    expect(authoringGuide({ language: "fr", mode: "teacher" }).markdown).toMatch(/uniquement des leçons d'auto-apprentissage[\s\S]*experience_packet\.py approve/);
+  it("says in teacher mode how to approve a conversational draft or use the evidence-packet route", () => {
+    expect(authoringGuide({ language: "en", mode: "teacher" }).markdown).toMatch(
+      /After `create_lesson`[\s\S]*`request_lesson_approval` asks the teacher to confirm in VS Code[\s\S]*lesson built from an evidence packet[\s\S]*tools\/experience_packet\.py[\s\S]*experience_packet\.py approve/,
+    );
+    expect(authoringGuide({ language: "fr", mode: "teacher" }).markdown).toMatch(
+      /Après `create_lesson`[\s\S]*`request_lesson_approval` demande à l'enseignant de confirmer dans VS Code[\s\S]*leçon construite à partir d'un paquet de preuves[\s\S]*tools\/experience_packet\.py[\s\S]*experience_packet\.py approve/,
+    );
     expect(authoringGuide({ language: "en" }).markdown).not.toMatch(/experience_packet\.py approve/);
   });
 
