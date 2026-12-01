@@ -1089,6 +1089,9 @@ let renderView;
       if (voice.reviewed) return voice.name ? t("pane_voice_classmate_validated_by", { name: voice.name }) : t("pane_voice_validated");
       return voice.name ? t("pane_voice_classmate_changed") : t("pane_voice_classmate_unreviewed");
     }
+    if (voice.reviewed && voice.drafted_by === "agent") {
+      return voice.name ? t("pane_voice_ai_validated_by", { name: voice.name }) : t("pane_voice_ai_validated");
+    }
     if (voice.reviewed) return voice.name ? t("pane_voice_validated_by", { name: voice.name }) : t("pane_voice_validated");
     if (voice.name) return t("pane_voice_changed");
     if (voice.drafted_by === "agent") return t("pane_voice_ai_unreviewed");

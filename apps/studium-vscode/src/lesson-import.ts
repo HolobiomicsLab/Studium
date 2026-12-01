@@ -20,8 +20,11 @@ export function importConfirmation(summary: LessonArchiveSummary, locale: Locale
   const lines = [
     summary.sceneCount === 1 ? hostPhrase("import_confirm_steps_one", {}, locale) : hostPhrase("import_confirm_steps", { steps: summary.sceneCount }, locale),
     approvalLine(summary, locale),
-    hostPhrase("import_confirm_fingerprint", { fingerprint: summary.lessonSha256.slice(0, FINGERPRINT_LENGTH) }, locale),
   ];
+  if (summary.draftedByAgent && summary.approval.recorded && summary.approval.matches) {
+    lines.push(hostPhrase("import_confirm_agent_drafted", {}, locale));
+  }
+  lines.push(hostPhrase("import_confirm_fingerprint", { fingerprint: summary.lessonSha256.slice(0, FINGERPRINT_LENGTH) }, locale));
   if (summary.ignoredMembers === 1) lines.push(hostPhrase("import_confirm_ignored_one", {}, locale));
   else if (summary.ignoredMembers > 1) lines.push(hostPhrase("import_confirm_ignored", { count: summary.ignoredMembers }, locale));
   return {

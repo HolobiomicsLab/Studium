@@ -46,3 +46,14 @@ describe("texts shown before the learner has a lesson of their own", () => {
     for (const key of ["picker_empty", "picker_empty_demo", "tree_no_courses", "tree_library"] as const) expect(fr[key]).not.toBe(en[key]);
   });
 });
+
+describe("the voice of an approved AI-assisted lesson", () => {
+  it("uses the approved exact text in both languages, with and without a reviewer name", () => {
+    const en = browserPhrases("en");
+    expect(en.pane_voice_ai_validated_by).toBe("Lesson drafted with an AI assistant, validated by {name}");
+    expect(en.pane_voice_ai_validated).toBe("Lesson drafted with an AI assistant, validated by a teacher");
+    const fr = browserPhrases("fr");
+    expect(fr.pane_voice_ai_validated_by).toBe("Leçon rédigée avec un assistant d'IA, validée par {name}");
+    expect(fr.pane_voice_ai_validated).toBe("Leçon rédigée avec un assistant d'IA, validée par un enseignant");
+  });
+});

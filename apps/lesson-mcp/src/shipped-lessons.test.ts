@@ -243,7 +243,8 @@ describe("a newcomer plays the demo through the MCP server", () => {
       });
       expect(started.authoring.notice).toBeNull();
       expect(started.presentation.display_markdown).toContain(language === "en"
-        ? `> AI-drafted lesson, validated by ${reviewer}.` : `> Leçon rédigée par l'IA, validée par ${reviewer}.`);
+        ? `> Lesson drafted with an AI assistant, validated by ${reviewer}.`
+        : `> Leçon rédigée avec un assistant d'IA, validée par ${reviewer}.`);
       const sessionId = started.session_id as string;
       let presentation = started.presentation as Json;
       const types = new Set<string>();
