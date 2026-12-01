@@ -104,6 +104,11 @@ export {
   type LessonPackErrorCode, type WriteLessonFileOptions, type WrittenLessonFile,
 } from "./lesson-pack.js";
 export { packInstruction, MARKETPLACE_URL as PACK_MARKETPLACE_URL } from "./pack-instruction.js";
+export {
+  APPROVALS_DIR, APPROVAL_REQUEST_MAX_AGE_MS, APPROVAL_REQUEST_SCHEMA, APPROVAL_RESULT_SCHEMA,
+  approvalRequest, approvalRequestPath, approvalResult, approvalResultPath, parseApprovalRequest, parseApprovalResult,
+  type ApprovalRequest, type ApprovalResult,
+} from "./approval-request.js";
 export { shownText } from "./shown-text.js";
 export { ResponseInputSchema, RESPONSE_KINDS, type HostResponseInput, type ReplyInput, type UnnamedQuizChoice } from "./response-input-schema.js";
 export { ExperimentInputSchema, type ExperimentInput, type ExperimentDocument } from "./experiment-journal.js";
