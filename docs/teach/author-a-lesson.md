@@ -8,7 +8,7 @@ are three routes. Pick by what the lesson is for.
 
 | Route | Best for | What you get | Can be approved for students |
 |---|---|---|---|
-| A. Conversational, through MCP | Trying an idea on your own sources in minutes, no shell | A playable lesson marked "agent-drafted, not teacher-validated" | No: it is a self-study lesson |
+| A. Conversational, through MCP | Drafting with your assistant in minutes, no shell | A playable lesson marked "agent-drafted, not teacher-validated" until a teacher approves it | Yes: a teacher approves the assistant draft in VS Code |
 | B. Evidence packet, from the command line | A lesson you will give to students | A checked plan, its provenance, then a lesson file to approve | Yes |
 | C. Literature with Perspicacité | Building route B's input from papers | A passage envelope with DOIs and provenance | Yes, through route B |
 
@@ -34,11 +34,19 @@ Both tools write into the library of the person whose assistant runs them,
 use there is refused. `overwrite: true` replaces only a self-study lesson that no teacher validated
 or approved. The licence you give each source is copied into the lesson's citations.
 
-This route only writes self-study lessons (`validated_by: SELF-STUDY — not teacher-validated`), and
-`experience_packet.py approve` refuses them. Use it to see quickly how a lesson on your material
-plays, then build the version for students with route B. The learner side of this route is
-described in [learn with your assistant](../learn/learn-with-your-assistant.md); every tool is in
-the [MCP tools reference](../reference/mcp-tools.md).
+This route first writes a self-study lesson (`validated_by: SELF-STUDY — not teacher-validated`). For
+a lesson you are preparing for students, ask the assistant to prepare it for them. It calls
+`request_lesson_approval`, which approves nothing itself; VS Code asks you to review the lesson and then
+type your name. On approval, Studium records it as a teacher lesson, keeps that an AI assistant drafted it,
+writes `<bundle_id>.studium.zip` in the outbox folder of your Studium home, and offers to show the file or
+copy the instruction for students. You can open the same window without the assistant with **Studium:
+Approve a Lesson for My Students…** from the Command Palette or a lesson's context menu. Without VS Code
+open with the Studium extension, the assistant's request does nothing.
+
+The command-line `experience_packet.py approve` still refuses a self-study lesson. Route B remains the
+route for a lesson built from an evidence packet. A self-study lesson a learner wrote for themself is not
+approvable. The learner side of route A is described in [learn with your assistant](../learn/learn-with-your-assistant.md);
+every tool is in the [MCP tools reference](../reference/mcp-tools.md).
 
 ## Route B, the evidence packet
 
@@ -123,6 +131,8 @@ shipped example.
   `NC`, `ND` and unknown licences as `WARN`.
 - Reproduction capsules may need their own dependencies; test them in the environment their
   manifest declares.
+- The VS Code approval window has automated coverage, but nobody has tried it on screen yet, and
+  this route has not been tried with a real class.
 
 Code: [`tools/experience_packet.py`](../../tools/experience_packet.py),
 [`tools/experience_review.py`](../../tools/experience_review.py),

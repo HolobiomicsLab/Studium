@@ -69,6 +69,8 @@ jamais.
 | Studium : Ouvrir la leçon en notebook | `studium.openLessonNotebook` | la surface notebook |
 | Studium : Ouvrir cette leçon | `studium.openThisLesson` | aussi dans les menus de l'explorateur et de l'onglet sur un `lesson.json` ; l'ouvre sans toucher aux paramètres |
 | Studium : Importer une leçon… | `studium.importLesson` | aussi dans le menu de l'explorateur sur un `*.studium.zip`, et depuis un lien `vscode://holobiomicslab.studium-vscode/import` sur une page de cours (il ouvre la fenêtre de choix de fichier ; un lien ne nomme jamais le fichier) ; vérifie un fichier de leçon préparé par un enseignant, demande confirmation, le copie dans la bibliothèque et l'ouvre |
+| Studium : Approuver une leçon pour mes étudiants… | `studium.approveLesson` | depuis la palette ou le menu contextuel d'une leçon de la bibliothèque ; propose d'abord de la relire, demande votre nom, enregistre votre approbation et crée son fichier dans la boîte de sortie |
+| Studium : Créer le fichier de leçon… | `studium.packLesson` | depuis la palette ou le menu contextuel d'une leçon déjà approuvée ; recrée son fichier `.studium.zip` dans la boîte de sortie |
 | Studium : Contributions de la classe | `studium.communityContributions` | ouvrir les bundles rédigés par des pairs et approuvés par l'enseignant, dans le dossier `community/` du cours |
 | Studium : Exécuter la reproduction (capsule de la scène courante) | `studium.runReproduction` | exécuter la capsule de la scène courante, après confirmation |
 | Studium : Rafraîchir la vue des leçons | `studium.refreshLessons` | relire les cours et les révisions |

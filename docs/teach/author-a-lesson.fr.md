@@ -8,7 +8,7 @@ bien formée. Trois voies existent. Choisissez selon la destination de la leçon
 
 | Voie | Pour quoi faire | Ce que vous obtenez | Approuvable pour des étudiants |
 |---|---|---|---|
-| A. Conversation, par MCP | Essayer une idée sur vos sources en quelques minutes, sans terminal | Une leçon jouable marquée « rédigée par l'agent, non validée par un enseignant » | Non : c'est une leçon d'auto-apprentissage |
+| A. Conversation, par MCP | Essayer une idée sur vos sources en quelques minutes, sans terminal | Une leçon jouable marquée « rédigée par l'agent, non validée par un enseignant » | Oui, si vous l'approuvez ensuite dans VS Code |
 | B. Dossier de preuves, en ligne de commande | Une leçon destinée à vos étudiants | Un plan contrôlé, sa provenance, puis un fichier de leçon à approuver | Oui |
 | C. Littérature avec Perspicacité | Constituer l'entrée de la voie B à partir d'articles | Une enveloppe de passages avec DOI et provenance | Oui, par la voie B |
 
@@ -25,7 +25,7 @@ trois outils :
 
 | Outil | Rôle |
 |---|---|
-| `get_authoring_guide {language?, mode?}` | Renvoie la consigne de rédaction, le schéma du brouillon, un exemple minimal et `tell_learner`, une phrase que l'assistant dit à l'apprenant avant de préparer les sources : écrire la leçon prend quelques minutes, et c'est fait une fois. `mode: "teacher"` indique où commence la voie enseignant et formule cette phrase de façon neutre (« la leçon », sans tutoiement). |
+| `get_authoring_guide {language?, mode?}` | Renvoie la consigne de rédaction, le schéma du brouillon, un exemple minimal et `tell_learner`, une phrase que l'assistant dit à l'apprenant avant de préparer les sources : écrire la leçon prend quelques minutes, et c'est fait une fois. `mode: "teacher"` indique où commence la voie enseignant, précise que vous pouvez approuver dans VS Code, et formule cette phrase de façon neutre (« la leçon », sans tutoiement). |
 | `prepare_sources {sources, goal?, language?}` | Découpe les textes récupérés par l'assistant, ou les fichiers texte locaux qu'il désigne par leur chemin (Studium les lit), en passages citables (jusqu'à 20 sources et 200 000 caractères au total). |
 | `create_lesson {source_set_id, draft, learner_id?, course_id?, overwrite?}` | Contrôle le brouillon (citations exactes, aucun TODO, graphe de concepts cohérent, linter) et écrit la leçon dans la bibliothèque. Après un refus, rien n'est écrit mais Studium garde le brouillon : l'assistant envoie alors `{draft_id, scenes}`, seulement les scènes que le refus nomme. |
 
@@ -36,12 +36,20 @@ identifiant de cours déjà pris là-bas est refusé. `overwrite: true` ne rempl
 d'auto-apprentissage qu'aucun enseignant n'a validée ni approuvée. La licence indiquée pour chaque
 source est recopiée dans les citations de la leçon.
 
-Cette voie n'écrit que des leçons d'auto-apprentissage (`validated_by: SELF-STUDY — not
-teacher-validated`), que `experience_packet.py approve` refuse. Servez-vous-en pour voir rapidement
-comment une leçon sur vos matériaux se déroule, puis construisez la version pour vos étudiants par la
-voie B. Le côté apprenant de cette voie est décrit dans
+Cette voie écrit d'abord une leçon d'auto-apprentissage (`validated_by: SELF-STUDY — not
+teacher-validated`). Pour l'utiliser avec vos étudiants, demandez à votre assistant de solliciter
+votre approbation. Dans VS Code, Studium vous propose d'abord **Relire la leçon**, puis
+**Approuver…** ; après la saisie de votre nom, il passe la leçon en mode enseignant tout en conservant
+la provenance indiquant qu'elle a été rédigée par l'assistant, et crée son fichier `.studium.zip`. L'assistant ne peut pas
+confirmer à votre place. Sans fenêtre VS Code ouverte avec l'extension Studium, sa demande ne produit
+aucune approbation.
+
+La commande `experience_packet.py approve` continue de refuser cette leçon d'auto-apprentissage.
+Vous pouvez aussi construire directement une leçon enseignant par la voie B. Le côté apprenant de la
+voie conversationnelle est décrit dans
 [apprendre avec votre assistant](../learn/learn-with-your-assistant.fr.md) ; chaque outil figure
-dans la [référence des outils MCP](../reference/mcp-tools.fr.md).
+dans la [référence des outils MCP](../reference/mcp-tools.fr.md). Une leçon d'auto-apprentissage
+rédigée par l'apprenant lui-même n'est pas approuvable.
 
 ## Voie B, le dossier de preuves
 
@@ -130,6 +138,8 @@ forme attendue. Stratégie de recherche, capsules et reçus d'exploration sont d
   signale les licences `NC`, `ND` et inconnues par un `WARN`.
 - Les capsules de reproduction peuvent avoir leurs propres dépendances ; testez-les dans
   l'environnement que déclare leur manifeste.
+- La fenêtre d'approbation VS Code est couverte par des pilotes automatisés, mais personne ne
+  l'a encore essayée à l'écran, et cette voie n'a pas encore été essayée avec une classe réelle.
 
 Code : [`tools/experience_packet.py`](../../tools/experience_packet.py),
 [`tools/experience_review.py`](../../tools/experience_review.py),
