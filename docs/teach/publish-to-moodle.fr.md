@@ -74,7 +74,7 @@ Chaque appel est un appel du service web de Moodle pour votre compte, journalis�
 
 - Le plugin n'est publié nulle part pour l'instant et s'installe à la main.
 - Essayé seulement sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés. **Jamais sur le site d'un établissement** : demandez d'abord au service informatique de l'établissement.
-- Personne n'a encore essayé la fenêtre d'approbation VS Code à l'écran, et cette voie
+- Une personne a essayé une fois la fenêtre d'approbation VS Code à l'écran, sur macOS ; cette voie
   n'a pas encore été essayée avec une classe réelle.
 - Il écrit un fichier et un test, rien d'autre : ni note, ni réglage, ni donnée d'étudiant. Il ne lit et n'écrit que ce que vos propres droits Moodle permettent.
 - Le fournisseur de votre assistant reçoit tout ce que l'assistant lit, comme pour toute source : voir [Confidentialité et limites](../concepts/privacy-and-limits.fr.md).

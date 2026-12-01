@@ -138,8 +138,7 @@ forme attendue. Stratégie de recherche, capsules et reçus d'exploration sont d
   signale les licences `NC`, `ND` et inconnues par un `WARN`.
 - Les capsules de reproduction peuvent avoir leurs propres dépendances ; testez-les dans
   l'environnement que déclare leur manifeste.
-- La fenêtre d'approbation VS Code est couverte par des pilotes automatisés, mais personne ne
-  l'a encore essayée à l'écran, et cette voie n'a pas encore été essayée avec une classe réelle.
+- La fenêtre d'approbation VS Code est couverte par des pilotes automatisés, et une personne l'a essayée une fois à l'écran, sur macOS ; cette voie n'a pas encore été essayée avec une classe réelle.
 
 Code : [`tools/experience_packet.py`](../../tools/experience_packet.py),
 [`tools/experience_review.py`](../../tools/experience_review.py),

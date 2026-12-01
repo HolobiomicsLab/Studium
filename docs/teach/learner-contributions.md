@@ -155,7 +155,7 @@ available when the teacher wants that workflow.
 
 ## Limits
 
-- The VS Code approval window has automated coverage, but nobody has tried it on screen yet.
+- The VS Code approval window has automated coverage, and one person tried it on screen once, on macOS.
 - Neither this approval route nor learner contributions have been tried with a real class.
 
 ## Troubleshooting

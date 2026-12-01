@@ -135,7 +135,6 @@ classe consentante a utilisé l'interface. Pour superposer ses chiffres aux noti
 - Les contrôles techniques (schéma, citations exactes, lint) ne remplacent pas une relecture
   pédagogique ; une citation exacte peut encore être mal interprétée.
 - L'enregistrement d'approbation porte le nom que vous saisissez ; Studium ne l'authentifie pas.
-- La fenêtre d'approbation VS Code est couverte par des pilotes automatisés, mais personne ne
-  l'a encore essayée à l'écran, et cette voie n'a pas encore été essayée avec une classe réelle.
+- La fenêtre d'approbation VS Code est couverte par des pilotes automatisés, et une personne l'a essayée une fois à l'écran, sur macOS ; cette voie n'a pas encore été essayée avec une classe réelle.
 - Le tableau de bord, l'Observatoire et les services d'analyse sont des outils locaux sans
   connexion ; ne les exposez pas sur Internet.

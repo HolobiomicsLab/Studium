@@ -127,7 +127,7 @@ and the [concept map's teacher viewpoint](../learn/concept-map.md#the-teacher-vi
 - Technical checks (schema, exact quotes, lint) are not a pedagogical review; an exact quote can
   still be misread.
 - The approval record names the reviewer you type; Studium does not authenticate it.
-- The VS Code approval window has automated coverage, but nobody has tried it on screen yet, and
+- The VS Code approval window has automated coverage, and one person tried it on screen once, on macOS;
   this route has not been tried with a real class.
 - The dashboard, Observatory and analytics services are local tools without login; do not expose
   them on the internet.

@@ -74,7 +74,7 @@ Every call is a call of Moodle's web service for your account, logged by the sit
 
 - The plugin is not published anywhere yet and is installed by hand.
 - Tried only on local Moodle 5.3.1 and 5.0.12 sites with invented accounts. **Never on an institution's site**: ask the institution's IT first.
-- Nobody has tried the VS Code approval window on screen yet, and this route has not been tried with
+- One person tried the VS Code approval window on screen once, on macOS; this route has not been tried with
   a real class.
 - It writes a file and a quiz, nothing else: no grade, no setting, no student data. It reads and writes only what your own Moodle rights allow.
 - The assistant's own provider receives whatever the assistant reads, as with any source: see [Privacy and limits](../concepts/privacy-and-limits.md).

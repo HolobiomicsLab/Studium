@@ -131,7 +131,7 @@ shipped example.
   `NC`, `ND` and unknown licences as `WARN`.
 - Reproduction capsules may need their own dependencies; test them in the environment their
   manifest declares.
-- The VS Code approval window has automated coverage, but nobody has tried it on screen yet, and
+- The VS Code approval window has automated coverage, and one person tried it on screen once, on macOS;
   this route has not been tried with a real class.
 
 Code: [`tools/experience_packet.py`](../../tools/experience_packet.py),

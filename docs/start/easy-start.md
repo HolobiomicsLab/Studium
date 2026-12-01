@@ -100,5 +100,5 @@ Only for these routes, each described on its own page:
   (SSH, container, Codespaces).
 - The entry names VS Code's program and the extension's folder. After an update of the extension, open VS Code
   once: it updates the entries it wrote. If you uninstall VS Code, connect your assistant another way.
-- The approval window has automated coverage, but nobody has tried it on screen yet, and it has not
+- The approval window has automated coverage, and one person tried it on screen once, on macOS; it has not
   been tried with a real class.

@@ -224,7 +224,6 @@ La leçon générée demande toujours votre relecture et `experience_packet.py a
 
 - Le nom du relecteur est déclaré, pas authentifié ; le dossier local fait autorité et l'empreinte
   détecte les modifications.
-- La fenêtre d'approbation VS Code est couverte par des pilotes sans interface, mais personne
-  ne l'a encore essayée à l'écran. Cette voie n'a pas encore été essayée avec une classe réelle.
+- La fenêtre d'approbation VS Code est couverte par des pilotes sans interface, et une personne l'a essayée une fois à l'écran, sur macOS. Cette voie n'a pas encore été essayée avec une classe réelle.
 - MySTRA présente la provenance ; il n'exécute aucun des codes qu'il décrit et n'approuve rien.
 - Un verdict de modèle ou une validation ASTRA ne vaut pas relecture pédagogique.

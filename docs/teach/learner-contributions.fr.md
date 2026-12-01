@@ -166,8 +166,7 @@ Voir [Rédiger une leçon](author-a-lesson.fr.md#voie-a-la-rédaction-conversati
 
 ## Limites
 
-- La fenêtre d'approbation VS Code est couverte par des pilotes sans interface, mais personne
-  ne l'a encore essayée à l'écran.
+- La fenêtre d'approbation VS Code est couverte par des pilotes sans interface, et une personne l'a essayée une fois à l'écran, sur macOS.
 - Ni cette voie d'approbation ni les contributions des apprenants n'ont encore été essayées avec une
   classe réelle.
 

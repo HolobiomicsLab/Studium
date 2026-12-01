@@ -103,4 +103,4 @@ Seulement pour ces parcours, chacun décrit sur sa page :
 - L'entrée désigne le programme de VS Code et le dossier de l'extension. Après une mise à jour de
   l'extension, ouvrez VS Code une fois : il met à jour les entrées qu'il a écrites. Si vous désinstallez
   VS Code, reliez votre assistant d'une autre façon.
-- La fenêtre d'approbation est couverte par des pilotes automatisés, mais personne ne l'a encore essayée à l'écran, et elle n'a pas encore été essayée avec une classe réelle.
+- La fenêtre d'approbation est couverte par des pilotes automatisés, et une personne l'a essayée une fois à l'écran, sur macOS ; elle n'a pas encore été essayée avec une classe réelle.

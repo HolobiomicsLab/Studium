@@ -213,5 +213,5 @@ generated lesson still needs your review and `experience_packet.py approve`.
   digest detects changes.
 - MySTRA presents provenance; it runs none of the code it describes and approves nothing.
 - A model verdict or an ASTRA validation is not a pedagogical review.
-- The VS Code window has automated coverage, but nobody has tried it on screen yet, and neither
+- The VS Code window has automated coverage, and one person tried it on screen once, on macOS; neither
   approval route has been tried with a real class.
