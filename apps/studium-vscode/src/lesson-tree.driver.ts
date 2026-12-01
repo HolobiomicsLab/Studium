@@ -68,6 +68,17 @@ const byId = (nodes: TreeNode[], id: string) => nodes.find((n) => n.id === id);
   expect(!empty?.children?.[0]?.command, "empty courses placeholder is not clickable");
 }
 
+// INT-STUDIUM-069 F9: the tree tooltip uses the same compact disclosure as the picker.
+{
+  const agentDrafted: LessonCourse = {
+    ref: "discover/lesson.json", title: "Discover", target: "L1", language: "en",
+    approval: { state: "approved", reviewer: "Prof. Alpha" }, draftedByAgent: true,
+  };
+  const leaf = byId(buildLessonTree({ courses: [agentDrafted], community: [], onReproductionScene: false, locale: "en" }), "courses")?.children?.[0];
+  expect(leaf?.tooltip === "discover/lesson.json\ndrafted with an AI assistant, validated by Prof. Alpha",
+    `an approved agent-drafted teacher lesson carries the disclosure in the tree (got ${leaf?.tooltip})`);
+}
+
 // BN-1: when the lessons folder is not the library an assistant writes to (a checkout's fixtures/, or a folder the
 // learner chose), a « Your library » group lists the library's lessons; each opens from the library (source "library").
 {

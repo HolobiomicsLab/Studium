@@ -55,6 +55,8 @@ export interface LessonArchiveSummary {
   lessonSha256: string;
   /** The approval.json member read against those bytes (approvalOfZip): none when the archive has none. */
   approval: ApprovalStatus;
+  /** Present only when the lesson is in teacher mode and metadata.authoring.drafted_by is agent. */
+  draftedByAgent?: true;
   assetCount: number;
   /** Members neither lesson.json, approval.json nor a file under assets/: never written. */
   ignoredMembers: number;
@@ -424,6 +426,8 @@ function readLessonArchiveBytes(zip: Buffer): ReadArchive {
     sceneCount: bundle.scenes.length,
     lessonSha256,
     approval: approvalOfZip(approvalBytes ? approvalBytes.toString("utf8") : null, lessonSha256),
+    ...(bundle.metadata.authoring?.mode === "teacher" && bundle.metadata.authoring.drafted_by === "agent"
+      ? { draftedByAgent: true as const } : {}),
     assetCount: [...files.keys()].filter((name) => name.startsWith("assets/")).length,
     ignoredMembers: accepted.ignored,
     totalBytes,

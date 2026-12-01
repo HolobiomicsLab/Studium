@@ -62,6 +62,7 @@ const FR = {
   reviews_none: "Rien à réviser pour l'instant",
   // Approval state of a course in the picker and the tree (read from approval.json, never from validated_by).
   approval_by: "validée par {reviewer}",
+  approval_by_agent: "rédigée avec un assistant d'IA, validée par {reviewer}",
   approval_changed: "modifiée depuis sa validation",
   approval_none: "aucune approbation enregistrée",
   // The demo lesson shipped with Studium (2026-11-25)
@@ -107,6 +108,7 @@ const FR = {
   import_confirm_steps_one: "1 étape.",
   import_confirm_approved: "Approbation enregistrée dans le fichier (un relevé, pas une signature) : validée par {reviewer} le {date}.",
   import_confirm_approved_undated: "Approbation enregistrée dans le fichier (un relevé, pas une signature) : validée par {reviewer}.",
+  import_confirm_agent_drafted: "Leçon rédigée avec un assistant d'IA.",
   import_confirm_changed: "Une approbation est enregistrée, mais la leçon a changé depuis : ce n'est pas la leçon qui a été validée.",
   import_confirm_none: "Aucune approbation n'est enregistrée pour cette leçon.",
   import_confirm_fingerprint: "Empreinte de la leçon : {fingerprint}.",
@@ -192,6 +194,7 @@ const EN: Record<HostPhraseKey, string> = {
   reviews_due: "{count} to review",
   reviews_none: "Nothing to review right now",
   approval_by: "validated by {reviewer}",
+  approval_by_agent: "drafted with an AI assistant, validated by {reviewer}",
   approval_changed: "changed since its approval",
   approval_none: "no approval recorded",
   // The demo lesson shipped with Studium (2026-11-25)
@@ -230,6 +233,7 @@ const EN: Record<HostPhraseKey, string> = {
   import_confirm_steps_one: "1 step.",
   import_confirm_approved: "Approval recorded in the file (a record, not a signature): validated by {reviewer} on {date}.",
   import_confirm_approved_undated: "Approval recorded in the file (a record, not a signature): validated by {reviewer}.",
+  import_confirm_agent_drafted: "Lesson drafted with an AI assistant.",
   import_confirm_changed: "An approval is recorded, but the lesson changed since: this is not the lesson that was validated.",
   import_confirm_none: "No approval is recorded for this lesson.",
   import_confirm_fingerprint: "Lesson fingerprint: {fingerprint}.",
