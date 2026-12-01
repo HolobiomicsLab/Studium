@@ -66,7 +66,7 @@ Un bundle sans `metadata.authoring` (bundles plus anciens) est lu comme une leç
 `experience_packet.py approve` les renseigne et écrit `approval.json` avec l'empreinte SHA-256 des
 octets finaux, si bien que toute modification ultérieure apparaît comme non approuvée. Seul ce
 registre fait lire une leçon comme validée : le texte de `validated_by` seul se lit « aucune
-approbation enregistrée ». Un bundle d'autoformation ne peut pas être approuvé.
+approbation enregistrée ». La commande refuse un bundle d'autoformation. Une leçon d'auto-apprentissage rédigée par un assistant devient une leçon d'enseignant quand son enseignant l'approuve dans VS Code ([Relire et approuver](../teach/review-and-approve.fr.md#approuver-dans-vs-code-sans-terminal)) ; celle qu'un apprenant a écrite pour lui-même ne peut pas être approuvée.
 
 ## Référence des champs
 

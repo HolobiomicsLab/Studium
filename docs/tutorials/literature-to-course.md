@@ -118,7 +118,7 @@ When the lesson is filled and reviewed, record the decision:
 
 `approve` refuses remaining placeholders and lint errors, and writes `approval.json` next to the
 lesson, bound to the exact bytes of `lesson.json`: editing the lesson afterwards breaks the binding.
-A self-study lesson cannot be approved. From your harness, the `review_lesson` tool shows the scene
+This command refuses a self-study lesson. A self-study lesson an assistant drafted becomes a teacher lesson when its teacher approves it in VS Code ([Review and approve](../teach/review-and-approve.md#approve-in-vs-code-without-a-terminal)); one a learner wrote for themself cannot be approved. From your harness, the `review_lesson` tool shows the scene
 plan, who holds each key, the lint verdict and whether an approval record matches, without revealing
 any key. The full teacher route is in [Review and approve](../teach/review-and-approve.md); filling
 rules and licence warnings are in [Author a lesson](../teach/author-a-lesson.md).
