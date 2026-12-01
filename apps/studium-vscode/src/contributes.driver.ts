@@ -339,6 +339,36 @@ const hasCmd = (id: string) => commandIds.includes(id);
   expect(pkg.dependencies?.["@studium/moodle-client"] === "workspace:*", "the package depends on @studium/moodle-client");
 }
 
+// 17) INT-STUDIUM-069: approval and packing are explicit teacher commands, from the palette and the Lessons view.
+{
+  const expected = {
+    "studium.approveLesson": {
+      key: "command.approveLesson.title",
+      en: "Studium: Approve a Lesson for My Students…",
+      fr: "Studium : Approuver une leçon pour mes étudiants…",
+    },
+    "studium.packLesson": {
+      key: "command.packLesson.title",
+      en: "Studium: Create the Lesson File…",
+      fr: "Studium : Créer le fichier de leçon…",
+    },
+  } as const;
+  const itemMenu = c.menus?.["view/item/context"] ?? [];
+  for (const [id, text] of Object.entries(expected)) {
+    expect(hasCmd(id), `command ${id} is declared`);
+    expect((pkg.activationEvents ?? []).includes(`onCommand:${id}`), `command ${id} has an activation event`);
+    expect((c.commands ?? []).find((x: any) => x.command === id)?.title === `%${text.key}%`, `${id}'s title is localized`);
+    expect(itemMenu.some((m: any) => m.command === id
+      && m.when === "view == studiumLessons && viewItem == studiumLibraryLesson"
+      && String(m.group).startsWith("navigation@")), `${id} is in the context menu of a library lesson only`);
+    for (const [file, title] of [["package.nls.json", text.en], ["package.nls.fr.json", text.fr]] as const) {
+      const nls = JSON.parse(readFileSync(resolve(root, file), "utf8"));
+      expect(nls[text.key] === title, `${file} titles ${id} « ${title} » (got ${nls[text.key]})`);
+    }
+  }
+  expect(String(pkg.scripts?.test ?? "").includes("lesson-approve"), "the VS Code test script runs lesson-approve.driver.ts");
+}
+
 if (failures.length) {
   console.error(`FAIL — ${failures.length}/${checks} contributes assertions failed:`);
   for (const f of failures) console.error("  - " + f);

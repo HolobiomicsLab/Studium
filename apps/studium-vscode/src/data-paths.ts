@@ -9,6 +9,11 @@ export function studiumHome(env: Record<string, string | undefined>, homedir: st
   return configured ? configured : join(homedir, ".studium");
 }
 
+/** Fixed folder where a teacher-facing extension writes portable lesson files. */
+export function outboxRoot(studiumHomeDir: string): string {
+  return join(studiumHomeDir, "outbox");
+}
+
 /** The lessons folder used when `studium.bundlesRoot` is empty: the checkout's `fixtures/` when running
  * from a clone (development), else the personal library, where a lesson an assistant built for the
  * learner lands. An installed VSIX has no checkout, so it must not default to a folder that cannot exist. */

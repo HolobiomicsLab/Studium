@@ -1,7 +1,7 @@
 // data-paths.driver.ts — where the extension looks for lessons when the learner has configured nothing
 // (C6 / D4): a checkout's fixtures when running from a clone, otherwise the personal library. No VS Code APIs.
 //   node_modules/.pnpm/node_modules/.bin/tsx apps/studium-vscode/src/data-paths.driver.ts
-import { studiumHome, defaultBundlesRoot, demoLessonRef, shippedLessonsRoot } from "./data-paths.js";
+import { studiumHome, defaultBundlesRoot, demoLessonRef, outboxRoot, shippedLessonsRoot } from "./data-paths.js";
 
 const failures: string[] = [];
 let checks = 0;
@@ -10,6 +10,7 @@ function expect(cond: boolean, msg: string) { checks++; if (!cond) failures.push
 expect(studiumHome({}, "/home/ada") === "/home/ada/.studium", "STUDIUM_HOME defaults to ~/.studium");
 expect(studiumHome({ STUDIUM_HOME: "/data/st" }, "/home/ada") === "/data/st", "STUDIUM_HOME overrides the default");
 expect(studiumHome({ STUDIUM_HOME: "  " }, "/home/ada") === "/home/ada/.studium", "a blank STUDIUM_HOME is ignored");
+expect(outboxRoot("/home/ada/.studium") === "/home/ada/.studium/outbox", "approved lesson files go to STUDIUM_HOME/outbox");
 
 const fixtures = "/repo/fixtures";
 expect(defaultBundlesRoot({ repoRoot: "/repo", exists: (p) => p === fixtures, env: {}, homedir: "/home/ada" }) === fixtures,
