@@ -7,6 +7,7 @@ import { helpStyles, lessonHelpTemplates, graphHelp } from "./contextual-help.js
 // scene + get_scene_artifacts and posts them to the pane; the pane posts the learner's responses
 // back, which the extension feeds to submit_response / request_hint.
 import * as vscode from "vscode";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { spawn } from "node:child_process";
@@ -33,12 +34,19 @@ import { browserPhrases, localeFromLanguage, phrase, type Locale } from "./phras
 import { inlineImageAsset } from "./asset-path.js";
 import { hostPhrase, lessonReadyMessage } from "./host-phrases.js";
 import { inspectLessonArchive, installLessonArchive, type InstallOutcome } from "@studium/lesson-panel/lesson-archive";
+import {
+  approvalResult, approvalResultPath, approveLesson, checkApprovable, draftedByOf, packInstruction, readApproval,
+  sceneHoldsKey, writeLessonFile, LessonPackError, type ApprovalRequest, type ApprovalResult,
+} from "@studium/lesson-panel/lesson-approval";
 import { alreadyPresentMessage, conflictPrompt, importConfirmation, importDialogOptions, importErrorMessage, refreshedMessage } from "./lesson-import.js";
+import {
+  runLessonApproval, runLessonPack, type ApprovalWarning, type LessonApproveDeps, type PackedNotice, type ReviewerPrompt,
+} from "./lesson-approve.js";
 import { MoodleSiteStore, beginConnect, finishConnect, finishPluginConnect, getPluginPublicInfo, moodleStoreRoot } from "@studium/moodle-client";
 import {
   connectedMessage, moodleErrorMessage, moodlePrompts, pluginConnectOffMessage, pluginWaitingMessage, previousKeyNotice, tokenPrompt, validateSiteAddress,
 } from "./moodle-connect.js";
-import { defaultBundlesRoot, demoLessonRef, shippedLessonsRoot, studiumHome } from "./data-paths.js";
+import { defaultBundlesRoot, demoLessonRef, outboxRoot, shippedLessonsRoot, studiumHome } from "./data-paths.js";
 import { isTrusted, runConsent, runFingerprint, withTrusted } from "./run-trust.js";
 import { checkLessonPath, parseOpenLessonLink, type OpenLessonResult } from "./lesson-uri.js";
 import {
@@ -48,7 +56,7 @@ import { readConceptTitles } from "./bundle-titles.js";
 import { parseRateRecall } from "./pane-messages.js";
 import { sessionLostReason } from "./session-lost.js";
 import {
-  DEBOUNCE_MS, LibraryWatch, dontShowLessonReadyAgain, lessonReadyMuted, migrateLessonReadyMute, readLessonFacts, readSourceSetFacts,
+  DEBOUNCE_MS, LibraryWatch, dontShowLessonReadyAgain, lessonReadyMuted, migrateLessonReadyMute, readApprovalRequestFacts, readLessonFacts, readSourceSetFacts,
   type LessonReadySetting, type LibraryWatchAction,
 } from "./library-watch.js";
 
@@ -106,6 +114,7 @@ const LAST_LESSON_KEY = "studium.lastLesson";
 /** BN-1: the learner chose « Don't show again » on a lesson-ready notice, before studium.notifyLessonReady existed (or
  * when the user settings could not be written): moved into that setting at start. */
 const LESSON_READY_MUTED_KEY = "studium.lessonReadyMuted";
+const LAST_APPROVAL_REVIEWER_KEY = "studium.lastApprovalReviewer";
 /** Review finding 4: the setting « Don't show again » turns off, so the learner can turn the notices back on. */
 const NOTIFY_LESSON_READY = "notifyLessonReady";
 /** BN-1: the lesson versions already announced, shared by every window (each runs its own watcher). */
@@ -156,6 +165,9 @@ class StudiumCoursesTreeProvider extends StudiumTreeProvider {
   override getTreeItem(node: TreeNode): vscode.TreeItem {
     const item = super.getTreeItem(node);
     item.description = node.description;
+    const libraryCourse = node.id.startsWith("library:")
+      || (node.id.startsWith("course:") && this.safeDiscoverContents().coursesSource === "library");
+    if (libraryCourse) item.contextValue = "studiumLibraryLesson";
     return item;
   }
 
@@ -222,6 +234,8 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("studium.forgetMyData", () => forgetMyData(context)),
     // Route A, lot 1: a lesson file (.studium.zip) downloaded from a course page, from the explorer menu or a dialog.
     vscode.commands.registerCommand("studium.importLesson", (resource?: unknown) => importLesson(context, resource)),
+    vscode.commands.registerCommand("studium.approveLesson", (item?: unknown) => approveLibraryLesson(context, item)),
+    vscode.commands.registerCommand("studium.packLesson", (item?: unknown) => packLibraryLesson(context, item)),
     vscode.commands.registerCommand("studium.connectMoodle", () => connectMoodle()),
     // A harness (Codex, Claude Code) hands a lesson over with `code --open-url vscode://<id>/open?bundle=…`.
     vscode.window.registerUriHandler({ handleUri: (uri) => handleLessonUri(context, uri) }),
@@ -318,6 +332,7 @@ function setUpLibraryWatch(context: vscode.ExtensionContext, library: string) {
     library,
     readLesson: readLessonFacts,
     readSourceSet: readSourceSetFacts,
+    readApprovalRequest: readApprovalRequestFacts,
     now: () => Date.now(),
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
@@ -330,6 +345,8 @@ function setUpLibraryWatch(context: vscode.ExtensionContext, library: string) {
     act: (action) => {
       if (action.kind === "refresh") treeProvider?.refresh();
       else if (action.kind === "status") applyStudyStatus();
+      else if (action.kind === "approval_request") void approveLibraryLesson(context, undefined, action.request)
+        .finally(() => watch.approvalWindowClosed(action.request.course_id));
       else void announceLesson(context, library, action, noticeSetting);
     },
   });
@@ -348,6 +365,7 @@ function setUpLibraryWatch(context: vscode.ExtensionContext, library: string) {
   const lessons = watchLibrary("*/lesson.json", (path) => watch.lessonEvent(path));
   context.subscriptions.push(lessons.onDidDelete(() => treeProvider?.refresh()));
   watchLibrary("_sources/*.json", (path) => watch.sourcesEvent(path));
+  watchLibrary("_approvals/*.request.json", (path) => watch.approvalRequestEvent(path));
   watchLessonsFolder(context, library);
   context.subscriptions.push(
     { dispose: () => { watch.dispose(); if (libraryWatch === watch) libraryWatch = undefined; lessonsFolderWatcher?.dispose(); } },
@@ -518,6 +536,171 @@ async function openThisLesson(context: vscode.ExtensionContext, resource?: unkno
   const result = checkLessonPath(uri.fsPath, existsSync);
   if (!result.ok) { reportLessonPathError(result); return; }
   await openLesson(context, result.bundleRef, "lesson", { bundlesRoot: result.bundlesRoot });
+}
+
+interface LibraryLessonTarget { courseId: string; lessonDir: string; bundleRef: string }
+
+function contextLessonRef(item: unknown, context: vscode.ExtensionContext): string | undefined {
+  if (typeof item !== "object" || item === null) return undefined;
+  const node = item as { id?: unknown; args?: unknown[] };
+  const ref = typeof node.args?.[0] === "string" ? node.args[0] : undefined;
+  if (!ref) return undefined;
+  if (typeof node.id === "string" && node.id.startsWith("library:")) return ref;
+  if (typeof node.id === "string" && node.id.startsWith("course:") && libraryRoot
+    && sameFolder(resolveLessonBundlesRoot(context), libraryRoot)) return ref;
+  return undefined;
+}
+
+/** A palette choice or Lessons-view item, constrained to one direct lesson folder in this person's library. */
+async function pickLibraryLesson(context: vscode.ExtensionContext, item?: unknown, courseId?: string): Promise<LibraryLessonTarget | null> {
+  const library = libraryRoot;
+  if (!library) return null;
+  let bundleRef = courseId ? `${courseId}/lesson.json` : contextLessonRef(item, context);
+  if (!bundleRef) {
+    const lessons = discoverCoursesInRoot(library).filter((lesson) => /^[^/]+\/lesson\.json$/.test(lesson.ref));
+    const picked = await vscode.window.showQuickPick(lessons.map((lesson) => ({
+      label: lesson.title,
+      description: lesson.target,
+      detail: lesson.ref,
+      ref: lesson.ref,
+    })), {
+      title: extensionLocale === "fr" ? "Choisir une leçon de votre bibliothèque" : "Choose a lesson from your library",
+      placeHolder: extensionLocale === "fr" ? "La leçon à approuver ou empaqueter" : "The lesson to approve or pack",
+      matchOnDescription: true,
+      matchOnDetail: true,
+    });
+    bundleRef = picked?.ref;
+  }
+  const match = /^([a-z0-9][a-z0-9._-]{0,63})\/lesson\.json$/.exec(bundleRef ?? "");
+  if (!match) return null;
+  const lessonDir = join(library, match[1]!);
+  if (!existsSync(join(lessonDir, "lesson.json"))) return null;
+  return { courseId: match[1]!, lessonDir, bundleRef: bundleRef! };
+}
+
+function lessonLocale(lessonDir: string): Locale {
+  try {
+    const raw = JSON.parse(readFileSync(join(lessonDir, "lesson.json"), "utf8")) as Json;
+    return localeFromLanguage(raw?.metadata?.language === "fr" ? "fr" : raw?.metadata?.language === "en" ? "en" : extensionLocale);
+  } catch {
+    return extensionLocale;
+  }
+}
+
+function writeApprovalOutcome(library: string, result: ApprovalResult): void {
+  const path = approvalResultPath(library, result.course_id);
+  const temp = `${path}.${randomBytes(8).toString("hex")}.tmp`;
+  mkdirSync(join(library, "_approvals"), { recursive: true });
+  try {
+    writeFileSync(temp, JSON.stringify(result) + "\n", { flag: "wx" });
+    renameSync(temp, path);
+  } finally {
+    rmSync(temp, { force: true });
+  }
+}
+
+async function packFacts(lessonDir: string) {
+  const checked = await checkApprovable(lessonDir);
+  const approval = await readApproval(lessonDir, checked.lessonSha256);
+  if (!approval.recorded) throw new LessonPackError("approval_missing", "approval.json is missing");
+  if (!approval.matches) throw new LessonPackError("approval_stale", "approval.json does not match lesson.json");
+  if (!approval.reviewer || !approval.reviewed_at) {
+    throw new LessonPackError("approval_incomplete", "approval.json has no reviewer or review date");
+  }
+  return {
+    title: checked.bundle.metadata.title,
+    reviewer: approval.reviewer,
+    reviewedAt: approval.reviewed_at,
+    draftedWithAi: draftedByOf(checked.bundle.metadata) === "agent",
+  };
+}
+
+function approvalDeps(context: vscode.ExtensionContext, library: string): LessonApproveDeps {
+  return {
+    checkApprovable,
+    sceneHoldsKey,
+    showApprovalWarning: async (warning: ApprovalWarning) => {
+      const labels = warning.actions.map((action) => action.label) as [string, string];
+      const chosen = await vscode.window.showWarningMessage(warning.message, { modal: true, detail: warning.detail }, ...labels);
+      return warning.actions.find((action) => action.label === chosen)?.id;
+    },
+    openLesson: async (lessonPath) => {
+      const ref = relative(library, lessonPath).split(sep).join("/");
+      await openLesson(context, ref, "lesson", { bundlesRoot: library });
+    },
+    askReviewer: async (prompt: ReviewerPrompt) => vscode.window.showInputBox({
+      title: prompt.title,
+      prompt: prompt.prompt,
+      value: prompt.value,
+      ignoreFocusOut: true,
+      validateInput: (value) => {
+        const validation = prompt.validateInput(value);
+        if (!validation) return undefined;
+        return {
+          message: validation.message,
+          severity: validation.severity === "information"
+            ? vscode.InputBoxValidationSeverity.Info
+            : vscode.InputBoxValidationSeverity.Error,
+        };
+      },
+    }),
+    rememberReviewer: (reviewer) => context.globalState.update(LAST_APPROVAL_REVIEWER_KEY, reviewer),
+    approveLesson: async (options) => {
+      libraryWatch?.markOwn(join(options.lessonDir, "lesson.json"));
+      return approveLesson(options);
+    },
+    writeLessonFile,
+    readPackFacts: packFacts,
+    packInstruction,
+    showPacked: async (notice: PackedNotice) => {
+      const labels = notice.actions.map((action) => action.label) as [string, string];
+      const chosen = await vscode.window.showInformationMessage(notice.message, { detail: notice.detail }, ...labels);
+      return notice.actions.find((action) => action.label === chosen)?.id;
+    },
+    showFile: (path) => vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(path)),
+    copyText: (value) => vscode.env.clipboard.writeText(value),
+    showError: async (message) => { await vscode.window.showErrorMessage(message); },
+    makeApprovalResult: (courseId, outcome, decidedAt) => approvalResult(courseId, outcome, decidedAt),
+    recordApprovalResult: (result) => writeApprovalOutcome(library, result as ApprovalResult),
+    now: () => new Date(),
+  };
+}
+
+async function approveLibraryLesson(context: vscode.ExtensionContext, item?: unknown, request?: ApprovalRequest): Promise<void> {
+  const library = libraryRoot;
+  if (!library) return;
+  const target = await pickLibraryLesson(context, item, request?.course_id);
+  if (!target) return;
+  const locale = lessonLocale(target.lessonDir);
+  try {
+    const outcome = await runLessonApproval({
+      lessonDir: target.lessonDir,
+      outDir: outboxRoot(studiumHomeDir ?? studiumHome(process.env, homedir())),
+      locale,
+      toolVersion: String(context.extension.packageJSON?.version ?? "unknown"),
+      previousReviewer: context.globalState.get<string>(LAST_APPROVAL_REVIEWER_KEY) ?? "",
+      ...(request ? { request } : {}),
+    }, approvalDeps(context, library));
+    if (outcome.status === "approved") treeProvider?.refresh();
+  } catch (error) {
+    void vscode.window.showErrorMessage(locale === "fr"
+      ? "Studium : le résultat de l'approbation n'a pas pu être enregistré."
+      : "Studium: the approval result could not be recorded.");
+    resolveLogSink()(`[studium] approval result failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+async function packLibraryLesson(context: vscode.ExtensionContext, item?: unknown): Promise<void> {
+  const library = libraryRoot;
+  if (!library) return;
+  const target = await pickLibraryLesson(context, item);
+  if (!target) return;
+  const outcome = await runLessonPack({
+    lessonDir: target.lessonDir,
+    outDir: outboxRoot(studiumHomeDir ?? studiumHome(process.env, homedir())),
+    locale: lessonLocale(target.lessonDir),
+  }, approvalDeps(context, library));
+  if (outcome.status === "packed") treeProvider?.refresh();
 }
 
 /**

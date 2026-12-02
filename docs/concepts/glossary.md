@@ -44,7 +44,7 @@ The terms you will meet in Studium's documentation, interfaces and tool results,
 | Run manifest | What a reproduction must produce and check, without the expected values. | [Scene types](scene-types.md#reproduction) |
 | Scene | One step of a lesson; there are 13 types. | [Scene types](scene-types.md) |
 | Self-rating | The learner's own rating of recall (again, hard, good, easy). Schedules reviews; never moves mastery. | [Learner model](learner-model.md#self-rating) |
-| Self-study lesson | A lesson written for oneself, by the learner or an agent (`mode: self_study`). Cannot receive teacher approval. | [Self-study from references](../tutorials/self-study-from-references.md) |
+| Self-study lesson | A lesson written for oneself, by the learner or an agent (`mode: self_study`). One an assistant drafted can be approved by its teacher in VS Code and then becomes a teacher lesson; one a learner wrote for themself cannot. | [Self-study from references](../tutorials/self-study-from-references.md) |
 | Stability | In FSRS, the number of days after which recall falls to the target of 0.9. | [Learner model](learner-model.md#retention-fsrs) |
 | Study plan | `get_study_plan`: reviews due, concepts to relearn, lessons in progress and the next lesson, across all lessons. | [Review over time](../learn/review-over-time.md) |
 | Trust calibration | How far a learner over-trusts or over-distrusts a flawed AI reading of a real executed result. | [Learner model](learner-model.md#trust-in-ai-output) |

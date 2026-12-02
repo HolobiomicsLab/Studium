@@ -84,7 +84,7 @@ temps écoulé depuis le début de la session.
 
 <!-- BEGIN GENERATED: mcp-tools (tools/docs/gen-mcp-tools.mjs; do not edit by hand) -->
 
-The server registers 46 tools.
+The server registers 47 tools.
 
 | Tool | Group | Summary |
 |---|---|---|
@@ -134,6 +134,7 @@ The server registers 46 tools.
 | [moodle_status](#moodle_status) | Moodle | List the Moodle sites the person connected Studium to: site, their name there, Moodle release, whether the Studium plugin is there, the functions the site la... |
 | [publish_lesson_to_moodle](#publish_lesson_to_moodle) | Moodle | Put an approved Studium lesson file into a section of the person's own Moodle course, as a hidden File resource that carries the import instruction for stude... |
 | [publish_quiz_to_moodle](#publish_quiz_to_moodle) | Moodle | Turn the quiz scenes of an approved Studium lesson file into a hidden quiz in a section of the person's own Moodle course, graded by Moodle; the site needs t... |
+| [request_lesson_approval](#request_lesson_approval) | Other tools (other) | Ask the Studium VS Code extension to show the person an approval window for one lesson in their personal library. |
 
 ## Study tools
 
@@ -660,6 +661,16 @@ Turn the quiz scenes of an approved Studium lesson file into a hidden quiz in a 
 | `name` | string (1–255 chars) | no | the quiz's name in the course; « &lt;lesson title&gt; — quiz » by default |
 | `preview` | boolean | no | check everything and say what would be published, writing nothing |
 | `expected_sha256` | string, matches `^[0-9a-fA-F]{64}$` | no | the lesson.archive_sha256 the preview returned: the file is published only if it is still that file |
+
+## Other tools (other)
+
+### request_lesson_approval
+
+Ask the Studium VS Code extension to show the person an approval window for one lesson in their personal library. This tool does not approve a lesson and never writes lesson.json or approval.json. The person must confirm in VS Code. Without VS Code open with the Studium extension, nothing will happen. An automatic assistant approval setting does not change that. Call again to read the outcome, and never tell the person the lesson is approved before the returned status is approved. After declined, call again only if the person asks. It returns pending, declined, or approved only when an on-disk approval.json matches the current lesson.json.
+
+| Field | Type | Required |
+|---|---|---|
+| `course_id` | string (1–64 chars) | yes |
 
 ## Prompts
 

@@ -4,6 +4,11 @@ English · [Français](publish-to-moodle.fr.md)
 
 When your Moodle site has the Studium plugin, your assistant can put a lesson you approved into one of your courses, as a hidden file, and turn its quiz questions into a hidden Moodle quiz. You ask in the conversation, you see what will be published first, and showing the item to students stays your own gesture in Moodle.
 
+The same conversation can now go from an assistant draft to that hidden resource without a terminal. Ask
+the assistant to prepare the lesson for your students; it requests your approval in VS Code. After you
+review, type your name and approve, Studium creates the lesson file and the assistant can preview its
+publication. The request itself approves nothing.
+
 This is optional. Without the plugin, hand the lesson file out yourself: see [Share a lesson through your course platform](share-through-your-course-platform.md).
 
 ## Before you start
@@ -11,7 +16,7 @@ This is optional. Without the plugin, hand the lesson file out yourself: see [Sh
 - **The Studium plugin on the site.** It is a Moodle plugin, « the Studium plugin for Moodle (local_studium) », installed by the site's administrators. It is not published anywhere yet, so no site has it unless its administrators installed it themselves. What it does is in [The Studium plugin for Moodle: a page for IT](../start/moodle-plugin-for-it.md); send them that page.
 - **A role that edits the course.** You must be an editing teacher of the course (or a manager). A student and a non-editing teacher are refused.
 - **Studium connected through the plugin.** Connect the site as [Connect Studium to your Moodle site](connect-a-moodle-site.md#with-the-studium-plugin) describes. A connection made before the plugin was installed, or with `--mobile`, does not publish: connect again.
-- **A lesson you approved and packed.** The assistant takes the `.studium.zip` file that `pack` wrote: see [Share a lesson through your course platform](share-through-your-course-platform.md#1-pack-the-lesson). It checks the file itself: the approval must be recorded, complete and match the exact lesson in the file. A folder, a `lesson.json`, an unapproved or edited lesson and a self-study lesson are refused.
+- **A lesson you approved and packed.** In VS Code, **Studium: Approve a Lesson for My Students…** approves an assistant draft and creates the `.studium.zip`; **Studium: Create the Lesson File…** writes it again later. The command-line `pack` route also remains available: see [Share a lesson through your course platform](share-through-your-course-platform.md#1-pack-the-lesson). The publishing tool checks the file itself: the approval must be recorded, complete and match the exact lesson in the file. A folder, a `lesson.json`, an unapproved or edited lesson and a self-study lesson are refused.
 
 ## Publish a lesson
 
@@ -48,7 +53,7 @@ Ask for the quiz of the same lesson file: « Publish the quiz of this lesson in 
 | What the assistant says | Meaning and what to do |
 |---|---|
 | `plugin_missing` | The site has no Studium plugin, or it was installed after you connected: connect again, or share the file by hand |
-| `not_a_lesson_file`, `no_approval`, `stale_approval`, `incomplete_approval`, `self_study`, `too_large` | The file is not an approved, packed lesson: approve again and pack again |
+| `not_a_lesson_file`, `no_approval`, `stale_approval`, `incomplete_approval`, `self_study`, `too_large` | The file is not an approved, packed lesson: for an assistant draft, approve it in VS Code; otherwise approve again, then create the file again |
 | `not_a_pack_file` | The file holds something other than what `pack` writes, so it may carry other data: pack the lesson again and publish that file |
 | `writes_disabled` | The site's administrators switched « Allow Studium to add resources » off |
 | `permission_denied` | You are not an editing teacher of that course; the message names what you lack |
@@ -69,5 +74,7 @@ Every call is a call of Moodle's web service for your account, logged by the sit
 
 - The plugin is not published anywhere yet and is installed by hand.
 - Tried only on local Moodle 5.3.1 and 5.0.12 sites with invented accounts. **Never on an institution's site**: ask the institution's IT first.
+- One person tried the VS Code approval window on screen once, on macOS; this route has not been tried with
+  a real class.
 - It writes a file and a quiz, nothing else: no grade, no setting, no student data. It reads and writes only what your own Moodle rights allow.
 - The assistant's own provider receives whatever the assistant reads, as with any source: see [Privacy and limits](../concepts/privacy-and-limits.md).

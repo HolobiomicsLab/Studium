@@ -379,7 +379,9 @@ REFUSAL_TEXT = {
         "bundle_not_object": "LessonBundle root must be an object",
         "self_study": (
             "self-study bundles cannot receive teacher approval; to approve this lesson for a class, "
-            "rebuild it through prepare, check and bundle (the teacher route), fill it, then approve"
+            "an assistant-drafted lesson can instead be approved in VS Code with "
+            "Studium: Approve a Lesson for My Students…; otherwise rebuild it through prepare, check "
+            "and bundle (the teacher route), fill it, then approve"
         ),
         "placeholders": "cannot approve: {count} placeholder(s) remain ({first})",
         "lint_errors": "cannot approve: bundle lint reported {count} ERROR finding(s)",
@@ -419,8 +421,9 @@ REFUSAL_TEXT = {
         "bundle_not_object": "la racine du LessonBundle doit être un objet",
         "self_study": (
             "une leçon d’auto-apprentissage ne peut pas recevoir d’approbation enseignante\u202f; pour "
-            "l’approuver pour une classe, reconstruisez-la par prepare, check et bundle (la voie "
-            "enseignante), complétez-la, puis approuvez-la"
+            "une leçon rédigée par un assistant peut à la place être approuvée dans VS Code avec "
+            "Studium\u00a0: Approuver une leçon pour mes étudiants…\u202f; sinon, reconstruisez-la par "
+            "prepare, check et bundle (la voie enseignante), complétez-la, puis approuvez-la"
         ),
         "placeholders": "approbation impossible\u00a0: {count} marque(s) TODO restante(s) ({first})",
         "lint_errors": "approbation impossible\u00a0: le lint du bundle a signalé {count} erreur(s) (ERROR)",
@@ -2757,6 +2760,7 @@ PACK_TEXT = {
         "instruction": (
             "Lesson: {title}\n"
             "Validated by {reviewer} on {date}. Lesson fingerprint: {fingerprint}.\n"
+            "{draft_notice}"
             "\n"
             "1. Install VS Code, then the Studium extension ({marketplace}).\n"
             "2. Download {file} from this course page.\n"
@@ -2765,6 +2769,7 @@ PACK_TEXT = {
             "In the Studium pane the lesson plays on your computer and your answers stay there. "
             "If you use an AI assistant with it, that assistant's provider receives what the assistant reads."
         ),
+        "agent_drafted_line": "Drafted with an AI assistant.",
         "no_approval": "no approval.json next to {path}: run approve first",
         "stale_approval": "approval.json does not match {path} (edited since approval, or not its approval): run approve again",
         "bad_bundle_id": "bundle_id {bundle_id!r} cannot name a file (letters, digits, . _ - only; at most 100)",
@@ -2795,6 +2800,7 @@ PACK_TEXT = {
         "instruction": (
             "Leçon : {title}\n"
             "Validée par {reviewer} le {date}. Empreinte de la leçon : {fingerprint}.\n"
+            "{draft_notice}"
             "\n"
             "1. Installez VS Code, puis l'extension Studium ({marketplace}).\n"
             "2. Téléchargez {file} depuis cette page de cours.\n"
@@ -2804,6 +2810,7 @@ PACK_TEXT = {
             "Dans le volet Studium, la leçon se joue sur votre ordinateur et vos réponses y restent. "
             "Si vous y associez un assistant d'IA, le fournisseur de cet assistant reçoit ce que l'assistant lit."
         ),
+        "agent_drafted_line": "Rédigée avec un assistant d'IA.",
         "no_approval": "pas d'approval.json à côté de {path} : lancez d'abord approve",
         "stale_approval": "approval.json ne correspond pas à {path} (modifié depuis l'approbation) : relancez approve",
         "bad_bundle_id": "bundle_id {bundle_id!r} ne peut pas nommer un fichier (lettres, chiffres, . _ - ; 100 au plus)",
@@ -3130,11 +3137,14 @@ def pack_lesson(
     sha = _sha256(lesson_bytes)
     reviewer = reviewer.strip()
     date = reviewed_at.strip()[:10]
+    authoring = metadata.get("authoring")
+    is_agent_drafted = isinstance(authoring, dict) and authoring.get("drafted_by") == "agent"
 
     def instruction_for(file: str) -> str:
+        draft_notice = f"{PACK_TEXT[text_language]['agent_drafted_line']}\n" if is_agent_drafted else ""
         return PACK_TEXT[text_language]["instruction"].format(
             title=_plain_line(metadata["title"]), reviewer=_plain_line(reviewer), date=_plain_line(date),
-            fingerprint=sha[:12], marketplace=MARKETPLACE_URL, file=file,
+            fingerprint=sha[:12], marketplace=MARKETPLACE_URL, file=file, draft_notice=draft_notice,
         )
 
     partial = target.with_name(f".{target.name}.{uuid.uuid4().hex[:8]}.part")
@@ -3266,8 +3276,10 @@ def _add_approve_parser(commands: Any) -> None:
             "lesson.json bytes. The lesson's content is kept, but the file is rewritten: "
             "validated_by and validated_at are rewritten (your name, the time of approval) and "
             "the JSON is normalized (keys sorted, standard indentation), so its SHA-256 changes "
-            "once. Any later edit to lesson.json makes the approval stale. Self-study bundles "
-            "cannot be approved: rebuild them through prepare, check and bundle (the teacher route)."
+            "once. Any later edit to lesson.json makes the approval stale. This command refuses "
+            "self-study bundles. An assistant-drafted lesson can instead be approved in VS Code with "
+            "Studium: Approve a Lesson for My Students…; otherwise rebuild it through prepare, check "
+            "and bundle (the teacher route)."
         ),
     )
     approve.add_argument("--bundle", type=Path, required=True, metavar="LESSON_JSON")

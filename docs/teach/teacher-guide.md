@@ -23,14 +23,14 @@ assistant guide you through it, load the `studium-teacher` skill (see [skills](.
 | Prepare | Choose a question, an audience and the sources you may use | A pilot plan | [below](#prepare-the-activity) |
 | Author | Have your assistant draft the lesson from captured passages | A checked draft | [Author a lesson](author-a-lesson.md) |
 | Review | Read the plan, the quotes, the keys and the provenance | Your corrections | [Review and approve](review-and-approve.md) |
-| Approve | Record your decision for the exact lesson file | `approval.json` | [Review and approve](review-and-approve.md#approve-the-exact-file) |
+| Approve | Record your decision for the exact lesson file | `approval.json` and a lesson file to share | [Review and approve](review-and-approve.md#approve-in-vs-code-without-a-terminal) |
 | Distribute | Give students the lesson folder | Lessons in their library | [below](#distribute-a-lesson) |
 | Follow a class | Read class-level aggregates, never a single student | A class report | [Follow a class](follow-a-class.md) |
 | Moderate | Review what learners propose to add | Community items | [Learner contributions](learner-contributions.md) |
 
-Approval also writes a receipt of the items you opened and your verdict on each graded item. To send a
-lesson back without approving it, record a returned receipt instead; see
-[Review and approve](review-and-approve.md#approve-the-exact-file).
+Command-line approval also writes a receipt of the items you opened and your verdict on each graded item.
+Approval in VS Code writes no review receipt. To send a lesson back without approving it, record a returned
+receipt instead; see [Review and approve](review-and-approve.md#approve-the-exact-file).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/teacher-library-dark.png">
@@ -47,6 +47,11 @@ lesson back without approving it, record a returned receipt instead; see
    [harnesses](../start/harnesses.md). No extra model provider is needed to author through it.
 4. Follow the [literature to course tutorial](../tutorials/literature-to-course.md) once,
    on the shipped example, before using your own material.
+
+For the no-terminal route, ask your assistant to prepare its draft for your students. Its
+`request_lesson_approval` call approves nothing: VS Code shows the lesson facts and asks you to review,
+then to approve with your name. You can also start the window yourself with **Studium: Approve a Lesson for
+My Students…** from the Command Palette or a lesson's context menu.
 
 ## Prepare the activity
 
@@ -86,8 +91,8 @@ For a class:
 - start with a few students and check the session on their machines (bundle access, display,
   language, behaviour when the model or the network is unavailable, export);
 - give written instructions and a fallback if the assistant account or the internet fails;
-- the VS Code package makes the lesson pane easy to install, but it does not distribute or
-  validate lessons for you.
+- the VS Code package makes the lesson pane easy to install and can record your approval and create the
+  lesson file, but it does not distribute the file for you.
 
 To give students the lesson from your course page, in Moodle or any platform that carries a file and a
 text, pack it into one `.studium.zip` file that students import in VS Code: see
@@ -122,5 +127,7 @@ and the [concept map's teacher viewpoint](../learn/concept-map.md#the-teacher-vi
 - Technical checks (schema, exact quotes, lint) are not a pedagogical review; an exact quote can
   still be misread.
 - The approval record names the reviewer you type; Studium does not authenticate it.
+- The VS Code approval window has automated coverage, and one person tried it on screen once, on macOS;
+  this route has not been tried with a real class.
 - The dashboard, Observatory and analytics services are local tools without login; do not expose
   them on the internet.

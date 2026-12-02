@@ -115,7 +115,7 @@ A teacher records approval of a finished lesson with:
 .venv/bin/python tools/experience_packet.py approve --bundle path/to/lesson.json --validated-by "Teacher name"
 ```
 
-The command refuses a lesson with remaining placeholders, with lint errors, or in self-study mode (which includes lessons drafted with `create_lesson`). It sets `validated_by` and `validated_at`, then writes `approval.json` (schema `studium-approval/1`) next to the lesson with the SHA-256 of the exact bytes of `lesson.json`, the reviewer, the date, an optional checklist (`--checklist KEY=VALUE ...`) and the lint summary.
+The command refuses a lesson with remaining placeholders, with lint errors, or in self-study mode (which includes lessons drafted with `create_lesson`). It sets `validated_by` and `validated_at`, then writes `approval.json` (schema `studium-approval/1`) next to the lesson with the SHA-256 of the exact bytes of `lesson.json`, the reviewer, the date, an optional checklist (`--checklist KEY=VALUE ...`) and the lint summary. A self-study lesson an assistant drafted becomes a teacher lesson when its teacher approves it in VS Code ([Review and approve](../teach/review-and-approve.md#approve-in-vs-code-without-a-terminal)); one a learner wrote for themself cannot be approved.
 
 The server reads the record and reports `approval.matches`: any edit to `lesson.json` after approval makes it false. A lesson distributed as a `.zip` carries its record as the member `approval.json`, bound to the bytes of the member `lesson.json`. The record is a file anyone with write access can edit; it documents a review, it is not a signature. Teachers can inspect a draft without seeing its keys with the MCP tool `review_lesson`. See [Review and approve](../teach/review-and-approve.md).
 

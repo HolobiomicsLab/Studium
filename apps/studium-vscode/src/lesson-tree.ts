@@ -119,7 +119,7 @@ function courseNode(course: LessonCourse, isCurrent: boolean, locale: Locale, pr
     label: course.title,
     description: `${courseDescription(course)}${progressSuffix(progress, locale)}`,
     icon: isCurrent ? "check" : "book",
-    tooltip: `${course.ref}\n${approvalLabel(course.approval, locale)}${current}`,
+    tooltip: `${course.ref}\n${approvalLabel(course.approval, locale, course.draftedByAgent)}${current}`,
     command: "studium.openLesson",
     args: [course.ref],
   };

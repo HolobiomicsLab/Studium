@@ -1,0 +1,9 @@
+Lesson: Les orbitales
+Validated by Élise Dumont on 2026-11-27. Lesson fingerprint: 0123456789ab.
+Drafted with an AI assistant.
+
+1. Install VS Code, then the Studium extension (https://marketplace.visualstudio.com/items?itemName=holobiomicslab.studium-vscode).
+2. Download chem-l1.studium.zip from this course page.
+3. In VS Code, open the Studium view, choose "Import a lesson file" and select the downloaded file.
+
+In the Studium pane the lesson plays on your computer and your answers stay there. If you use an AI assistant with it, that assistant's provider receives what the assistant reads.

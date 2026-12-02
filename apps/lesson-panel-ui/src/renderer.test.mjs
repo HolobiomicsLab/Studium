@@ -1048,3 +1048,15 @@ test("resume brings back the current step with its half-typed answer, and the fo
   assert.equal(doc.activeElement, doc.querySelector(".scene-title"), "the focus goes back to the scene");
   dom.window.close();
 });
+
+test("a validated lesson an AI assistant drafted says both: who drafted it and who validated it", () => {
+  const words = { ...WORDS, pane_voice_ai_validated_by: "Lesson drafted with an AI assistant, validated by {name}", pane_voice_ai_validated: "Lesson drafted with an AI assistant, validated by a teacher" };
+  const chip = (scene) => {
+    const dom = mount();
+    dom.window.renderView(view({ ...V2, strings: words, voices: { scene } }));
+    return text(dom.window.document.querySelector(".voice-scene"));
+  };
+  assert.equal(chip({ kind: "author", name: "Prof. Test", reviewed: true, drafted_by: "agent" }), "Lesson drafted with an AI assistant, validated by Prof. Test");
+  assert.equal(chip({ kind: "author", name: null, reviewed: true, drafted_by: "agent" }), "Lesson drafted with an AI assistant, validated by a teacher");
+  assert.equal(chip({ kind: "author", name: "Prof. Test", reviewed: true, drafted_by: "teacher" }), "Lesson validated by Prof. Test");
+});

@@ -6,17 +6,33 @@ Vous pouvez donner à vos étudiants une leçon approuvée depuis la page de vot
 
 ## Avant de commencer
 
-- Une leçon que vous avez approuvée, avec `approval.json` à côté de `lesson.json` : voir [Relire et approuver](review-and-approve.fr.md#approuver-le-fichier-exact).
-- L'environnement Python du dépôt, où tourne `tools/experience_packet.py` (voir [Installation](../start/installation.fr.md)).
+- Une leçon que vous avez approuvée, avec `approval.json` à côté de `lesson.json` : voir [Relire et approuver](review-and-approve.fr.md).
+- Pour la voie en ligne de commande seulement, l'environnement Python du dépôt, où tourne `tools/experience_packet.py` (voir [Installation](../start/installation.fr.md)).
 - Ce dont chaque étudiant a besoin : VS Code et l'extension Studium. Pas de compte d'IA et pas de terminal : le panneau joue la leçon sans modèle ([VS Code](../start/vscode.fr.md)). Un étudiant sans VS Code a besoin de Node.js 20 ou plus récent et de deux commandes dans un terminal : voir [Sans VS Code](#sans-vs-code).
 
 ## 1. Empaqueter la leçon
+
+### Dans VS Code
+
+Dans VS Code, l'approbation crée aussitôt
+`<STUDIUM_HOME>/outbox/<bundle_id>.studium.zip`. Le message final propose **Montrer le fichier** et
+**Copier la consigne**. Si la leçon est déjà approuvée, lancez **Studium : Créer le fichier de
+leçon…** depuis la palette de commandes ou par un clic droit sur la leçon. Cette voie ne demande pas
+de terminal.
+
+Quand la leçon d'auto-apprentissage a été rédigée par votre assistant, celui-ci peut appeler
+`request_lesson_approval`. Cet outil n'approuve rien : dans la fenêtre Studium, vous choisissez
+d'abord **Relire la leçon**, puis **Approuver…**, et saisissez votre nom. Sans VS Code ouvert avec
+l'extension Studium, la demande ne produit ni approbation ni fichier.
+
+### Depuis le terminal
 
 ```bash
 .venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out .
 ```
 
 `pack` écrit `<bundle_id>.studium.zip` : `lesson.json`, `approval.json`, puis les fichiers de `assets/`, et rien d'autre (ni `reviews/`, ni `community/`, ni fichier caché comme `.DS_Store`). Il refuse une leçon dont `approval.json` manque, est incomplet ou ne correspond pas au `lesson.json` exact : approuvez de nouveau après toute modification. Il refuse aussi, sous `assets/`, un fichier que l'ordinateur d'un étudiant ne pourrait pas enregistrer (un nom avec `: * ? " < > |`, un nom de périphérique Windows comme `NUL`, deux noms qui ne diffèrent que par la casse ou les accents), un lien symbolique, plus de 2000 fichiers, un fichier de plus de 50 Mio ou plus de 200 Mio en tout ; chaque refus nomme le fichier. Les fichiers système comme `Thumbs.db` sont écartés comme les fichiers cachés. Il refuse un fichier de sortie existant sauf avec `--force`. `--language en|fr` fixe la langue de la consigne, par défaut celle de la leçon ; `--json` affiche le rapport en JSON.
+Il peut empaqueter sans changement une leçon d'abord rédigée par l'assistant, puis approuvée dans VS Code.
 
 Il affiche le fichier, le titre, qui a approuvé et quand, les 12 premiers caractères de l'empreinte de la leçon, puis le texte à coller :
 
@@ -124,4 +140,4 @@ Moodle journalise qu'un étudiant a consulté la ressource. Studium ne lui envoi
 ## Limites
 
 - Essayé : des tests automatiques de l'empaqueteur, de l'importeur et de `studium-mcp import` ; `studium-mcp import` lancé dans un terminal sous macOS, avec un `STUDIUM_HOME` temporaire, sur un fichier fait par `pack`, jusqu'à ce que `studium-mcp play` liste la leçon ; un aller-retour scripté de `pack` à l'installation, avec une empreinte identique ; sur un Moodle 5.3.1 local jetable aux réglages par défaut, avec un zip fait à la main (pas produit par `pack`) : dépôt comme ressource Fichier par un enseignant éditeur, téléchargement par un étudiant avec des octets identiques, refus sans session, un lien `vscode://` conservé dans une Étiquette et une Page. Le 28 novembre 2026, par une personne sous macOS : un fichier produit par `pack` a été déposé sur le Moodle d'une université et téléchargé deux fois avec Brave, les deux téléchargements avaient les octets de l'original, et `studium-mcp import` a accepté l'un d'eux ; un import par la palette de commandes et la boîte de choix de fichier dans une vraie fenêtre VS Code, avec l'extension construite depuis la branche de développement.
-- Non essayé : le paquet SCORM ailleurs que sur un Moodle 5.1.9 local, un Chamilo 1.11.42 local, un Open edX local et SCORM Cloud (voir [Ou donner un paquet SCORM](#ou-donner-un-paquet-scorm)), l'entrée du clic droit et le remplacement d'une leçon dans une vraie fenêtre VS Code (des pilotes les ont exercés avec un faux VS Code), un clic sur un lien `vscode://` dans un vrai navigateur, Safari, une autre version de Moodle (la version du site de cette université n'a pas été vue) ou un site qui restreint les types de fichiers, un ENT ou Teams, `studium-mcp import` sous Windows ou Linux, VS Code sous Windows ou Linux, une classe.
+- Non essayé : le paquet SCORM ailleurs que sur un Moodle 5.1.9 local, un Chamilo 1.11.42 local, un Open edX local et SCORM Cloud (voir [Ou donner un paquet SCORM](#ou-donner-un-paquet-scorm)) ; l'entrée du clic droit et le remplacement d'une leçon dans une vraie fenêtre VS Code (des pilotes les ont exercés avec un faux VS Code) ; un clic sur un lien `vscode://` dans un vrai navigateur ; Safari ; une autre version de Moodle (la version du site de cette université n'a pas été vue) ou un site qui restreint les types de fichiers ; un ENT ou Teams ; `studium-mcp import` sous Windows ou Linux ; VS Code sous Windows ou Linux ; une classe.

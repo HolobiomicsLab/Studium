@@ -24,12 +24,16 @@ export interface AuthoringGuide {
 }
 
 const TEACHER_ROUTE = {
-  en: "This conversational route writes self-study lessons only (`metadata.authoring.mode: self_study`, drafted by the " +
-    "agent, `validated_by: SELF-STUDY`). A lesson for students goes through the teacher route: `tools/experience_packet.py` " +
-    "to draft, a teacher's review, then `experience_packet.py approve`, which records the approval bound to the lesson's " +
-    "fingerprint (rule 003: a human reviews before any diffusion to students). The rules below still say how to draft well.",
-  fr: "Cette voie conversationnelle écrit uniquement des leçons d'auto-apprentissage (`metadata.authoring.mode: self_study`, " +
-    "rédigées par l'agent, `validated_by: SELF-STUDY`). Une leçon pour des étudiants passe par la voie enseignant : " +
+  en: "This conversational route first writes a self-study lesson (`metadata.authoring.mode: self_study`, drafted by the " +
+    "agent, `validated_by: SELF-STUDY`). After `create_lesson`, a teacher can approve an assistant-drafted lesson for " +
+    "students: `request_lesson_approval` asks the teacher to confirm in VS Code. A lesson built from an evidence packet " +
+    "keeps the evidence-folder route: `tools/experience_packet.py` to draft, a teacher's review, then " +
+    "`experience_packet.py approve`, which records the approval bound to the lesson's fingerprint (rule 003: a human " +
+    "reviews before any diffusion to students). The rules below still say how to draft well.",
+  fr: "Cette voie conversationnelle écrit d'abord une leçon d'auto-apprentissage (`metadata.authoring.mode: self_study`, " +
+    "rédigée par l'agent, `validated_by: SELF-STUDY`). Après `create_lesson`, un enseignant peut approuver pour ses " +
+    "étudiants une leçon rédigée par l'assistant : `request_lesson_approval` demande à l'enseignant de confirmer dans VS " +
+    "Code. Une leçon construite à partir d'un paquet de preuves continue de suivre la voie du dossier de preuves : " +
     "`tools/experience_packet.py` pour rédiger, la relecture d'un enseignant, puis `experience_packet.py approve`, qui " +
     "enregistre l'approbation liée à l'empreinte de la leçon (règle 003 : une relecture humaine avant toute diffusion aux " +
     "étudiants). Les règles ci-dessous disent toujours comment bien rédiger.",

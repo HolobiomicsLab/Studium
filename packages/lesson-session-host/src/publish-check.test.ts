@@ -90,6 +90,13 @@ async function refusal(path: string): Promise<string> {
   }
   throw new Error("expected a refusal");
 }
+async function refusalMessage(path: string): Promise<string> {
+  try { await readPublishableLesson(path); } catch (error) {
+    expect(error).toBeInstanceOf(PublishCheckError);
+    return (error as PublishCheckError).message;
+  }
+  throw new Error("expected a refusal");
+}
 
 describe("readPublishableLesson", () => {
   it("returns the file's own bytes, the file name pack gives it, and the checked summary and lesson", async () => {
@@ -143,6 +150,14 @@ describe("readPublishableLesson", () => {
   it("refuses a self-study lesson even with a matching hand-made approval: self_study", async () => {
     const made = packed({ data: lesson({ authoring: { mode: "self_study" } }) });
     expect(await refusal(made.path)).toBe("self_study");
+  });
+
+  it("points an assistant draft to VS Code but keeps learner-authored self-study non-approvable", async () => {
+    const assistant = packed({ data: lesson({ authoring: { mode: "self_study", drafted_by: "agent" } }) });
+    expect(await refusalMessage(assistant.path)).toContain("Studium: Approve a Lesson for My Students…");
+    const learner = packed({ data: lesson({ authoring: { mode: "self_study", drafted_by: "learner", author_is_learner: true } }) });
+    expect(await refusalMessage(learner.path)).toContain("cannot be approved or put into a course");
+    expect(await refusalMessage(learner.path)).not.toContain("Studium: Approve a Lesson for My Students…");
   });
 
   it("lets a route A failure through with its own code", async () => {

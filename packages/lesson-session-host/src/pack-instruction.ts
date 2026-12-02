@@ -7,10 +7,14 @@
 /** The address docs/start/installation.md gives for the extension (MARKETPLACE_URL in experience_packet.py). */
 export const MARKETPLACE_URL = "https://marketplace.visualstudio.com/items?itemName=holobiomicslab.studium-vscode";
 
-export function packInstruction(a: { title: string; reviewer: string; date: string; fingerprint: string; file: string; language: "en" | "fr" }): string {
+export function packInstruction(a: {
+  title: string; reviewer: string; date: string; fingerprint: string; file: string; language: "en" | "fr";
+  draftedWithAi?: boolean;
+}): string {
   if (a.language === "fr") {
     return "Leçon : " + a.title + "\n"
       + "Validée par " + a.reviewer + " le " + a.date + ". Empreinte de la leçon : " + a.fingerprint + ".\n"
+      + (a.draftedWithAi ? "Rédigée avec un assistant d'IA.\n" : "")
       + "\n"
       + "1. Installez VS Code, puis l'extension Studium (" + MARKETPLACE_URL + ").\n"
       + "2. Téléchargez " + a.file + " depuis cette page de cours.\n"
@@ -22,6 +26,7 @@ export function packInstruction(a: { title: string; reviewer: string; date: stri
   }
   return "Lesson: " + a.title + "\n"
     + "Validated by " + a.reviewer + " on " + a.date + ". Lesson fingerprint: " + a.fingerprint + ".\n"
+    + (a.draftedWithAi ? "Drafted with an AI assistant.\n" : "")
     + "\n"
     + "1. Install VS Code, then the Studium extension (" + MARKETPLACE_URL + ").\n"
     + "2. Download " + a.file + " from this course page.\n"

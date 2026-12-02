@@ -6,11 +6,24 @@ You can give students an approved lesson from your course page, in Moodle or in 
 
 ## Before you start
 
-- A lesson you have approved, with `approval.json` next to `lesson.json`: see [Review and approve](review-and-approve.md#approve-the-exact-file).
-- The Python environment of the repository, where `tools/experience_packet.py` runs (see [Installation](../start/installation.md)).
+- A lesson you have approved: see [Review and approve](review-and-approve.md). If your assistant drafted it,
+  you can approve it and create its lesson file in VS Code, without a terminal.
+- For the command-line alternative only, the Python environment of the repository, where
+  `tools/experience_packet.py` runs (see [Installation](../start/installation.md)).
 - What each student needs: VS Code and the Studium extension. No AI account and no terminal: the pane plays the lesson without a model ([VS Code](../start/vscode.md)). A student without VS Code needs Node.js 20 or later and two commands in a terminal: see [Without VS Code](#without-vs-code).
 
 ## 1. Pack the lesson
+
+### In VS Code
+
+When you approve an assistant-drafted lesson with **Studium: Approve a Lesson for My Students…**, Studium
+also writes `<bundle_id>.studium.zip` in the outbox folder of your Studium home and offers **Show the file**
+and **Copy the instruction**. The instruction says that an AI assistant drafted the lesson and names the
+person who validated it. If the lesson is already approved, run **Studium: Create the Lesson File…** from
+the Command Palette or the lesson's context menu to write the same file again. No repository checkout,
+Python environment or terminal is needed.
+
+### From the command line
 
 ```bash
 .venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out .
@@ -124,4 +137,4 @@ Moodle logs that a student viewed the resource. Studium sends it nothing, unless
 ## Limits
 
 - Tried: automated tests of the packer, the importer and `studium-mcp import`; `studium-mcp import` run in a terminal on macOS, with a temporary `STUDIUM_HOME`, on a file made by `pack`, until `studium-mcp play` listed the lesson; a scripted round trip from pack to install with identical fingerprint; on a disposable local Moodle 5.3.1 with default settings and a hand-made zip (not one made by `pack`): upload as a File resource by an editing teacher, download by a student with identical bytes, refusal without a session, a `vscode://` link kept in a Label and a Page. On 28 November 2026, by one person on macOS: a file made by `pack` was uploaded to a university's Moodle and downloaded twice with Brave, both downloads had the bytes of the original, and `studium-mcp import` accepted one of them; one import through the command palette and the file dialog in a real VS Code window, with the extension built from the development branch.
-- Not tried: the SCORM package beyond a local Moodle 5.1.9, a local Chamilo 1.11.42, a local Open edX and SCORM Cloud (see [Or give a SCORM package](#or-give-a-scorm-package)), the right-click entry and the replacement of a lesson in a real VS Code window (drivers exercised them with a fake VS Code), a click on a `vscode://` link in a real browser, Safari, another Moodle version (the version of that university's site was not seen) or a site that restricts file types, an ENT or Teams, `studium-mcp import` on Windows or Linux, VS Code on Windows or Linux, a class.
+- Not tried: the SCORM package beyond a local Moodle 5.1.9, a local Chamilo 1.11.42, a local Open edX and SCORM Cloud (see [Or give a SCORM package](#or-give-a-scorm-package)); the right-click entry and the replacement of a lesson in a real VS Code window (drivers exercised them with a fake VS Code); a click on a `vscode://` link in a real browser; Safari; another Moodle version (the version of that university's site was not seen) or a site that restricts file types; an ENT or Teams; `studium-mcp import` on Windows or Linux; VS Code on Windows or Linux; a class.

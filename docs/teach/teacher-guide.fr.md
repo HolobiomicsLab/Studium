@@ -23,13 +23,14 @@ assistant vous y accompagne, chargez le skill `studium-teacher` (voir [skills](.
 | Préparer | Choisir une question, un public et les sources autorisées | Un plan de pilote | [ci-dessous](#préparer-lactivité) |
 | Rédiger | Faire rédiger la leçon par votre assistant à partir de passages capturés | Un brouillon contrôlé | [Rédiger une leçon](author-a-lesson.fr.md) |
 | Relire | Lire le plan, les citations, les clés et la provenance | Vos corrections | [Relire et approuver](review-and-approve.fr.md) |
-| Approuver | Enregistrer votre décision pour le fichier exact | `approval.json` | [Relire et approuver](review-and-approve.fr.md#approuver-le-fichier-exact) |
+| Approuver | Enregistrer votre décision pour le fichier exact | `approval.json` et un fichier de leçon à partager | [Relire et approuver](review-and-approve.fr.md#approuver-dans-vs-code-sans-terminal) |
 | Diffuser | Remettre le dossier de la leçon aux étudiants | Des leçons dans leur bibliothèque | [ci-dessous](#diffuser-une-leçon) |
 | Suivre une classe | Lire des agrégats de classe, jamais un étudiant isolé | Un rapport de classe | [Suivre une classe](follow-a-class.fr.md) |
 | Modérer | Relire ce que les apprenants proposent d'ajouter | Des items communautaires | [Contributions des apprenants](learner-contributions.fr.md) |
 
-L'approbation écrit aussi un reçu des items que vous avez ouverts et de votre verdict sur chaque item
-évalué. Pour renvoyer une leçon sans l'approuver, enregistrez plutôt un reçu de retour ; voir
+L'approbation en ligne de commande écrit aussi un reçu des items que vous avez ouverts et de votre
+verdict sur chaque item évalué ; l'approbation dans VS Code n'en écrit pas. Pour renvoyer une leçon
+sans l'approuver, enregistrez plutôt un reçu de retour ; voir
 [Relire et approuver](review-and-approve.fr.md#approuver-le-fichier-exact).
 
 <picture>
@@ -48,6 +49,12 @@ L'approbation écrit aussi un reçu des items que vous avez ouverts et de votre 
    pour rédiger par ce biais.
 4. Faites une fois le [tutoriel de la littérature au cours](../tutorials/literature-to-course.fr.md)
    sur l'exemple fourni, avant d'utiliser vos propres matériaux.
+
+Pour la voie sans terminal, demandez à votre assistant de préparer son brouillon pour vos étudiants.
+Son appel à `request_lesson_approval` n'approuve rien : VS Code présente les faits de la leçon et
+vous demande de la relire, puis de l'approuver avec votre nom. Vous pouvez aussi ouvrir vous-même la
+fenêtre par **Studium : Approuver une leçon pour mes étudiants…**, depuis la palette de commandes ou
+le menu contextuel d'une leçon.
 
 ## Préparer l'activité
 
@@ -91,8 +98,8 @@ Pour une classe :
   affichage, langue, comportement si le modèle ou le réseau est indisponible, export) ;
 - donnez des consignes écrites et une solution de repli si le compte de l'assistant ou Internet fait
   défaut ;
-- le paquet VS Code simplifie l'installation du panneau de leçon, mais ne diffuse ni ne valide les
-  leçons à votre place.
+- le paquet VS Code simplifie l'installation du panneau de leçon, mais ne diffuse rien à votre place ;
+  l'approbation demande toujours votre confirmation et votre nom dans la fenêtre.
 
 Pour donner la leçon aux étudiants depuis la page de votre cours, dans Moodle ou toute plateforme qui
 porte un fichier et un texte, empaquetez-la en un seul fichier `.studium.zip` que les étudiants importent
@@ -128,5 +135,6 @@ classe consentante a utilisé l'interface. Pour superposer ses chiffres aux noti
 - Les contrôles techniques (schéma, citations exactes, lint) ne remplacent pas une relecture
   pédagogique ; une citation exacte peut encore être mal interprétée.
 - L'enregistrement d'approbation porte le nom que vous saisissez ; Studium ne l'authentifie pas.
+- La fenêtre d'approbation VS Code est couverte par des pilotes automatisés, et une personne l'a essayée une fois à l'écran, sur macOS ; cette voie n'a pas encore été essayée avec une classe réelle.
 - Le tableau de bord, l'Observatoire et les services d'analyse sont des outils locaux sans
   connexion ; ne les exposez pas sur Internet.

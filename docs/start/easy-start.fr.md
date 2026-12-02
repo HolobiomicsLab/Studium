@@ -63,6 +63,12 @@ fois : la barre d'état indique **Studium · leçon en préparation…**, VS Cod
 prête, et elle apparaît dans la vue **Leçons**. Jouez-la là ou dans la conversation ; les étapes sont dans
 [Apprendre avec votre assistant](../learn/learn-with-your-assistant.fr.md).
 
+Si vous êtes enseignant et préparez ce brouillon pour vos étudiants, demandez à l'assistant de le
+préparer pour eux. VS Code ouvre une fenêtre d'approbation qui propose d'abord la relecture ; après
+avoir saisi votre nom et approuvé, Studium enregistre la leçon comme leçon enseignant et crée son
+fichier `.studium.zip`. Vous pouvez aussi lancer vous-même **Studium : Approuver une leçon pour mes
+étudiants…**. La demande de l'assistant n'approuve rien sans cette confirmation.
+
 ## Vérifier que tout marche
 
 Demandez à votre assistant :
@@ -97,3 +103,4 @@ Seulement pour ces parcours, chacun décrit sur sa page :
 - L'entrée désigne le programme de VS Code et le dossier de l'extension. Après une mise à jour de
   l'extension, ouvrez VS Code une fois : il met à jour les entrées qu'il a écrites. Si vous désinstallez
   VS Code, reliez votre assistant d'une autre façon.
+- La fenêtre d'approbation est couverte par des pilotes automatisés, et une personne l'a essayée une fois à l'écran, sur macOS ; elle n'a pas encore été essayée avec une classe réelle.

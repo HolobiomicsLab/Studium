@@ -37,6 +37,8 @@ export interface LessonCourse {
   target: string;
   language: string;
   approval: ApprovalState;
+  /** Present only for metadata.authoring {mode: teacher, drafted_by: agent}. */
+  draftedByAgent?: true;
 }
 
 /** Host-neutral QuickPick item. `ref` is the bundle override opened after selection. */
@@ -97,8 +99,10 @@ export function parseApprovalState(text: string | undefined, lessonSha256: strin
 }
 
 /** The approval state in the reader's language: the line shown by the picker and the tree tooltip. */
-export function approvalLabel(approval: ApprovalState, locale: Locale = "fr"): string {
-  if (approval.state === "approved") return hostPhrase("approval_by", { reviewer: approval.reviewer }, locale);
+export function approvalLabel(approval: ApprovalState, locale: Locale = "fr", draftedByAgent = false): string {
+  if (approval.state === "approved") {
+    return hostPhrase(draftedByAgent ? "approval_by_agent" : "approval_by", { reviewer: approval.reviewer }, locale);
+  }
   return hostPhrase(approval.state === "changed" ? "approval_changed" : "approval_none", {}, locale);
 }
 
@@ -138,7 +142,7 @@ export function toLessonPickItems(courses: readonly LessonCourse[], locale: Loca
   return courses.map((course) => ({
     label: course.title,
     description: courseDescription(course),
-    detail: `${course.ref} · ${approvalLabel(course.approval, locale)}`,
+    detail: `${course.ref} · ${approvalLabel(course.approval, locale, course.draftedByAgent)}`,
     ref: course.ref,
   }));
 }
@@ -248,7 +252,11 @@ function parseCourse(ref: string, contents: string, approval: ApprovalState): Le
     const target = requiredText(metadata.target);
     const language = requiredText(metadata.language);
     if (!title || !target || !language) return null;
-    return { ref, title, target, language, approval };
+    const authoring = metadata.authoring;
+    const draftedByAgent = typeof authoring === "object" && authoring !== null && !Array.isArray(authoring)
+      && (authoring as Record<string, unknown>).mode === "teacher"
+      && (authoring as Record<string, unknown>).drafted_by === "agent";
+    return { ref, title, target, language, approval, ...(draftedByAgent ? { draftedByAgent: true as const } : {}) };
   } catch {
     return null;
   }
