@@ -127,7 +127,8 @@ Studium relit alors les octets de `lesson.json`. S'ils ont changé depuis l'ouve
 ou si le schéma, les champs à compléter ou le lint bloquent l'approbation, rien n'est écrit. Sinon,
 il transforme la leçon d'auto-apprentissage rédigée par l'assistant en leçon enseignant, conserve sa
 provenance de rédaction par l'assistant, écrit `approval.json`, puis crée
-`<STUDIUM_HOME>/outbox/<bundle_id>.studium.zip`. Le message final propose **Montrer le fichier** et
+`<STUDIUM_HOME>/outbox/<nom>.studium.zip` (l'identifiant de la leçon, `self-study-<nom>`, sans
+`self-study-`). Le message final propose **Montrer le fichier** et
 **Copier la consigne**. Pour recréer plus tard le fichier d'une leçon déjà approuvée, lancez
 **Studium : Créer le fichier de leçon…**.
 

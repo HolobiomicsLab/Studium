@@ -10,6 +10,7 @@ import {
   approvalResultPath,
   checkApprovable,
   draftedByOf,
+  lessonFileName,
   packInstruction,
   parseApprovalRequest,
   parseApprovalResult,
@@ -113,8 +114,8 @@ async function waitingRequest(library: string, courseId: string, nowMs: number):
   return requestBytes !== null && parseApprovalRequest(requestBytes, courseId, nowMs) !== null;
 }
 
-async function packedLessonPath(library: string, bundleId: string): Promise<string | null> {
-  const path = resolve(dirname(library), "outbox", `${bundleId}.studium.zip`);
+async function packedLessonPath(library: string, fileName: string): Promise<string | null> {
+  const path = resolve(dirname(library), "outbox", fileName);
   try { return (await lstat(path)).isFile() ? path : null; }
   catch { return null; }
 }
@@ -132,7 +133,7 @@ async function approvedReply(library: string, lessonDir: string, courseId: strin
   }
   if (checked.bundle.metadata.authoring?.mode === "self_study" || !approval.recorded || !approval.matches
     || !approval.reviewer || !approval.reviewed_at) return null;
-  const fileName = `${checked.bundle.bundle_id}.studium.zip`;
+  const fileName = lessonFileName(checked.bundle.bundle_id, checked.bundle.metadata.authoring?.mode);
   const fingerprint = checked.lessonSha256.slice(0, 12);
   return {
     status: "approved",
@@ -141,7 +142,7 @@ async function approvedReply(library: string, lessonDir: string, courseId: strin
     reviewer: approval.reviewer,
     reviewed_at: approval.reviewed_at,
     fingerprint,
-    lesson_file: await packedLessonPath(library, checked.bundle.bundle_id),
+    lesson_file: await packedLessonPath(library, fileName),
     instruction: packInstruction({
       title: checked.bundle.metadata.title,
       reviewer: approval.reviewer,

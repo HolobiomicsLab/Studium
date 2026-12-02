@@ -17,7 +17,8 @@ You can give students an approved lesson from your course page, in Moodle or in 
 ### In VS Code
 
 When you approve an assistant-drafted lesson with **Studium: Approve a Lesson for My Students…**, Studium
-also writes `<bundle_id>.studium.zip` in the outbox folder of your Studium home and offers **Show the file**
+also writes the lesson file in the outbox folder of your Studium home (`<name>.studium.zip`: the lesson's
+identifier, `self-study-<name>`, without `self-study-`) and offers **Show the file**
 and **Copy the instruction**. The instruction says that an AI assistant drafted the lesson and names the
 person who validated it. If the lesson is already approved, run **Studium: Create the Lesson File…** from
 the Command Palette or the lesson's context menu to write the same file again. No repository checkout,

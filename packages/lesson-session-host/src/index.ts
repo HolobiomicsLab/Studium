@@ -100,7 +100,7 @@ export {
   type LessonApprovalErrorCode, type LessonLintSummary,
 } from "./lesson-approval.js";
 export {
-  writeLessonFile, LessonPackError,
+  lessonFileName, writeLessonFile, LessonPackError,
   type LessonPackErrorCode, type WriteLessonFileOptions, type WrittenLessonFile,
 } from "./lesson-pack.js";
 export { packInstruction, MARKETPLACE_URL as PACK_MARKETPLACE_URL } from "./pack-instruction.js";

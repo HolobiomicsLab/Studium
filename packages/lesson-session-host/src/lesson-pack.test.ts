@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { inspectLessonArchiveBytes } from "./lesson-archive.js";
 import { approveLesson } from "./lesson-approval.js";
-import { assetDuplicate, LessonPackError, writeLessonFile } from "./lesson-pack.js";
+import { assetDuplicate, lessonFileName, LessonPackError, writeLessonFile } from "./lesson-pack.js";
 import { readPublishableLesson } from "./publish-check.js";
 
 const roots: string[] = [];
@@ -67,6 +67,24 @@ async function refuse(dir: string, out: string, code: string): Promise<void> {
   await expect(writeLessonFile({ lessonDir: dir, outDir: out })).rejects.toMatchObject({ name: "LessonPackError", code });
 }
 
+describe("lessonFileName", () => {
+  it("drops self-study- from the file of an assistant-created lesson a teacher approved", () => {
+    expect(lessonFileName("self-study-chimie", "teacher")).toBe("chimie.studium.zip");
+  });
+
+  it("keeps the identifier for every other lesson", () => {
+    expect(lessonFileName("chimie-l1", "teacher")).toBe("chimie-l1.studium.zip");
+    expect(lessonFileName("chimie-l1", undefined)).toBe("chimie-l1.studium.zip");
+    expect(lessonFileName("self-study-chimie", "self_study")).toBe("self-study-chimie.studium.zip");
+    expect(lessonFileName("self-study-chimie", undefined)).toBe("self-study-chimie.studium.zip");
+  });
+
+  it("keeps the identifier when what follows the prefix cannot name a file", () => {
+    expect(lessonFileName("self-study-", "teacher")).toBe("self-study-.studium.zip");
+    expect(lessonFileName("self-study-con", "teacher")).toBe("self-study-con.studium.zip");
+  });
+});
+
 describe("writeLessonFile", () => {
   it("writes Python pack's member order and fixed date, accepted unchanged by both readers", async () => {
     const { dir, out } = await approvedCourse();
@@ -84,13 +102,14 @@ describe("writeLessonFile", () => {
       bundleId: "self-study-chimie", assetCount: 2, ignoredMembers: 0,
       approval: { recorded: true, matches: true, reviewer: "Élise" },
     });
-    await expect(readPublishableLesson(written.path)).resolves.toMatchObject({ fileName: "self-study-chimie.studium.zip" });
+    expect(written).toMatchObject({ fileName: "chimie.studium.zip", bundleId: "self-study-chimie" });
+    await expect(readPublishableLesson(written.path)).resolves.toMatchObject({ fileName: "chimie.studium.zip" });
   });
 
   it("atomically replaces an existing lesson file", async () => {
     const { dir, out } = await approvedCourse();
     mkdirSync(out);
-    const path = join(out, "self-study-chimie.studium.zip");
+    const path = join(out, "chimie.studium.zip");
     writeFileSync(path, "old");
     await writeLessonFile({ lessonDir: dir, outDir: out });
     expect(readFileSync(path).subarray(0, 4).toString("hex")).toBe("504b0304");

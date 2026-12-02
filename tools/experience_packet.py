@@ -2881,6 +2881,20 @@ def _pack_member_problem(member: str) -> bool:
         return True
 
 
+PACK_SELF_STUDY_ID_PREFIX = "self-study-"
+
+
+def _pack_file_stem(bundle_id: str, metadata: dict[str, Any]) -> str:
+    """The lesson file's name without its extensions. A lesson the assistant created keeps the identifier
+    self-study-<name> after a teacher approves it in VS Code (authoring.mode "teacher"), but its file is named
+    <name>: nothing in it is self-study any more. Every other lesson, and a name that could not name a file,
+    keeps its bundle_id. Same rule as lessonFileName in packages/lesson-session-host/src/lesson-pack.ts."""
+    authoring = metadata.get("authoring")
+    is_teacher = isinstance(authoring, dict) and authoring.get("mode") == "teacher"
+    rest = bundle_id[len(PACK_SELF_STUDY_ID_PREFIX):] if bundle_id.startswith(PACK_SELF_STUDY_ID_PREFIX) else ""
+    return rest if is_teacher and rest and not _pack_bundle_id_problem(rest) else bundle_id
+
+
 def _pack_bundle_id_problem(bundle_id: Any) -> bool:
     return (
         not isinstance(bundle_id, str)
@@ -3084,8 +3098,9 @@ def _write_scorm12(
 def pack_lesson(
     *, bundle_path: Path, out: Path | None = None, language: str | None = None, force: bool = False, scorm12: bool = False
 ) -> dict[str, Any]:
-    """Write <bundle_id>.studium.zip: lesson.json, approval.json, then assets/ sorted, nothing else.
-    With scorm12, also <bundle_id>.scorm12.zip next to it (a SCORM 1.2 launcher page around that file).
+    """Write the lesson file, <stem>.studium.zip (_pack_file_stem; the bundle_id for most lessons): lesson.json,
+    approval.json, then assets/ sorted, nothing else. With scorm12, also <stem>.scorm12.zip next to it (a SCORM 1.2
+    launcher page around that file).
     Refuses (PackRefusal) unless approval.json matches the exact bytes of lesson.json; a refusal writes
     neither file. Returns the report."""
     bundle_path = bundle_path.resolve()
@@ -3127,10 +3142,11 @@ def pack_lesson(
         raise _pack_refusal(
             text_language, "total_big", size=_pack_size(total), limit=_pack_size(PACK_MAX_TOTAL_BYTES)
         )
-    name = f"{bundle_id}.studium.zip"
+    stem = _pack_file_stem(bundle_id, metadata)
+    name = f"{stem}.studium.zip"
     target = Path(out or Path.cwd())
     target = (target if not target.is_dir() else target / name).resolve()
-    scorm_target = target.with_name(f"{bundle_id}.scorm12.zip") if scorm12 else None
+    scorm_target = target.with_name(f"{stem}.scorm12.zip") if scorm12 else None
     for wanted in (target, scorm_target):
         if wanted is not None and _output_exists(wanted) and not force:
             raise _pack_refusal(text_language, "exists", path=wanted)
