@@ -6,6 +6,20 @@ Journal des unités TDD par milestone. Mis à jour à chaque commit significatif
 
 ---
 
+## 2026-12-02 — le fichier d'une leçon créée par l'assistant ne s'appelle plus `self-study-…` (INT-STUDIUM-069)
+
+Une leçon écrite par `create_lesson` garde l'identifiant `self-study-<nom>` après son approbation (son dossier et la
+progression enregistrée en dépendent), mais son fichier s'appelait `self-study-<nom>.studium.zip` alors que plus rien
+n'y relève de l'auto-apprentissage. `lessonFileName` (`packages/lesson-session-host/src/lesson-pack.ts`) et
+`_pack_file_stem` (`tools/experience_packet.py`) donnent `<nom>.studium.zip` quand le mode est `teacher` ; toute
+autre leçon garde `<bundle_id>.studium.zip`. Le même nom sert à `writeLessonFile`, `readPublishableLesson` (donc au
+dépôt dans Moodle), `request_lesson_approval`, `pack` et son paquet SCORM. L'identifiant dans le fichier ne change
+pas. Assertions existantes modifiées : deux lignes de `lesson-pack.test.ts` qui portaient l'ancien nom. Limite connue :
+une leçon `x` et une leçon `self-study-x` approuvée donnent le même nom de fichier ; dans `outbox` le second écrase
+le premier (`pack` en Python refuse sans `--force`). Essayé : toutes les suites depuis un clone neuf (un premier
+passage de `pnpm -r test` a échoué sur le délai de 5 s d'un test sans rapport, `host.study-loop.test.ts`, vert seul et
+au second passage). Pas essayé : la fenêtre dans un vrai VS Code avec ce nom, un dépôt dans Moodle.
+
 ## 2026-12-01 — approuver dans VS Code une leçon rédigée par l'assistant (INT-STUDIUM-069)
 
 Décision du propriétaire (1er déc. 2026) : une leçon écrite par `create_lesson` peut devenir une leçon approuvée pour
