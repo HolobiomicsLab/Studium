@@ -153,11 +153,22 @@ Les notes éclairent votre décision ; elles ne publient jamais rien d'elles-m
 
 ## À ne pas confondre avec une leçon d'auto-apprentissage
 
-Une leçon qu'un apprenant construit pour lui-même avec son assistant (voir
-[apprendre avec votre assistant](../learn/learn-with-your-assistant.fr.md)) reste dans sa propre
-bibliothèque, marquée auto-apprentissage. `experience_packet.py approve` refuse ces leçons ; pour
-donner ce contenu à une classe, reconstruisez-le par la
-[voie enseignant](author-a-lesson.fr.md#voie-b-le-dossier-de-preuves).
+Une leçon que l'apprenant rédige lui-même pour son auto-apprentissage (`drafted_by: "learner"`)
+reste dans sa bibliothèque personnelle et ne peut pas être approuvée pour une classe, ni par la
+ligne de commande ni par la fenêtre VS Code.
+
+Ce n'est pas le même cas qu'une leçon d'auto-apprentissage rédigée par l'assistant
+(`drafted_by: "agent"`). Un enseignant peut relire celle-ci, saisir son nom et l'approuver dans VS
+Code ; elle devient alors une leçon enseignant tout en gardant cette provenance. La commande
+`experience_packet.py approve` continue de refuser les leçons encore en mode auto-apprentissage.
+Voir [Rédiger une leçon](author-a-lesson.fr.md#voie-a-la-rédaction-conversationnelle) et
+[Relire et approuver](review-and-approve.fr.md#approuver-dans-vs-code-sans-terminal).
+
+## Limites
+
+- La fenêtre d'approbation VS Code est couverte par des pilotes sans interface, et une personne l'a essayée une fois à l'écran, sur macOS.
+- Ni cette voie d'approbation ni les contributions des apprenants n'ont encore été essayées avec une
+  classe réelle.
 
 ## Dépannage
 

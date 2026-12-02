@@ -1,0 +1,9 @@
+Leçon : Les orbitales
+Validée par Élise Dumont le 2026-11-27. Empreinte de la leçon : 0123456789ab.
+Rédigée avec un assistant d'IA.
+
+1. Installez VS Code, puis l'extension Studium (https://marketplace.visualstudio.com/items?itemName=holobiomicslab.studium-vscode).
+2. Téléchargez chem-l1.studium.zip depuis cette page de cours.
+3. Dans VS Code, ouvrez la vue Studium, choisissez « Importer un fichier de leçon » et sélectionnez le fichier téléchargé.
+
+Dans le volet Studium, la leçon se joue sur votre ordinateur et vos réponses y restent. Si vous y associez un assistant d'IA, le fournisseur de cet assistant reçoit ce que l'assistant lit.

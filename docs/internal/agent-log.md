@@ -6,6 +6,36 @@ Journal des unités TDD par milestone. Mis à jour à chaque commit significatif
 
 ---
 
+## 2026-12-02 — le fichier d'une leçon créée par l'assistant ne s'appelle plus `self-study-…` (INT-STUDIUM-069)
+
+Une leçon écrite par `create_lesson` garde l'identifiant `self-study-<nom>` après son approbation (son dossier et la
+progression enregistrée en dépendent), mais son fichier s'appelait `self-study-<nom>.studium.zip` alors que plus rien
+n'y relève de l'auto-apprentissage. `lessonFileName` (`packages/lesson-session-host/src/lesson-pack.ts`) et
+`_pack_file_stem` (`tools/experience_packet.py`) donnent `<nom>.studium.zip` quand le mode est `teacher` ; toute
+autre leçon garde `<bundle_id>.studium.zip`. Le même nom sert à `writeLessonFile`, `readPublishableLesson` (donc au
+dépôt dans Moodle), `request_lesson_approval`, `pack` et son paquet SCORM. L'identifiant dans le fichier ne change
+pas. Assertions existantes modifiées : deux lignes de `lesson-pack.test.ts` qui portaient l'ancien nom. Limite connue :
+une leçon `x` et une leçon `self-study-x` approuvée donnent le même nom de fichier ; dans `outbox` le second écrase
+le premier (`pack` en Python refuse sans `--force`). Essayé : toutes les suites depuis un clone neuf (un premier
+passage de `pnpm -r test` a échoué sur le délai de 5 s d'un test sans rapport, `host.study-loop.test.ts`, vert seul et
+au second passage). Pas essayé : la fenêtre dans un vrai VS Code avec ce nom, un dépôt dans Moodle.
+
+## 2026-12-01 — approuver dans VS Code une leçon rédigée par l'assistant (INT-STUDIUM-069)
+
+Décision du propriétaire (1er déc. 2026) : une leçon écrite par `create_lesson` peut devenir une leçon approuvée pour
+des étudiants, par un avertissement et un accord explicite montrés par Studium dans VS Code. `request_lesson_approval`
+(serveur) ne dépose qu'une demande dans `<library>/_approvals/` ; l'extension montre la fenêtre (« Relire la leçon »
+d'abord), demande le nom, puis `approveLesson` et `writeLessonFile` (`packages/lesson-session-host`) passent la leçon en
+mode enseignant en gardant `drafted_by: agent`, écrivent `approval.json` et `<bundle_id>.studium.zip` dans
+`<STUDIUM_HOME>/outbox/`. Les lecteurs existants ne changent pas : c'est l'état de « Découvrir Studium ». La mention
+lue par les apprenants devient « Leçon rédigée avec un assistant d'IA, validée par … » (volet, navigateur, liste,
+import, consigne de `pack` en TypeScript et en Python). Assertions existantes modifiées : la formulation de la mention
+(`orientation.test.ts`, `shipped-lessons.test.ts`), la phrase du guide (`guide.test.ts`), le compte des outils (46 → 47).
+Écrit par des travailleurs Codex (Sol), relu et rejoué par le lead. Essayé : toutes les suites depuis un clone neuf,
+et un bout en bout avec un `STUDIUM_HOME` temporaire (demande par le serveur réel, approbation par le code de
+l'extension avec les deux fenêtres simulées, fichier relu, importé dans une autre bibliothèque, empaqueté aussi par
+`experience_packet.py`). Pas essayé : la fenêtre dans un vrai VS Code, une demande arrivée VS Code fermé, une classe.
+
 ## 2026-11-29 — carnets Jupyter lus (décision du propriétaire, « notebook oui »)
 
 `notebookText` (`packages/moodle-client/src/notebook-text.ts`) tire d'un carnet nbformat 4 le texte des cellules

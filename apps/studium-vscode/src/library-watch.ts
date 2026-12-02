@@ -15,6 +15,7 @@
 // host's actions are injected, so library-watch.driver.ts drives it with a manual clock.
 import { readFileSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { parseApprovalRequest, type ApprovalRequest } from "@studium/lesson-panel/lesson-approval";
 
 /** Wait this long after the last event on a lesson before acting: one write can raise several events, and lessons
  * written within this time of each other share one notice. */
@@ -36,6 +37,7 @@ export interface ReadyLesson { path: string; ref: string; title: string; steps: 
 export type LibraryWatchAction =
   | { kind: "refresh" }
   | { kind: "status" }
+  | { kind: "approval_request"; path: string; request: ApprovalRequest }
   /** One notice, for one lesson or for several that landed together. */
   | { kind: "notify"; lessons: ReadyLesson[] };
 
@@ -44,6 +46,7 @@ export interface LibraryWatchDeps {
   library: string;
   readLesson: (path: string) => LessonFacts | null;
   readSourceSet: (path: string) => SourceSetFacts | null;
+  readApprovalRequest: (path: string, nowMs: number) => ApprovalRequest | null;
   now: () => number;
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
@@ -64,6 +67,8 @@ export class LibraryWatch {
   private readonly settling = new Set<string>();
   private settleTimer: unknown = undefined;
   private readonly pending = new Map<string, Notice>();
+  private readonly pendingApprovals = new Map<string, { path: string; request: ApprovalRequest }>();
+  private readonly openApprovals = new Set<string>();
   private readonly ownedAt = new Map<string, number>();
   private readonly preparingById = new Map<string, PreparingState & { timer: unknown }>();
   private disposed = false;
@@ -99,9 +104,33 @@ export class LibraryWatch {
     this.deps.act({ kind: "status" });
   }
 
+  /** A request under <library>/_approvals: open it now, or keep it until this window is in front. */
+  approvalRequestEvent(path: string): void {
+    if (this.disposed) return;
+    const file = resolve(path);
+    const parts = this.partsOf(file);
+    if (!parts || parts.length !== 2 || parts[0] !== "_approvals" || !parts[1]!.endsWith(".request.json")) return;
+    const request = this.safe(() => this.deps.readApprovalRequest(file, this.deps.now()));
+    if (!request || this.openApprovals.has(request.course_id)) return;
+    const pending = { path: file, request };
+    if (this.deps.focused()) this.openApproval(pending);
+    else this.pendingApprovals.set(request.course_id, pending);
+  }
+
+  /** The request-driven window ended; a later rewrite of its request may open a new one. */
+  approvalWindowClosed(courseId: string): void {
+    this.openApprovals.delete(courseId);
+  }
+
   /** The window came to the front: show the notices that waited for it, as one. */
   windowFocused(): void {
     if (this.disposed) return;
+    const approvals = [...this.pendingApprovals.values()];
+    this.pendingApprovals.clear();
+    for (const approval of approvals) {
+      const current = this.safe(() => this.deps.readApprovalRequest(approval.path, this.deps.now()));
+      if (current && !this.openApprovals.has(current.course_id)) this.openApproval({ path: approval.path, request: current });
+    }
     const waiting = [...this.pending.values()];
     this.pending.clear();
     if (this.deps.muted()) return;
@@ -130,6 +159,8 @@ export class LibraryWatch {
     this.settling.clear();
     this.preparingById.clear();
     this.pending.clear();
+    this.pendingApprovals.clear();
+    this.openApprovals.clear();
   }
 
   /** A burst of events has settled: refresh the list once, then announce its lessons in one notice. */
@@ -175,6 +206,11 @@ export class LibraryWatch {
     if (notices.length === 0) return;
     for (const notice of notices) this.deps.shown.add(notice.key);
     this.deps.act({ kind: "notify", lessons: notices.map(({ path, ref, title, steps }) => ({ path, ref, title, steps })) });
+  }
+
+  private openApproval(pending: { path: string; request: ApprovalRequest }): void {
+    this.openApprovals.add(pending.request.course_id);
+    this.deps.act({ kind: "approval_request", ...pending });
   }
 
   /** "<course>/lesson.json" for a lesson directly under the library, else null. */
@@ -264,6 +300,17 @@ export function readSourceSetFacts(path: string): SourceSetFacts | null {
     const title = typeof first?.["title"] === "string" && first["title"].trim() ? first["title"].trim()
       : typeof set["goal"] === "string" ? set["goal"].trim() : "";
     return { id, title };
+  } catch {
+    return null;
+  }
+}
+
+/** Read a request fail-safe from its own course-named path, including the shared one-hour expiry. */
+export function readApprovalRequestFacts(path: string, nowMs = Date.now()): ApprovalRequest | null {
+  try {
+    const name = path.split(/[\\/]/).at(-1) ?? "";
+    const match = /^([a-z0-9][a-z0-9._-]{0,63})\.request\.json$/.exec(name);
+    return match ? parseApprovalRequest(readFileSync(path), match[1]!, nowMs) : null;
   } catch {
     return null;
   }

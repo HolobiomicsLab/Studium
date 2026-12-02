@@ -26,6 +26,7 @@ import {
   CONVERSATION, READ_ONLY, lessonOperations, TOOL_NAMES as LESSON_TOOL_NAMES, type Operation, type SurfaceRank, type ToolResult,
 } from "./operations.js";
 import { AUTHORING_TOOL_NAMES, registerAuthoringTools } from "./authoring-tools.js";
+import { LESSON_APPROVAL_TOOL_NAMES, registerLessonApprovalTools } from "./request-lesson-approval-tools.js";
 import { TEACHER_TOOL_NAMES, registerTeacherTools } from "./teacher-tools.js";
 import { FORM_TOOL_NAMES, registerFormTools } from "./form-tools.js";
 import { COMPANION_TOOL_NAMES, registerCompanionTools } from "./companion-tools.js";
@@ -41,7 +42,7 @@ export const STUDY_TOOL_NAMES = ["export_concept_map", "get_study_plan", "list_l
  * the companion tool (companion-tools.ts), the Moodle tools (moodle-tools.ts) and the Moodle publish tools
  * (moodle-publish-tools.ts). */
 export const TOOL_NAMES: readonly string[] = [
-  ...LESSON_TOOL_NAMES, ...STUDY_TOOL_NAMES, ...AUTHORING_TOOL_NAMES, ...TEACHER_TOOL_NAMES, ...FORM_TOOL_NAMES, ...PANEL_TOOL_NAMES,
+  ...LESSON_TOOL_NAMES, ...STUDY_TOOL_NAMES, ...AUTHORING_TOOL_NAMES, ...LESSON_APPROVAL_TOOL_NAMES, ...TEACHER_TOOL_NAMES, ...FORM_TOOL_NAMES, ...PANEL_TOOL_NAMES,
   ...COMPANION_TOOL_NAMES, ...MOODLE_TOOL_NAMES, ...MOODLE_PUBLISH_TOOL_NAMES, ...MOODLE_QUIZ_TOOL_NAMES,
 ].sort();
 
@@ -403,6 +404,7 @@ export function buildMcpServer(host: SessionHost, opts: { moodle?: MoodleToolsCo
     draftLearner: (learnerId) => host.draftLearnerOf(learnerId),
     offer: (learnerId, courseRef) => host.lessonOffer(courseRef, learnerId, offerClient()),
   }));
+  registered.push(...registerLessonApprovalTools(server, { libraryRoot: () => host.libraryRoot }));
   registered.push(...registerTeacherTools(server, {
     bundlesRoot: host.bundlesRoot, libraryRoot: host.libraryRoot, dataDir: host.persistence().data_dir,
   }));

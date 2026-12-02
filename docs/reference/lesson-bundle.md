@@ -61,7 +61,7 @@ A bundle without `metadata.authoring` (older bundles) is read as a teacher's les
 and `validated_at` record the teacher's review; `experience_packet.py approve` sets them and writes
 `approval.json` with the SHA-256 of the final bytes, so any later edit shows as unapproved. Only
 that record makes a lesson read as validated: `validated_by` text alone shows as "no approval
-recorded". A self-study bundle cannot be approved.
+recorded". The command refuses a self-study bundle. A self-study lesson an assistant drafted becomes a teacher lesson when its teacher approves it in VS Code ([Review and approve](../teach/review-and-approve.md#approve-in-vs-code-without-a-terminal)); one a learner wrote for themself cannot be approved.
 
 ## Field reference
 

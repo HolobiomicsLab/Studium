@@ -10,8 +10,8 @@ const failures: string[] = [];
 let checks = 0;
 function expect(condition: boolean, message: string) { checks++; if (!condition) failures.push(message); }
 
-const bundle = (title: string, target: string, language: string, validatedBy: string) => JSON.stringify({
-  metadata: { title, target, language },
+const bundle = (title: string, target: string, language: string, validatedBy: string, authoring?: Record<string, unknown>) => JSON.stringify({
+  metadata: { title, target, language, ...(authoring === undefined ? {} : { authoring }) },
   validated_by: validatedBy,
 });
 
@@ -95,6 +95,29 @@ const bundle = (title: string, target: string, language: string, validatedBy: st
     expect(detailOf(text).state === "none", `a malformed record (${name}) reads as no record`);
   }
   expect(!detailOf(undefined).detail.includes("Teacher Z"), "a validated_by text alone never shows in the picker");
+}
+
+// INT-STUDIUM-069 F9: only an agent-drafted teacher lesson with a matching approval carries the shorter disclosure.
+{
+  const detailOf = (mode: string, draftedBy: string, approvalMatches = true, locale: "fr" | "en" = "fr") => {
+    const lesson = bundle("Signed", "L1", "fr", "Teacher Z", { mode, drafted_by: draftedBy });
+    const approvalText = JSON.stringify({
+      schema: "studium-approval/1",
+      bundle_sha256: approvalMatches ? createHash("sha256").update(lesson, "utf8").digest("hex") : "0".repeat(64),
+      reviewer: "Dr Roux",
+    });
+    return toLessonPickerChoices(discoverCourses([{ ref: "s/lesson.json", contents: lesson, approvalText }]), "/r", locale)[0]!.detail;
+  };
+  expect(detailOf("teacher", "agent", true, "en") === "s/lesson.json · drafted with an AI assistant, validated by Dr Roux",
+    "an approved teacher lesson drafted by an agent carries the English disclosure");
+  expect(detailOf("teacher", "agent") === "s/lesson.json · rédigée avec un assistant d'IA, validée par Dr Roux",
+    "an approved teacher lesson drafted by an agent carries the French disclosure");
+  expect(detailOf("self_study", "agent") === "s/lesson.json · validée par Dr Roux",
+    "an agent-drafted self-study lesson keeps the ordinary approval line");
+  expect(detailOf("teacher", "learner") === "s/lesson.json · validée par Dr Roux",
+    "a non-agent teacher lesson keeps the ordinary approval line");
+  expect(detailOf("teacher", "agent", false) === "s/lesson.json · modifiée depuis sa validation",
+    "an agent-drafted lesson changed since approval never carries the disclosure");
 }
 
 // First-run/missing-ref routing is pure: absent and missing refs pick; an existing configured ref opens.

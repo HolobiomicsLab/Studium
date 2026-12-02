@@ -11,7 +11,12 @@ C'est facultatif. Sans le plugin, remettez vous-même le fichier de la leçon : 
 - **Le plugin Studium sur le site.** C'est un plugin Moodle, « le plugin Studium pour Moodle (local_studium) », installé par les administrateurs du site. Il n'est publié nulle part pour l'instant : aucun site ne l'a, sauf si ses administrateurs l'ont installé eux-mêmes. Ce qu'il fait est décrit dans [Le plugin Studium pour Moodle : une page pour le service informatique](../start/moodle-plugin-for-it.fr.md) ; envoyez-leur cette page.
 - **Un rôle qui modifie le cours.** Vous devez être enseignant avec droits d'édition du cours (ou gestionnaire). Un étudiant et un enseignant sans droits d'édition sont refusés.
 - **Studium connecté par le plugin.** Connectez le site comme le décrit [Connecter Studium à votre site Moodle](connect-a-moodle-site.fr.md#avec-le-plugin-studium). Une connexion faite avant l'installation du plugin, ou avec `--mobile`, ne publie pas : reconnectez-vous.
-- **Une leçon approuvée et empaquetée.** L'assistant prend le fichier `.studium.zip` écrit par `pack` : voir [Partager une leçon par votre plateforme de cours](share-through-your-course-platform.fr.md#1-empaqueter-la-leçon). Il vérifie lui-même le fichier : l'approbation doit être enregistrée, complète et correspondre à la leçon exacte du fichier. Un dossier, un `lesson.json`, une leçon non approuvée ou modifiée et une leçon marquée autoformation (mode de création `self_study`, c'est ainsi que Studium marque une leçon qu'il a construite pour un apprenant) sont refusés. Le contrôle lit cette marque dans la leçon, pas son nom ni son identifiant : une leçon construite en mode enseignant et approuvée passe, même si son identifiant commence par `self-study-`, comme la leçon Discover Studium livrée avec Studium.
+- **Une leçon approuvée et empaquetée.** L'assistant prend le fichier `.studium.zip` créé par VS Code ou par `pack` : voir [Partager une leçon par votre plateforme de cours](share-through-your-course-platform.fr.md#1-empaqueter-la-leçon). Il vérifie lui-même le fichier : l'approbation doit être enregistrée, complète et correspondre à la leçon exacte du fichier. Un dossier, un `lesson.json`, une leçon non approuvée ou modifiée et une leçon encore en auto-apprentissage (mode de création `self_study`, c'est ainsi que Studium marque une leçon construite pour un apprenant et un brouillon de l'assistant qu'aucun enseignant n'a encore approuvé) sont refusés. Le contrôle lit cette marque dans la leçon, pas son nom ni son identifiant : une leçon en mode enseignant et approuvée passe, même si son identifiant commence par `self-study-`, comme une leçon approuvée dans VS Code et la leçon Discover Studium livrée avec Studium.
+
+Si votre assistant vient de rédiger la leçon, demandez-lui d'abord de solliciter votre approbation.
+Son appel à `request_lesson_approval` n'approuve rien : vous relisez et confirmez dans VS Code, qui
+crée le fichier dans la boîte de sortie. L'assistant peut ensuite publier ce chemin. Sans VS Code
+ouvert avec l'extension Studium, la demande n'a aucun effet.
 
 ## Publier une leçon
 
@@ -48,7 +53,7 @@ Demandez le test du même fichier de leçon : « Publie le test de cette leçon 
 | Ce que dit l'assistant | Sens et que faire |
 |---|---|
 | `plugin_missing` | Le site n'a pas le plugin Studium, ou il a été installé après votre connexion : reconnectez-vous, ou partagez le fichier à la main |
-| `not_a_lesson_file`, `no_approval`, `stale_approval`, `incomplete_approval`, `self_study`, `too_large` | Le fichier n'est pas une leçon approuvée et empaquetée : approuvez de nouveau et empaquetez de nouveau |
+| `not_a_lesson_file`, `no_approval`, `stale_approval`, `incomplete_approval`, `self_study`, `too_large` | Le fichier n'est pas une leçon approuvée et empaquetée : pour une leçon rédigée par l'assistant, approuvez-la dans VS Code ; sinon, approuvez de nouveau, puis recréez le fichier |
 | `not_a_pack_file` | Le fichier contient autre chose que ce que `pack` écrit, il peut donc porter d'autres données : empaquetez de nouveau la leçon et déposez ce fichier-là |
 | `writes_disabled` | Les administrateurs du site ont désactivé « Autoriser Studium à ajouter des ressources » |
 | `permission_denied` | Vous n'êtes pas enseignant avec droits d'édition de ce cours ; le message nomme ce qui vous manque |
@@ -69,5 +74,7 @@ Chaque appel est un appel du service web de Moodle pour votre compte, journalis�
 
 - Le plugin n'est publié nulle part pour l'instant et s'installe à la main.
 - Des copies antérieures ont été essayées sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés. La prochaine version du plugin, pas encore soumise, a été installée depuis son ZIP par l'interface d'administration sur des Moodle locaux 5.1.9 (PostgreSQL) et 5.3.1 (MariaDB), avec le débogage développeur activé, et ses tests ont tourné sur Moodle 5.1 à 5.3 avec PostgreSQL et MariaDB ; Moodle 5.0 ne fait plus partie des versions qu'elle prend en charge. **Jamais sur le site d'un établissement** : demandez d'abord au service informatique de l'établissement.
+- Une personne a essayé une fois la fenêtre d'approbation VS Code à l'écran, sur macOS ; cette voie
+  n'a pas encore été essayée avec une classe réelle.
 - Il écrit un fichier et un test, rien d'autre : ni note, ni réglage, ni donnée d'étudiant. Il ne lit et n'écrit que ce que vos propres droits Moodle permettent.
 - Le fournisseur de votre assistant reçoit tout ce que l'assistant lit, comme pour toute source : voir [Confidentialité et limites](../concepts/privacy-and-limits.fr.md).

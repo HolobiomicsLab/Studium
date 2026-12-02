@@ -469,9 +469,12 @@ describe("voiceLine — the lesson's voice in one line", () => {
     expect(voiceLine(author({ reviewed: true }), "fr")).toBe("Leçon validée par un enseignant.");
     expect(voiceLine(author({ name: "Prof. Test" }), "fr")).toBe("Leçon modifiée depuis sa validation par Prof. Test.");
     expect(voiceLine(author({ drafted_by: "agent" }), "fr")).toBe("Leçon rédigée par l'IA, non relue par un enseignant.");
-    expect(voiceLine(author({ drafted_by: "agent", name: "Mme Durand", reviewed: true }), "fr")).toBe("Leçon rédigée par l'IA, validée par Mme Durand.");
+    expect(voiceLine(author({ drafted_by: "agent", name: "Mme Durand", reviewed: true }), "fr")).toBe("Leçon rédigée avec un assistant d'IA, validée par Mme Durand.");
+    expect(voiceLine(author({ drafted_by: "agent", reviewed: true }), "fr")).toBe("Leçon rédigée avec un assistant d'IA, validée par un enseignant.");
     expect(voiceLine(author({ drafted_by: "learner" }), "fr")).toBe("Leçon que tu as rédigée, non relue par un enseignant.");
     expect(voiceLine(author({ drafted_by: "agent" }), "en")).toBe("AI-drafted lesson, not reviewed by a teacher.");
+    expect(voiceLine(author({ drafted_by: "agent", name: "Dr Lee", reviewed: true }), "en")).toBe("Lesson drafted with an AI assistant, validated by Dr Lee.");
+    expect(voiceLine(author({ drafted_by: "agent", reviewed: true }), "en")).toBe("Lesson drafted with an AI assistant, validated by a teacher.");
     expect(voiceLine(author({ name: "Dr Lee", reviewed: true }), "en")).toBe("Lesson validated by Dr Lee.");
     expect(voiceLine(author({ name: "Dr Lee" }), "en")).toBe("Lesson changed since Dr Lee validated it.");
     expect(voiceLine(author({ drafted_by: "learner", reviewed: true }), "en")).toBe("Lesson you wrote, validated by a teacher.");

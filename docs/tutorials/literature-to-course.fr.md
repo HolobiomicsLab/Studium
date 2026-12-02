@@ -120,7 +120,7 @@ Une fois la leçon complétée et relue, enregistrez la décision :
 
 `approve` refuse les textes provisoires restants et les erreurs de lint, et écrit `approval.json`
 à côté de la leçon, lié aux octets exacts de `lesson.json` : modifier la leçon ensuite rompt ce
-lien. Une leçon d'auto-apprentissage ne peut pas être approuvée. Depuis votre harnais, l'outil
+lien. Cette commande refuse une leçon d'auto-apprentissage. Une leçon d'auto-apprentissage rédigée par un assistant devient une leçon d'enseignant quand son enseignant l'approuve dans VS Code ([Relire et approuver](../teach/review-and-approve.fr.md#approuver-dans-vs-code-sans-terminal)) ; celle qu'un apprenant a écrite pour lui-même ne peut pas être approuvée. Depuis votre harnais, l'outil
 `review_lesson` montre le plan des scènes, qui détient chaque clé, le verdict du lint et la présence
 d'un enregistrement d'approbation correspondant, sans révéler aucune clé. La voie enseignant
 complète est dans [Relire et approuver](../teach/review-and-approve.fr.md) ; les règles de

@@ -253,6 +253,13 @@ describe("pane model of a version-2 view", () => {
       .toBe("Leçon que tu as rédigée, non relue par un enseignant");
     expect(voiceChip({ ...V2, voices: { scene: { kind: "author", name: null, reviewed: true, drafted_by: "teacher" } } }, "scene"))
       .toBe("Leçon validée par un enseignant");
+    // INT-STUDIUM-069: a validated lesson an AI assistant drafted says so.
+    expect(voiceChip({ ...V2, voices: { scene: { kind: "author", name: "Prof. Test", reviewed: true, drafted_by: "agent" } } }, "scene"))
+      .toBe("Leçon rédigée avec un assistant d'IA, validée par Prof. Test");
+    expect(voiceChip({ ...V2, voices: { scene: { kind: "author", name: null, reviewed: true, drafted_by: "agent" } } }, "scene"))
+      .toBe("Leçon rédigée avec un assistant d'IA, validée par un enseignant");
+    expect(voiceChip({ ...V2, locale: "en", voices: { scene: { kind: "author", name: "Prof. Test", reviewed: true, drafted_by: "agent" } } }, "scene"))
+      .toBe("Lesson drafted with an AI assistant, validated by Prof. Test");
     expect(voiceChip({ ...V2, voices: { scene: { kind: "author", name: "Prof. Test", reviewed: false, drafted_by: "teacher" } } }, "scene"))
       .toBe("Leçon modifiée depuis sa validation");
     // C5 (2026-11-10): a teacher's lesson with no approval record says only that, and names nobody.

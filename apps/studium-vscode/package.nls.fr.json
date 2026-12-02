@@ -59,5 +59,7 @@
   "command.connectAssistant.title": "Studium : Relier un assistant…",
   "command.disconnectAssistant.title": "Studium : Délier un assistant…",
   "command.importLesson.title": "Studium : Importer une leçon…",
+  "command.approveLesson.title": "Studium : Approuver une leçon pour mes étudiants…",
+  "command.packLesson.title": "Studium : Créer le fichier de leçon…",
   "command.connectMoodle.title": "Studium : Connecter un site Moodle…"
 }

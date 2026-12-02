@@ -127,6 +127,8 @@ For a guided tour in five steps, run **Studium: Getting started**.
 | **Studium: Connect an Assistant…** | give Studium's tools to Claude Code, Codex, Mistral Vibe, Claude Desktop, Cursor or OpenCode, with no Node |
 | **Studium: Open lesson** | reopen the current lesson |
 | **Studium: Open this lesson** | on a `lesson.json` file (right-click): open that lesson |
+| **Studium: Approve a Lesson for My Students…** | review an assistant draft, record your approval with your name and create its lesson file |
+| **Studium: Create the Lesson File…** | create the `.studium.zip` again for an approved lesson |
 | **Studium: Getting started** | the guided tour |
 | **Studium: Forget my data** | after confirmation, erase what this extension keeps |
 
@@ -283,6 +285,8 @@ Pour une visite guidée en cinq étapes, lancez **Studium : Prise en main**.
 | **Studium : Relier un assistant…** | donner les outils de Studium à Claude Code, Codex, Mistral Vibe, Claude Desktop, Cursor ou OpenCode, sans Node |
 | **Studium : Ouvrir une leçon** | rouvrir la leçon courante |
 | **Studium : Ouvrir cette leçon** | sur un fichier `lesson.json` (clic droit) : ouvrir cette leçon |
+| **Studium : Approuver une leçon pour mes étudiants…** | relire un brouillon de l’assistant, enregistrer votre approbation avec votre nom et créer son fichier de leçon |
+| **Studium : Créer le fichier de leçon…** | recréer le `.studium.zip` d’une leçon approuvée |
 | **Studium : Prise en main** | la visite guidée |
 | **Studium : Oublier mes données** | après confirmation, effacer ce que cette extension garde |
 

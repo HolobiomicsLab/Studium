@@ -11,8 +11,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   DEBOUNCE_MS, LibraryWatch, OWN_MS, PREPARING_MAX_MS, dontShowLessonReadyAgain, lessonReadyMuted, migrateLessonReadyMute, readLessonFacts,
-  readSourceSetFacts, type LessonReadySetting, type LibraryWatchAction,
+  readApprovalRequestFacts, readSourceSetFacts, type LessonReadySetting, type LibraryWatchAction,
 } from "./library-watch.js";
+
+const APPROVAL_REQUEST_MAX_AGE_MS = 60 * 60 * 1000;
 
 const failures: string[] = [];
 let checks = 0;
@@ -36,6 +38,7 @@ function harness(opts: { focused?: boolean; muted?: boolean; shown?: Set<string>
     library,
     readLesson: readLessonFacts,
     readSourceSet: readSourceSetFacts,
+    readApprovalRequest: (path, now) => readApprovalRequestFacts(path, now),
     now: () => clock,
     setTimer: (fn, ms) => { const id = nextTimer++; timers.set(id, { at: clock + ms, fn }); return id; },
     clearTimer: (id) => { timers.delete(id as number); },
@@ -73,9 +76,19 @@ function harness(opts: { focused?: boolean; muted?: boolean; shown?: Set<string>
     writeFileSync(path, JSON.stringify(set));
     return path;
   };
+  const writeApprovalRequest = (course = "photosynthese", age = 0, raw?: string) => {
+    const path = join(library, "_approvals", `${course}.request.json`);
+    mkdirSync(join(library, "_approvals"), { recursive: true });
+    writeFileSync(path, raw ?? JSON.stringify({
+      schema: "studium-approval-request/1",
+      course_id: course,
+      requested_at: new Date(clock - age).toISOString(),
+    }));
+    return path;
+  };
   const kinds = () => actions.map((a) => a.kind).join(",");
   const notices = () => actions.filter((a): a is Extract<LibraryWatchAction, { kind: "notify" }> => a.kind === "notify");
-  return { library, watch, actions, state, shown, advance, writeLesson, writeSources, kinds, notices };
+  return { library, watch, actions, state, shown, advance, writeLesson, writeSources, writeApprovalRequest, kinds, notices };
 }
 
 // The facts come from the fields a real server writes: metadata.title, the scenes, the TOP-LEVEL source_plan_id.
@@ -180,6 +193,35 @@ function harness(opts: { focused?: boolean; muted?: boolean; shown?: Set<string>
   h.watch.lessonEvent(join(h.library, "photosynthese", "notes.json"));
   h.advance(DEBOUNCE_MS);
   expect(h.actions.length === 0, `paths outside <library>/<course>/lesson.json are ignored (got ${h.kinds()})`);
+}
+
+// INT-STUDIUM-069 N4: approval requests are fail-safe, fresh for one hour, deduplicated while their window is open,
+// and wait for the VS Code window to regain focus.
+{
+  const h = harness();
+  const path = h.writeApprovalRequest();
+  h.watch.approvalRequestEvent(path);
+  expect(h.actions.at(-1)?.kind === "approval_request", `a fresh request opens its approval window (got ${h.kinds()})`);
+  h.watch.approvalRequestEvent(path);
+  expect(h.actions.filter((a) => a.kind === "approval_request").length === 1, "a request whose window is already open is ignored");
+  h.watch.approvalWindowClosed("photosynthese");
+}
+{
+  const h = harness();
+  h.watch.approvalRequestEvent(h.writeApprovalRequest("photosynthese", APPROVAL_REQUEST_MAX_AGE_MS + 1));
+  h.watch.approvalRequestEvent(h.writeApprovalRequest("bad", 0, "{"));
+  expect(h.actions.length === 0, "expired and malformed requests are ignored");
+}
+{
+  const h = harness({ focused: false });
+  const path = h.writeApprovalRequest();
+  h.watch.approvalRequestEvent(path);
+  expect(h.actions.length === 0, "a request arriving in the background waits");
+  h.state.focused = true;
+  h.watch.windowFocused();
+  const action = h.actions.at(-1);
+  expect(action?.kind === "approval_request" && action.request.course_id === "photosynthese" && action.path === path,
+    `focus opens the waiting request from its parsed file (got ${JSON.stringify(action)})`);
 }
 
 // A lesson the extension itself opened (or wrote) in the last ${OWN_MS / 1000} s refreshes the list but is not announced.

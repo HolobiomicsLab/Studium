@@ -3,9 +3,10 @@ English · [Français](review-and-approve.fr.md)
 # Review and approve
 
 Before a lesson reaches students, you read it and record your decision for the exact file you
-read. Studium gives you four views to review with, then one command to approve. Approval writes
-`approval.json`, bound to the bytes of `lesson.json`: change one character and the approval no
-longer matches. This is rule 003 in practice: a human reviews before any distribution.
+read. Studium gives you four views to review with, then two ways to approve: the VS Code window or
+the command line. Approval writes `approval.json`, bound to the bytes of `lesson.json`: change one
+character and the approval no longer matches. This is rule 003 in practice: a human reviews before
+any distribution.
 
 | View | Command or place | What it tells you |
 |---|---|---|
@@ -100,7 +101,36 @@ What to look at, beyond the checks: whether each source-to-scene link says what 
 the proposed prerequisites, cognitive load, assessment criteria and representations. Try a hesitant
 student, a partly right answer, an unavailable tool and a null result.
 
+## Approve in VS Code, without a terminal
+
+For a lesson your assistant drafted with `create_lesson`, ask it to "prepare this lesson for my students".
+It calls `request_lesson_approval`, which only asks for your decision and approves nothing. With VS Code
+open and the Studium extension running, a modal shows facts read from the lesson itself: its title, number
+of steps, number of scenes that hold an answer key and lint warnings. The notice says that you alone check
+the questions and expected answers, and that students will read "Lesson drafted with an AI assistant,
+validated by <your name>".
+
+**Review the lesson** is the first button and opens the lesson. It leaves the request pending, so you can
+come back after reading it. **Approve…** asks for the name students will see; an e-mail address is allowed,
+with a notice that it will be visible. Studium then records the lesson as a teacher lesson, keeps that an AI
+assistant drafted it, writes `approval.json`, and creates the lesson file in the outbox folder of
+your Studium home: `<name>.studium.zip`, the lesson's identifier (`self-study-<name>`) without `self-study-`. It offers **Show the file** and **Copy the instruction**. The instruction includes the
+assistant-drafted notice as well as your name.
+
+You can open the same window yourself from the Command Palette, or by right-clicking a lesson in the
+**Lessons** view, with **Studium: Approve a Lesson for My Students…**. For a lesson already approved, use
+**Studium: Create the Lesson File…** to write the file again. If VS Code is not open with the extension,
+an assistant request approves nothing. Cancelling writes nothing in the lesson folder.
+
+Opening the review is strongly encouraged but not enforced. This route writes no review receipt, so
+`review_lesson` will still mark every item as new after the next edit. Approval is a record, not a
+signature, and the name is not authenticated. A self-study lesson a learner wrote for themself remains
+non-approvable.
+
 ## Approve the exact file
+
+This command-line route remains the route for a teacher lesson built from an evidence packet. It also packs
+a lesson already approved in VS Code, but it does not convert or approve a self-study lesson itself.
 
 ```bash
 .venv/bin/python tools/experience_packet.py approve \
@@ -183,3 +213,5 @@ generated lesson still needs your review and `experience_packet.py approve`.
   digest detects changes.
 - MySTRA presents provenance; it runs none of the code it describes and approves nothing.
 - A model verdict or an ASTRA validation is not a pedagogical review.
+- The VS Code window has automated coverage, and one person tried it on screen once, on macOS; neither
+  approval route has been tried with a real class.
