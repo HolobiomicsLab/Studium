@@ -15,7 +15,8 @@ Vous pouvez donner à vos étudiants une leçon approuvée depuis la page de vot
 ### Dans VS Code
 
 Dans VS Code, l'approbation crée aussitôt
-`<STUDIUM_HOME>/outbox/<bundle_id>.studium.zip`. Le message final propose **Montrer le fichier** et
+`<STUDIUM_HOME>/outbox/<nom>.studium.zip` (l'identifiant de la leçon, `self-study-<nom>`, sans
+`self-study-`). Le message final propose **Montrer le fichier** et
 **Copier la consigne**. Si la leçon est déjà approuvée, lancez **Studium : Créer le fichier de
 leçon…** depuis la palette de commandes ou par un clic droit sur la leçon. Cette voie ne demande pas
 de terminal.

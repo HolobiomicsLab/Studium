@@ -158,6 +158,26 @@ describe("request_lesson_approval", () => {
     expect(() => readFileSync(join(library, "_approvals", "equilibres-chimiques.request.json"))).toThrow();
   });
 
+  it("names the file of an approved assistant-created lesson without self-study-", async () => {
+    const { home, library, lessonDir } = homeWithLesson("teacher");
+    const lessonBytes = Buffer.from(JSON.stringify({ ...lesson("teacher"), bundle_id: "self-study-equilibres-chimiques" }));
+    writeFileSync(join(lessonDir, "lesson.json"), lessonBytes);
+    const digest = createHash("sha256").update(lessonBytes).digest("hex");
+    writeFileSync(join(lessonDir, "approval.json"), JSON.stringify({
+      schema: "studium-approval/1", bundle_sha256: digest, reviewer: "Élise Dumont", reviewed_at: "2026-12-01T09:15:30Z",
+    }));
+    const outbox = join(home, "outbox");
+    mkdirSync(outbox);
+    const lessonFile = join(outbox, "equilibres-chimiques.studium.zip");
+    writeFileSync(lessonFile, "archive");
+    writeFileSync(join(outbox, "self-study-equilibres-chimiques.studium.zip"), "older name");
+    const { call } = await connected(library, ["2026-12-01T10:00:00.000Z"]);
+    const result = await call();
+    expect(result.body).toMatchObject({ status: "approved", lesson_file: realpathSync(lessonFile) });
+    expect(result.body["instruction"]).toContain("equilibres-chimiques.studium.zip");
+    expect(result.body["instruction"]).not.toContain("self-study-");
+  });
+
   it("returns null for an absent packed file", async () => {
     const { library, lessonDir, lessonBytes } = homeWithLesson("teacher");
     const digest = createHash("sha256").update(lessonBytes).digest("hex");

@@ -6,6 +6,7 @@
 // An approval is a record, not a signature: anyone able to write the lesson folder can write a matching approval.json.
 import { lstat, readFile } from "node:fs/promises";
 import type { LessonBundle } from "@studium/lesson-bundle-schema";
+import { lessonFileName } from "./lesson-pack.js";
 import {
   inspectLessonArchiveBytes, LessonArchiveError, MAX_ARCHIVE_FILE_BYTES, type LessonArchiveErrorCode, type LessonArchiveSummary,
 } from "./lesson-archive.js";
@@ -24,7 +25,7 @@ export class PublishCheckError extends Error {
 export interface PublishableLesson {
   /** The file as read, once: these are the bytes that were checked and the bytes to upload. */
   bytes: Buffer;
-  /** <bundle_id>.studium.zip, the name pack gives the file. */
+  /** The name pack gives the file (lessonFileName): <bundle_id>.studium.zip, without self-study- once a teacher approved it. */
   fileName: string;
   summary: LessonArchiveSummary;
   lesson: LessonBundle;
@@ -77,5 +78,5 @@ export async function readPublishableLesson(path: string): Promise<PublishableLe
       : "a learner-authored self-study lesson cannot be approved or put into a course";
     throw new PublishCheckError("self_study", message);
   }
-  return { bytes, fileName: lesson.bundle_id + LESSON_FILE_SUFFIX, summary, lesson };
+  return { bytes, fileName: lessonFileName(lesson.bundle_id, lesson.metadata.authoring?.mode), summary, lesson };
 }

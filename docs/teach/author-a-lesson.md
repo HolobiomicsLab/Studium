@@ -38,7 +38,8 @@ This route first writes a self-study lesson (`validated_by: SELF-STUDY — not t
 a lesson you are preparing for students, ask the assistant to prepare it for them. It calls
 `request_lesson_approval`, which approves nothing itself; VS Code asks you to review the lesson and then
 type your name. On approval, Studium records it as a teacher lesson, keeps that an AI assistant drafted it,
-writes `<bundle_id>.studium.zip` in the outbox folder of your Studium home, and offers to show the file or
+writes `<name>.studium.zip` (the lesson's identifier, `self-study-<name>`, without `self-study-`) in the
+outbox folder of your Studium home, and offers to show the file or
 copy the instruction for students. You can open the same window without the assistant with **Studium:
 Approve a Lesson for My Students…** from the Command Palette or a lesson's context menu. Without VS Code
 open with the Studium extension, the assistant's request does nothing.

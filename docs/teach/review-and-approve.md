@@ -113,8 +113,8 @@ validated by <your name>".
 **Review the lesson** is the first button and opens the lesson. It leaves the request pending, so you can
 come back after reading it. **Approve…** asks for the name students will see; an e-mail address is allowed,
 with a notice that it will be visible. Studium then records the lesson as a teacher lesson, keeps that an AI
-assistant drafted it, writes `approval.json`, and creates `<bundle_id>.studium.zip` in the outbox folder of
-your Studium home. It offers **Show the file** and **Copy the instruction**. The instruction includes the
+assistant drafted it, writes `approval.json`, and creates the lesson file in the outbox folder of
+your Studium home: `<name>.studium.zip`, the lesson's identifier (`self-study-<name>`) without `self-study-`. It offers **Show the file** and **Copy the instruction**. The instruction includes the
 assistant-drafted notice as well as your name.
 
 You can open the same window yourself from the Command Palette, or by right-clicking a lesson in the

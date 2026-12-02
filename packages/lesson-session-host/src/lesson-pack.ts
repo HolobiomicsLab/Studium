@@ -45,6 +45,21 @@ export class LessonPackError extends Error {
   }
 }
 
+const SELF_STUDY_ID_PREFIX = "self-study-";
+
+/**
+ * The name of a lesson's file. A lesson the assistant created keeps the identifier self-study-<name> after a
+ * teacher approves it (its folder and the recorded progress hang on that identifier), but nothing in the file
+ * handed to students is self-study any more: it is named <name>.studium.zip. Every other lesson, and a name
+ * that could not name a file, keeps <bundle_id>.studium.zip. Same rule as _pack_file_stem in
+ * tools/experience_packet.py.
+ */
+export function lessonFileName(bundleId: string, authoringMode: unknown): string {
+  const rest = bundleId.startsWith(SELF_STUDY_ID_PREFIX) ? bundleId.slice(SELF_STUDY_ID_PREFIX.length) : "";
+  const stem = authoringMode === "teacher" && rest !== "" && bundleIdProblem(rest) === null ? rest : bundleId;
+  return `${stem}.studium.zip`;
+}
+
 export interface WriteLessonFileOptions {
   lessonDir: string;
   outDir: string;
@@ -186,7 +201,7 @@ async function readRequired(path: string, code: "lesson_unreadable" | "approval_
   }
 }
 
-function checkedLesson(bytes: Buffer): { bundleId: string } {
+function checkedLesson(bytes: Buffer): { bundleId: string; authoringMode: unknown } {
   let raw: unknown;
   try { raw = JSON.parse(bytes.toString("utf8")); }
   catch { throw new LessonPackError("invalid_lesson", "lesson.json is not valid JSON"); }
@@ -201,13 +216,15 @@ function checkedLesson(bytes: Buffer): { bundleId: string } {
   if (typeof bundleId !== "string") throw new LessonPackError("bad_bundle_id", "bundle_id cannot name a lesson file");
   const problem = bundleIdProblem(bundleId);
   if (problem !== null) throw new LessonPackError("bad_bundle_id", `bundle_id cannot name a lesson file (${problem})`);
-  return { bundleId };
+  const authoring = (metadata as Record<string, unknown>)["authoring"];
+  const authoringMode = typeof authoring === "object" && authoring !== null ? (authoring as Record<string, unknown>)["mode"] : undefined;
+  return { bundleId, authoringMode };
 }
 
-async function archiveMembers(lessonDir: string): Promise<{ members: ZipMember[]; bundleId: string; lessonSha256: string; assetCount: number }> {
+async function archiveMembers(lessonDir: string): Promise<{ members: ZipMember[]; bundleId: string; authoringMode: unknown; lessonSha256: string; assetCount: number }> {
   const lessonBytes = await readRequired(join(lessonDir, "lesson.json"), "lesson_unreadable");
   if (lessonBytes.length > MAX_LESSON_JSON_BYTES) throw new LessonPackError("lesson_too_large", `lesson.json exceeds ${MAX_LESSON_JSON_BYTES} bytes`);
-  const { bundleId } = checkedLesson(lessonBytes);
+  const { bundleId, authoringMode } = checkedLesson(lessonBytes);
   const approvalBytes = await readRequired(join(lessonDir, "approval.json"), "approval_missing");
   if (approvalBytes.length > MAX_APPROVAL_BYTES) throw new LessonPackError("approval_too_large", `approval.json exceeds ${MAX_APPROVAL_BYTES} bytes`);
   const lessonSha256 = sha256(lessonBytes);
@@ -238,10 +255,10 @@ async function archiveMembers(lessonDir: string): Promise<{ members: ZipMember[]
     { name: "approval.json", bytes: approvalBytes },
   ];
   for (const asset of assets) members.push({ name: `assets/${asset.member}`, bytes: await readFile(asset.path) });
-  return { members, bundleId, lessonSha256, assetCount: assets.length };
+  return { members, bundleId, authoringMode, lessonSha256, assetCount: assets.length };
 }
 
-/** Write <bundle_id>.studium.zip through a temporary sibling and atomically replace an old file. */
+/** Write the lesson file (named by lessonFileName) through a temporary sibling and atomically replace an old file. */
 export async function writeLessonFile(options: WriteLessonFileOptions): Promise<WrittenLessonFile> {
   let archive: Awaited<ReturnType<typeof archiveMembers>>;
   try {
@@ -250,7 +267,7 @@ export async function writeLessonFile(options: WriteLessonFileOptions): Promise<
     if (error instanceof LessonPackError) throw error;
     throw new LessonPackError("asset_unreadable", "lesson assets could not be read; nothing was written", undefined, systemCode(error));
   }
-  const fileName = `${archive.bundleId}.studium.zip`;
+  const fileName = lessonFileName(archive.bundleId, archive.authoringMode);
   const path = join(options.outDir, fileName);
   const temporary = join(options.outDir, `.${fileName}.${randomBytes(8).toString("hex")}.tmp`);
   try {
