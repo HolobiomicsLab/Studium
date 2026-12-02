@@ -120,6 +120,14 @@ describe("readPublishableLesson", () => {
     await expect(readPublishableLesson(made.path)).resolves.toBeTruthy();
   });
 
+  it("reads the authoring mode, not the bundle id: a teacher-mode lesson whose id starts with self-study- is accepted", async () => {
+    // The shipped Discover Studium lesson is such a lesson (bundle_id self-study-discover-studium-en, mode teacher, approved).
+    // The file here carries the name an earlier version gave it; the name returned is the one lessonFileName gives now.
+    const data = { ...lesson({ authoring: { mode: "teacher", author_is_learner: false } }), bundle_id: "self-study-discover-studium-en" };
+    const lessonFile = await readPublishableLesson(packed({ data, file: "self-study-discover-studium-en.studium.zip" }).path);
+    expect(lessonFile.fileName).toBe("discover-studium-en.studium.zip");
+  });
+
   it("refuses a folder, a lesson.json and a zip not named .studium.zip: not_a_lesson_file", async () => {
     const folder = join(tempDir(), "chem-l1.studium.zip");
     mkdirSync(folder);
