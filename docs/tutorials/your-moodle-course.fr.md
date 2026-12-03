@@ -44,13 +44,13 @@ Vous devriez voir l'icône **Studium** et la vue **Leçons**. Ne clonez aucun d�
 
 ### 2. Relier un assistant
 
-Il vous faut un assistant d'IA qui tourne sur votre ordinateur, avec le compte que vous avez déjà. Ce tableau dit ce qui a été essayé avec chacun ; ce n'est pas un classement, et aucun de ces essais ne portait sur un cours Moodle.
+Il vous faut un assistant d'IA qui tourne sur votre ordinateur, avec le compte que vous avez déjà. Il vous faut un assistant d'IA qui tourne sur votre ordinateur, avec le compte que vous avez déjà. Ce tableau dit ce qui a été essayé avec chacun ; ce n'est pas un classement. Seul Claude Code a aussi été essayé sur un cours Moodle.
 
 | Assistant | Ce qui a été essayé | Instructions |
 |---|---|---|
 | Copilot dans VS Code | L'extension donne son serveur à Copilot ; des tests automatisés le vérifient face à une imitation de VS Code, mais cette voie n'a pas été essayée dans une vraie session Copilot. GitHub indique que les enseignants vérifiés peuvent avoir droit à Copilot Pro gratuitement. | [Copilot](../start/copilot.fr.md) |
 | Mistral Vibe | Le 26 novembre 2026, sous macOS, en ligne de commande et dans l'extension Vibe pour VS Code : Vibe a construit une leçon à partir d'un fichier de notes. | [Mistral Vibe](../start/vibe.fr.md) |
-| Claude Code | Les 26 et 27 novembre 2026, sous macOS : le serveur s'est connecté et une conversation a lancé la leçon de démonstration. | [Claude Code](../start/claude-code.fr.md) |
+| Claude Code | Les 26 et 27 novembre 2026, sous macOS : le serveur s'est connecté et une conversation a lancé la leçon de démonstration. Le 29 novembre 2026, il a lu un cours sur deux sites Moodle universitaires et en a tiré une leçon. | [Claude Code](../start/claude-code.fr.md) |
 | Codex, d'OpenAI | Les 26 et 27 novembre 2026, sous macOS, en ligne de commande : une leçon construite à partir d'un fichier de notes. L'application Codex et Codex dans VS Code n'ont pas été essayés. | [Codex](../start/codex.fr.md) |
 
 Cursor, OpenCode et Claude Desktop se relient de la même façon : voir [Connecter votre assistant](../start/harnesses.fr.md).

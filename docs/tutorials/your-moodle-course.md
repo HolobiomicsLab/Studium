@@ -57,13 +57,13 @@ You should see a **Studium** icon and the **Lessons** view. Do not clone a repos
 ### 2. Connect an assistant
 
 You need an AI assistant that runs on your computer, with the account you already have. This table says what
-was tried with each; it is not a ranking, and none of these trials was on a Moodle course.
+was tried with each; it is not a ranking. Only Claude Code was also tried on a Moodle course.
 
 | Assistant | What was tried | Instructions |
 |---|---|---|
 | Copilot in VS Code | The extension gives Copilot its server; automated tests check this against an imitation of VS Code, but the route was not tried in a real Copilot session. GitHub says verified teachers may be eligible for free Copilot Pro. | [Copilot](../start/copilot.md) |
 | Mistral Vibe | On 26 November 2026, on macOS, from the command line and in the Vibe extension for VS Code: Vibe built a lesson from a file of notes. | [Mistral Vibe](../start/vibe.md) |
-| Claude Code | On 26 and 27 November 2026, on macOS: the server connected and one conversation started the demonstration lesson. | [Claude Code](../start/claude-code.md) |
+| Claude Code | On 26 and 27 November 2026, on macOS: the server connected and one conversation started the demonstration lesson. On 29 November 2026 it read a course on two university Moodle sites and built a lesson from it. | [Claude Code](../start/claude-code.md) |
 | Codex, by OpenAI | On 26 and 27 November 2026, on macOS, from the command line: a lesson built from a file of notes. The Codex app and Codex in VS Code were not tried. | [Codex](../start/codex.md) |
 
 Cursor, OpenCode and Claude Desktop connect the same way: see [Connect your assistant](../start/harnesses.md).
