@@ -26,7 +26,7 @@ export function launchAddress(config: PublicConfig, passport: string): string {
 }
 
 const NOT_AN_ADDRESS =
-  "This is not the address Moodle shows: right-click « Click here if the app does not open automatically. », copy the link address, and paste it whole.";
+  "This is not the address Moodle shows: right-click « Click here if the app does not open automatically. » (on a Moodle in French: « Cliquez ici si l'app ne s'ouvre pas automatiquement. »), copy the link address, and paste it whole.";
 
 export function readTokenAddress(pasted: string, wwwroot: string, passport: string): string {
   const match = /^moodlemobile:\/\/token=(\S+)$/.exec(pasted.trim());

@@ -4,8 +4,9 @@ English · [Français](installation.fr.md)
 
 Pick the shortest route for your case. Most people need no terminal: VS Code and the Studium extension
 connect your assistant in one click, with no Node ([Start without a terminal](easy-start.md)). From a
-terminal, the assistant starts the Studium server with `npx`, which needs Node and no checkout. Teachers who
-prepare and approve courses, and contributors, install from a checkout. The first session needs no model API
+terminal, the assistant starts the Studium server with `npx`, which needs Node and no checkout. A teacher who
+has their assistant draft a lesson and approves it in VS Code needs nothing more; the evidence-packet tools for
+teachers, and contributing, need a checkout. The first session needs no model API
 key.
 
 ## Choose how you install
@@ -17,7 +18,8 @@ key.
 | Learn with an AI assistant, from a terminal | [Add the server to your assistant](#add-the-server-to-your-assistant) | Node |
 | Learn in Claude Code, with the lesson agents and the skills | [Install the Claude Code plugin](#install-the-claude-code-plugin) | Node, Claude Code 2.1.275 or later |
 | Play lessons in a visual pane | [Install the VS Code extension](#install-the-vs-code-extension) | VS Code |
-| Prepare and approve courses, or contribute | [Install from a checkout](#install-from-a-checkout) | Git, Node, pnpm; Python for the teacher tools |
+| Have your assistant draft a lesson, approve it and hand its file to your students | [Start without a terminal](easy-start.md), then [Approve in VS Code](../teach/review-and-approve.md#approve-in-vs-code-without-a-terminal) | VS Code and an assistant |
+| Build a lesson from an evidence packet with the Python tools, or contribute | [Install from a checkout](#install-from-a-checkout) | Git, Node, pnpm; Python for the teacher tools |
 | Open a portable activity a teacher prepared | nothing: open its `index.html` (see [Activity to report](../tutorials/activity-to-report.md)) | a recent browser |
 
 Only a checkout gives you:

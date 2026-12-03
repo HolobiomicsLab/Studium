@@ -8,30 +8,22 @@ est enseigné, de ce que les sources permettent d'affirmer et du moment où une 
 étudiants. Une leçon qui passe tous les contrôles techniques reste un brouillon tant que vous ne
 l'avez pas approuvée : cette décision humaine avant toute diffusion est la règle 003 du projet.
 
-Cette page décrit l'ensemble du parcours et renvoie à la page de chaque étape. Pour que votre
-assistant vous y accompagne, chargez le skill `studium-teacher` (voir [skills](../start/skills.fr.md)).
+Si vous enseignez sur Moodle, commencez par [Essayer Studium sur un de vos cours Moodle](../tutorials/your-moodle-course.fr.md).
+Le tutoriel vous accompagne du choix des ressources du cours au partage de la leçon, sans terminal
+ni plugin Moodle.
 
 ## Le parcours en un coup d'œil
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/teacher-journey-dark.svg">
-  <img src="../assets/diagrams/teacher-journey-light.svg" alt="Parcours enseignant en sept étapes : sources, dossier de preuves, brouillon sourcé, contrôle et lint, revue MySTRA, approbation humaine, classe ; en dessous, la boucle des contributions des apprenants : soumission, relecture au tableau de bord, décision, bundle communautaire.">
-</picture>
 
 | Étape | Ce que vous faites | Résultat | Page |
 |---|---|---|---|
 | Préparer | Choisir une question, un public et les sources autorisées | Un plan de pilote | [ci-dessous](#préparer-lactivité) |
-| Rédiger | Faire rédiger la leçon par votre assistant à partir de passages capturés | Un brouillon contrôlé | [Rédiger une leçon](author-a-lesson.fr.md) |
-| Relire | Lire le plan, les citations, les clés et la provenance | Vos corrections | [Relire et approuver](review-and-approve.fr.md) |
-| Approuver | Enregistrer votre décision pour le fichier exact | `approval.json` et un fichier de leçon à partager | [Relire et approuver](review-and-approve.fr.md#approuver-dans-vs-code-sans-terminal) |
-| Diffuser | Remettre le dossier de la leçon aux étudiants | Des leçons dans leur bibliothèque | [ci-dessous](#diffuser-une-leçon) |
+| Connecter Moodle (facultatif) | Connecter votre site dans VS Code pour lire les ressources du cours que vous choisissez | Des sources pour votre leçon | [Tutoriel Moodle](../tutorials/your-moodle-course.fr.md) |
+| Rédiger | Demander à votre assistant de rédiger la leçon à partir de vos sources | Un brouillon vérifié que vous pouvez essayer | [Rédiger une leçon](author-a-lesson.fr.md) |
+| Relire | Lire le plan, les citations et les corrigés, puis vérifier d'où ils viennent | Vos corrections | [Relire et approuver](review-and-approve.fr.md) |
+| Approuver | Enregistrer votre décision dans VS Code | Un fichier de leçon à partager | [Approuver dans VS Code](review-and-approve.fr.md#approuver-dans-vs-code-sans-terminal) |
+| Diffuser | Donner aux étudiants le fichier de leçon à importer | La leçon dans leur bibliothèque | [ci-dessous](#diffuser-une-leçon) |
 | Suivre une classe | Lire des agrégats de classe, jamais un étudiant isolé | Un rapport de classe | [Suivre une classe](follow-a-class.fr.md) |
 | Modérer | Relire ce que les apprenants proposent d'ajouter | Des items communautaires | [Contributions des apprenants](learner-contributions.fr.md) |
-
-L'approbation en ligne de commande écrit aussi un reçu des items que vous avez ouverts et de votre
-verdict sur chaque item évalué ; l'approbation dans VS Code n'en écrit pas. Pour renvoyer une leçon
-sans l'approuver, enregistrez plutôt un reçu de retour ; voir
-[Relire et approuver](review-and-approve.fr.md#approuver-le-fichier-exact).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/teacher-library-dark.png">
@@ -42,21 +34,26 @@ sans l'approuver, enregistrez plutôt un reçu de retour ; voir
 
 ## Avant de commencer
 
-1. Installez Studium : [installation](../start/installation.fr.md).
-2. Suivez vous-même une leçon pour voir ce que reçoit un étudiant : [première leçon](../tutorials/first-lesson.fr.md).
-3. Connectez votre assistant (Codex, Claude Code, Copilot, OpenCode ou un autre client MCP) :
-   [harnais](../start/harnesses.fr.md). Aucun fournisseur de modèle supplémentaire n'est nécessaire
-   pour rédiger par ce biais.
-4. Faites une fois le [tutoriel de la littérature au cours](../tutorials/literature-to-course.fr.md)
-   sur l'exemple fourni, avant d'utiliser vos propres matériaux.
+1. Suivez [Démarrer sans terminal](../start/easy-start.fr.md) pour installer l'extension Studium
+   dans VS Code. Dans la palette de commandes, lancez **Studium : Relier un assistant…** pour
+   configurer un assistant compatible comme Codex ou Claude Code. Copilot dans VS Code se connecte
+   par l'extension. Vous utilisez l'assistant et le compte dont vous disposez déjà.
+2. Pour voir la leçon du point de vue d'un étudiant, essayez la démonstration **Découvrir Studium**
+   ou suivez [Une première séance](../tutorials/first-lesson.fr.md) avec une leçon dont vous disposez déjà.
 
-Pour la voie sans terminal, demandez à votre assistant de préparer son brouillon pour vos étudiants.
-Son appel à `request_lesson_approval` n'approuve rien : VS Code présente les faits de la leçon et
-vous demande de la relire, puis de l'approuver avec votre nom. Vous pouvez aussi ouvrir vous-même la
-fenêtre par **Studium : Approuver une leçon pour mes étudiants…**, depuis la palette de commandes ou
-le menu contextuel d'une leçon.
+Demandez à votre assistant de préparer son brouillon pour vos étudiants. L'assistant peut demander
+l'approbation. Vous relisez la leçon dans VS Code et saisissez votre nom pour l'approuver. Vous
+pouvez aussi ouvrir vous-même la fenêtre par **Studium : Approuver une leçon pour mes étudiants…**,
+depuis la palette de commandes ou le menu contextuel d'une leçon. Voir
+[Approuver dans VS Code](review-and-approve.fr.md#approuver-dans-vs-code-sans-terminal) pour le
+fonctionnement de l'outil `request_lesson_approval` de votre assistant.
 
 ## Préparer l'activité
+
+Si vos ressources sont sur Moodle, connectez le site avant de demander à votre assistant de
+rédiger la leçon. Le [guide de connexion à Moodle](connect-a-moodle-site.fr.md) explique comment
+laisser votre assistant lire les documents du cours que vous choisissez. Sur un site sans plugin
+Studium, la connexion est en lecture seule.
 
 Partez d'une question qui demande plus qu'un résultat calculé, par exemple « Une similarité
 spectrale élevée suffit-elle à identifier une molécule ? ». Puis distinguez :
@@ -79,6 +76,26 @@ Les [cas d'usage](../tutorials/use-cases.fr.md) donnent des exemples complets (a
 diagnostic d'une analyse, robustesse, photographies en archéologie). Des activités interactives
 prêtes à adapter se trouvent dans [modèles d'activités](activity-templates.fr.md) ; figures,
 équations et médias dans [médias et supports visuels](media-and-visual-support.fr.md).
+
+### Rédiger à partir d'un dossier de preuves
+
+Après avoir essayé une première leçon, vous pouvez utiliser le dossier de preuves en ligne de
+commande. Suivez les étapes d'[installation depuis un clone](../start/installation.fr.md),
+puis essayez l'exemple fourni dans [De la littérature à un brouillon relisible](../tutorials/literature-to-course.fr.md)
+avant d'utiliser vos propres ressources. Votre assistant peut suivre les instructions
+`studium-teacher` décrites dans [Skills](../start/skills.fr.md). Le
+[guide de connexion des assistants](../start/harnesses.fr.md) présente les autres applications qui
+se connectent par MCP, le protocole par lequel Studium met ses outils à disposition des assistants.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/teacher-journey-dark.svg">
+  <img src="../assets/diagrams/teacher-journey-light.svg" alt="Parcours enseignant en sept étapes : sources, dossier de preuves, brouillon sourcé, contrôle et lint, revue MySTRA, approbation humaine, classe ; en dessous, la boucle des contributions des apprenants : soumission, relecture au tableau de bord, décision, bundle communautaire.">
+</picture>
+
+L'approbation en ligne de commande écrit aussi un reçu des items que vous avez ouverts et de votre
+verdict sur chaque item évalué. Ce reçu existe uniquement dans le parcours en ligne de commande.
+Pour renvoyer une leçon sans l'approuver, enregistrez un reçu de retour. Voir
+[Approuver le fichier exact](review-and-approve.fr.md#approuver-le-fichier-exact).
 
 ## Diffuser une leçon
 
@@ -103,7 +120,10 @@ Pour une classe :
 
 Pour donner la leçon aux étudiants depuis la page de votre cours, dans Moodle ou toute plateforme qui
 porte un fichier et un texte, empaquetez-la en un seul fichier `.studium.zip` que les étudiants importent
-dans VS Code : voir [Partager une leçon par votre plateforme de cours](share-through-your-course-platform.fr.md). Pour lire vos propres cours Moodle et prendre leurs documents comme sources, voir [Connecter Studium à votre site Moodle](connect-a-moodle-site.fr.md). Si le site a le plugin Studium, facultatif, votre assistant peut aussi déposer dans votre cours la leçon approuvée et son test, masqués : voir [Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md).
+dans VS Code. Voir [Partager une leçon par votre plateforme de cours](share-through-your-course-platform.fr.md).
+Si le site a le plugin Studium, facultatif, votre assistant peut aussi déposer dans votre cours la
+leçon approuvée et son test, sous forme d'éléments masqués. Voir
+[Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md).
 
 ## Organiser une séance d'expérimentation
 

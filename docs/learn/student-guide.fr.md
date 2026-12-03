@@ -15,8 +15,11 @@ reprendre.
 
 ## Avant la première séance
 
-Demandez à votre enseignant la leçon du cours (un `lesson.json` et ses ressources), la version de Studium et
-les expériences autorisées. Un PDF seul n'est pas une leçon jouable. Pour essayer tout de suite, jouez « Découvrir Studium »,
+Votre enseignant vous remet la leçon du cours sous la forme d'un fichier à télécharger depuis la page du cours,
+nommé `<nom>.studium.zip` : dans VS Code, lancez **Studium : Importer une leçon…** et sélectionnez-le (voir
+[ce que fait et voit l'étudiant](../teach/share-through-your-course-platform.fr.md#3-ce-que-fait-et-voit-létudiant)).
+Un enseignant qui travaille depuis un clone peut vous donner à la place un dossier avec `lesson.json` et ses ressources.
+Demandez aussi la version de Studium à utiliser et les expériences autorisées. Un PDF seul n'est pas une leçon jouable. Pour essayer tout de suite, jouez « Découvrir Studium »,
 la leçon de démonstration livrée avec l'extension VS Code.
 
 1. Installez : [Démarrer sans terminal](../start/easy-start.fr.md) ne demande que VS Code ; le

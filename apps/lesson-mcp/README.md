@@ -59,7 +59,7 @@ Ready-made harness configurations are in [`docs/examples/`](../../docs/examples/
 
 ## What it offers
 
-46 tools, two prompts (`learn` and `review`) and server instructions that tell the assistant to wait for
+47 tools, two prompts (`learn` and `review`) and server instructions that tell the assistant to wait for
 the learner's own answers. The full contract is in the [MCP tools reference](../../docs/reference/mcp-tools.md).
 
 | Group | Tools |
@@ -67,7 +67,7 @@ the learner's own answers. The full contract is in the [MCP tools reference](../
 | Lesson (25) | `start_lesson_session`, `get_current_scene`, `submit_response`, `request_hint`, `submit_turn`, `get_session_state`, `get_operator_context`, `explain_last_adaptation`, `get_workflow_graph`, `get_scene_artifacts`, `get_run_manifest`, `submit_run_result`, `record_experiment`, `get_experiment_journal`, `get_next_reinforcement`, `set_session_language`, `end_session`, `forget_session`, `get_server_info`, `list_community_bundles`, `open_peer_room`, `join_peer_room`, `get_peer_room_state`, `submit_peer_rating`, `close_peer_room` |
 | Study over days (5) | `list_lessons`, `get_study_plan`, `start_review_session`, `rate_recall`, `export_concept_map` |
 | Authoring from sources (3) | `get_authoring_guide`, `prepare_sources`, `create_lesson` |
-| Teacher (2) | `review_lesson`, `class_report` |
+| Teacher (3) | `review_lesson`, `class_report`, `request_lesson_approval` |
 | Forms, a prototype (1) | `play_in_forms` |
 | Shared panel (3) | `open_lesson_panel`, `get_panel_view`, `panel_action` |
 | Companion (1) | `get_companion_brief` |

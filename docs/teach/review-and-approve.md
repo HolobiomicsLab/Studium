@@ -8,6 +8,9 @@ the command line. Approval writes `approval.json`, bound to the bytes of `lesson
 character and the approval no longer matches. This is rule 003 in practice: a human reviews before
 any distribution.
 
+To approve without a terminal, go straight to [Approve in VS Code, without a
+terminal](#approve-in-vs-code-without-a-terminal). Review details and the command-line route remain below.
+
 | View | Command or place | What it tells you |
 |---|---|---|
 | Draft check | `experience_packet.py check` | Scenes, concepts, quotes, licences, what no quote covers |
@@ -94,8 +97,8 @@ grading item opened because it does not show its key.
 The approval panel has a field for your name. The two commands carry it, and the panel shows what
 learners will read on every screen of the lesson, « Leçon validée par <name> » or "validated by
 <name>" depending on the lesson's language. When the name is an e-mail address, the panel notes that
-learners will see it and suggests a name instead. Nothing is refused: the command writes the name you
-typed.
+"This address will be shown to students as the validation name." Nothing is refused: the command
+writes the name you typed.
 
 What to look at, beyond the checks: whether each source-to-scene link says what the source says,
 the proposed prerequisites, cognitive load, assessment criteria and representations. Try a hesitant
@@ -112,10 +115,11 @@ validated by <your name>".
 
 **Review the lesson** is the first button and opens the lesson. It leaves the request pending, so you can
 come back after reading it. **Approve…** asks for the name students will see; an e-mail address is allowed,
-with a notice that it will be visible. Studium then records the lesson as a teacher lesson, keeps that an AI
-assistant drafted it, writes `approval.json`, and creates the lesson file in the outbox folder of
-your Studium home: `<name>.studium.zip`, the lesson's identifier (`self-study-<name>`) without `self-study-`. It offers **Show the file** and **Copy the instruction**. The instruction includes the
-assistant-drafted notice as well as your name.
+and the window says "This address will be shown to students as the validation name." Studium then records
+the lesson as a teacher lesson, keeps that an AI assistant drafted it, writes `approval.json`, and creates
+the lesson file in the outbox folder of your Studium home: `<name>.studium.zip`, the lesson's identifier
+(`self-study-<name>`) without `self-study-`. It offers **Show file** and **Copy instructions**. The
+instruction includes the assistant-drafted notice as well as your name.
 
 You can open the same window yourself from the Command Palette, or by right-clicking a lesson in the
 **Lessons** view, with **Studium: Approve a Lesson for My Students…**. For a lesson already approved, use
@@ -126,6 +130,16 @@ Opening the review is strongly encouraged but not enforced. This route writes no
 `review_lesson` will still mark every item as new after the next edit. Approval is a record, not a
 signature, and the name is not authenticated. A self-study lesson a learner wrote for themself remains
 non-approvable.
+
+When the window refuses approval or lesson-file creation, use this short guide. It groups the stable
+messages by the response they call for:
+
+| When the message says | What you do |
+|---|---|
+| `lesson.json` cannot be read, is invalid, still has fields to complete or lint errors; the identifier is unusable; the reviewer name is empty; the lesson changed; or it is a learner-written self-study lesson | Correct or complete the lesson, or enter the reviewer name. If the lesson changed after the window opened, review it and try again. A learner-written self-study lesson cannot be approved for students. |
+| The approval is missing, too large, stale or incomplete | Approve the lesson before creating its file; approve it again when the message says to. If `approval.json` is too large, no file was written. |
+| `lesson.json`, an asset or the whole lesson is too large; there are too many files; an asset is a symbolic link, unreadable, non-portable or conflicts with another name; or the identifier cannot name the file | Correct the file, asset, name, count or size named by the message, then create the lesson file again. |
+| Approval writing fails, `lesson.json` cannot be restored, or lesson-file writing fails | The previous lesson or file was kept. If `lesson.json` could not be restored, do not retry before checking the lesson folder. |
 
 ## Approve the exact file
 
