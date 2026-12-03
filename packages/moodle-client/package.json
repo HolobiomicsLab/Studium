@@ -6,5 +6,5 @@
   "type": "module",
   "exports": { ".": "./src/index.ts", "./fake-moodle": "./src/fake-moodle.ts" },
   "scripts": { "test": "vitest run", "test:watch": "vitest", "build": "tsc --noEmit" },
-  "devDependencies": { "@types/node": "^20", "vitest": "^5.1.0", "typescript": "^5.5.0" }
+  "devDependencies": { "@types/node": "^26", "vitest": "^5.1.0", "typescript": "^5.5.0" }
 }
