@@ -68,6 +68,12 @@ for (const locale of LOCALES) {
   const normal = tokenPrompt(2, locale);
   expect(normal.includes("Click here if the app does not open automatically."), `${locale}: the second box names what to right-click (got ${normal})`);
   expect(tokenPrompt(1, locale).length > normal.length && tokenPrompt(1, locale).startsWith(normal), `${locale}: a site that signs in with a password gets one more line`);
+  expect(normal.includes("Cliquez ici si l'app ne s'ouvre pas automatiquement."), `${locale}: the second box also names the link as a Moodle in French shows it (got ${normal})`);
+  const passwordSite = tokenPrompt(1, locale);
+  expect(passwordSite.includes("Plugin not enabled or configured.") && passwordSite.includes("Plugin inactif ou pas configuré."), `${locale}: the added line names the error such a site may show first, as Moodle writes it in English and in French (got ${passwordSite})`);
+  expect(passwordSite.includes("Log in") && passwordSite.includes("Connexion"), `${locale}: and says to sign in from that page, by the name of its link in both languages (got ${passwordSite})`);
+  const wrongPaste = moodleErrorMessage(new MoodleError("not_an_address", "x"), locale);
+  expect(wrongPaste.includes("Click here if the app does not open automatically.") && wrongPaste.includes("Cliquez ici si l'app ne s'ouvre pas automatiquement."), `${locale}: the refusal of a wrong paste names the link in English and in French (got ${wrongPaste})`);
 }
 
 // The success message: the site, the person, the expiry; the plugin and the missing functions only when there are some.
