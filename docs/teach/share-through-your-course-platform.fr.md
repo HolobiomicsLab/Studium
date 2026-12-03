@@ -2,47 +2,28 @@
 
 # Partager une leçon par votre plateforme de cours
 
-Vous pouvez donner à vos étudiants une leçon approuvée depuis la page de votre cours, dans Moodle ou dans toute plateforme qui porte un fichier et un texte. La plateforme garde un fichier et la consigne ; la leçon se joue sur l'ordinateur de l'étudiant, et rien n'est installé dans la plateforme.
+Vous pouvez donner à vos étudiants une leçon approuvée depuis la page de votre cours, dans Moodle ou dans toute plateforme qui porte un fichier et un texte. La plateforme garde un fichier et la consigne ; la leçon se joue sur l'ordinateur de l'étudiant, et rien n'est installé dans la plateforme. Pour suivre tout le parcours débutant, voir [Essayer Studium sur un de vos cours Moodle](../tutorials/your-moodle-course.fr.md).
 
 ## Avant de commencer
 
-- Une leçon que vous avez approuvée, avec `approval.json` à côté de `lesson.json` : voir [Relire et approuver](review-and-approve.fr.md).
-- Pour la voie en ligne de commande seulement, l'environnement Python du dépôt, où tourne `tools/experience_packet.py` (voir [Installation](../start/installation.fr.md)).
+- Une leçon que vous avez approuvée : voir [Relire et approuver](review-and-approve.fr.md). Si votre assistant l'a rédigée, vous pouvez l'approuver et créer son fichier dans VS Code, sans terminal.
 - Ce dont chaque étudiant a besoin : VS Code et l'extension Studium. Pas de compte d'IA et pas de terminal : le panneau joue la leçon sans modèle ([VS Code](../start/vscode.fr.md)). Un étudiant sans VS Code a besoin de Node.js 20 ou plus récent et de deux commandes dans un terminal : voir [Sans VS Code](#sans-vs-code).
 
 ## 1. Empaqueter la leçon
 
-### Dans VS Code
+Approuvez une leçon rédigée par l'assistant avec **Studium : Approuver une leçon pour mes étudiants…**. Studium écrit `<STUDIUM_HOME>/outbox/<nom>.studium.zip` (l'identifiant de la leçon, `self-study-<nom>`, sans `self-study-`) et propose **Montrer le fichier** et **Copier la consigne**. Si la leçon est déjà approuvée, lancez **Studium : Créer le fichier de leçon…** depuis la palette de commandes ou par un clic droit sur la leçon. Cette voie ne demande ni dépôt, ni environnement Python, ni terminal.
 
-Dans VS Code, l'approbation crée aussitôt
-`<STUDIUM_HOME>/outbox/<nom>.studium.zip` (l'identifiant de la leçon, `self-study-<nom>`, sans
-`self-study-`). Le message final propose **Montrer le fichier** et
-**Copier la consigne**. Si la leçon est déjà approuvée, lancez **Studium : Créer le fichier de
-leçon…** depuis la palette de commandes ou par un clic droit sur la leçon. Cette voie ne demande pas
-de terminal.
+Quand l'assistant appelle `request_lesson_approval`, cet outil n'approuve rien : il ouvre la fenêtre Studium. Vous choisissez d'abord **Relire la leçon**, puis **Approuver…**, et saisissez votre nom. Sans VS Code ouvert avec l'extension Studium, la demande ne produit ni approbation ni fichier.
 
-Quand la leçon d'auto-apprentissage a été rédigée par votre assistant, celui-ci peut appeler
-`request_lesson_approval`. Cet outil n'approuve rien : dans la fenêtre Studium, vous choisissez
-d'abord **Relire la leçon**, puis **Approuver…**, et saisissez votre nom. Sans VS Code ouvert avec
-l'extension Studium, la demande ne produit ni approbation ni fichier.
-
-### Depuis le terminal
-
-```bash
-.venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out .
-```
-
-`pack` écrit `<bundle_id>.studium.zip` : `lesson.json`, `approval.json`, puis les fichiers de `assets/`, et rien d'autre (ni `reviews/`, ni `community/`, ni fichier caché comme `.DS_Store`). Il refuse une leçon dont `approval.json` manque, est incomplet ou ne correspond pas au `lesson.json` exact : approuvez de nouveau après toute modification. Il refuse aussi, sous `assets/`, un fichier que l'ordinateur d'un étudiant ne pourrait pas enregistrer (un nom avec `: * ? " < > |`, un nom de périphérique Windows comme `NUL`, deux noms qui ne diffèrent que par la casse ou les accents), un lien symbolique, plus de 2000 fichiers, un fichier de plus de 50 Mio ou plus de 200 Mio en tout ; chaque refus nomme le fichier. Les fichiers système comme `Thumbs.db` sont écartés comme les fichiers cachés. Il refuse un fichier de sortie existant sauf avec `--force`. `--language en|fr` fixe la langue de la consigne, par défaut celle de la leçon ; `--json` affiche le rapport en JSON.
-Il peut empaqueter sans changement une leçon d'abord rédigée par l'assistant, puis approuvée dans VS Code.
-
-Il affiche le fichier, le titre, qui a approuvé et quand, les 12 premiers caractères de l'empreinte de la leçon, puis le texte à coller :
+Par exemple, pour la leçon de démonstration « Découvrir Studium », **Copier la consigne** donne :
 
 ```text
-Leçon : Capsule-grounded judgment (decay fit)
-Validée par Votre Nom le 2026-11-27. Empreinte de la leçon : 4cc0d00ed822.
+Leçon : Découvrir Studium
+Validée par beta-testeur le 2026-11-27. Empreinte de la leçon : 28a1072e9c98.
+Rédigée avec un assistant d'IA.
 
 1. Installez VS Code, puis l'extension Studium (https://marketplace.visualstudio.com/items?itemName=holobiomicslab.studium-vscode).
-2. Téléchargez capsule-judgment-demo.studium.zip depuis cette page de cours.
+2. Téléchargez discover-studium-fr.studium.zip depuis cette page de cours.
 3. Dans VS Code, ouvrez la vue Studium, choisissez « Importer un fichier de leçon » et sélectionnez le fichier téléchargé.
 
 Dans le volet Studium, la leçon se joue sur votre ordinateur et vos réponses y restent. Si vous y associez un assistant d'IA, le fournisseur de cet assistant reçoit ce que l'assistant lit.
@@ -50,8 +31,13 @@ Dans le volet Studium, la leçon se joue sur votre ordinateur et vos réponses y
 
 ## 2. Mettre le fichier et la consigne dans le cours
 
-1. Ajoutez le fichier `.studium.zip` à la page du cours. Dans Moodle, ajoutez une ressource **Fichier** ; toute plateforme qui porte un fichier convient. Gardez le nom du fichier.
-2. Collez la consigne, telle qu'imprimée, à côté.
+1. Dans la section du cours où les étudiants doivent trouver la leçon, ajoutez une ressource **Fichier** et déposez le fichier `.studium.zip`. Gardez son nom.
+   <!-- TRIAL: confirmer les libellés et les gestes exacts, en français et en anglais, pour ajouter une ressource Fichier dans une section du cours. -->
+2. Collez la consigne copiée dans la description de la ressource Fichier et rendez cette description visible sur la page du cours.
+   <!-- TRIAL: confirmer les libellés exacts, en français et en anglais, de Description et de son affichage, ainsi que l'endroit où la consigne apparaît sur la page du cours. -->
+3. Enregistrez la ressource. Vous devez voir le fichier et sa consigne dans la section choisie.
+
+Si Moodle refuse le dépôt, lisez la limite qu'il affiche. Un site peut fixer une taille maximale inférieure à celle du fichier de la leçon ou interdire son type. Cette voie n'a pas été essayée sur un site qui restreint les types de fichiers. Demandez au service informatique la taille maximale et si un fichier `.studium.zip` est permis dans une ressource **Fichier** ; donnez-lui le nom et la taille du fichier, ainsi que le refus exact. Demandez-lui de relever la limite ou d'autoriser ce type avant d'inviter les étudiants à l'utiliser.
 
 Si votre site Moodle a le plugin Studium, votre assistant peut faire cette étape pour vous, en masqué, et aussi pour le test : voir [Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md). Le reste de cette page, la voie qui marche sur n'importe quelle plateforme, n'installe rien dans la plateforme.
 
@@ -72,6 +58,20 @@ L'étudiant télécharge le fichier, puis lance **Studium : Importer une leçon�
 - les 12 premiers caractères de l'empreinte de la leçon.
 
 À la confirmation, la leçon est copiée dans la bibliothèque de l'étudiant et s'ouvre. Le fichier est lu sur l'ordinateur ; Studium ne fait aucun appel réseau pour cela.
+
+Avant de prévenir la classe, affichez le cours avec le rôle étudiant ou utilisez un compte étudiant de test. Vérifiez que le fichier et sa consigne sont visibles, que le fichier se télécharge, que **Studium : Importer une leçon…** montre le titre, l'approbation et l'empreinte attendus, puis que la leçon s'ouvre. Cette voie n'a pas été essayée avec une classe.
+
+## Depuis le terminal
+
+Cette autre voie demande l'environnement Python du dépôt, où tourne `tools/experience_packet.py` (voir [Installation](../start/installation.fr.md)) :
+
+```bash
+.venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out .
+```
+
+`pack` écrit `<bundle_id>.studium.zip` : `lesson.json`, `approval.json`, puis les fichiers de `assets/`, et rien d'autre (ni `reviews/`, ni `community/`, ni fichier caché comme `.DS_Store`). Il refuse une leçon dont `approval.json` manque, est incomplet ou ne correspond pas au `lesson.json` exact : approuvez de nouveau après toute modification. Il refuse aussi, sous `assets/`, un fichier que l'ordinateur d'un étudiant ne pourrait pas enregistrer (un nom avec `: * ? " < > |`, un nom de périphérique Windows comme `NUL`, deux noms qui ne diffèrent que par la casse ou les accents), un lien symbolique, plus de 2000 fichiers, un fichier de plus de 50 Mio ou plus de 200 Mio en tout ; chaque refus nomme le fichier. Les fichiers système comme `Thumbs.db` sont écartés comme les fichiers cachés. Il refuse un fichier de sortie existant sauf avec `--force`. `--language en|fr` fixe la langue de la consigne, par défaut celle de la leçon ; `--json` affiche le rapport en JSON. Il peut empaqueter sans changement une leçon d'abord rédigée par l'assistant, puis approuvée dans VS Code.
+
+Il affiche le fichier, le titre, qui a approuvé et quand, les 12 premiers caractères de l'empreinte de la leçon, puis la même consigne à coller. Cette consigne contient **Rédigée avec un assistant d'IA.** lorsque l'enregistrement de création de la leçon indique qu'un assistant l'a rédigée.
 
 ## Ou donner un paquet SCORM
 

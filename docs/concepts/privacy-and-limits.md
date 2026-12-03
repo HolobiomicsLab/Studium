@@ -14,6 +14,8 @@ The MCP server (`apps/lesson-mcp`) uses these defaults. Each can be changed with
 | Lessons written for you | `<STUDIUM_HOME>/library/<course>/lesson.json`, whatever `BUNDLES_ROOT` names | `STUDIUM_HOME`; `BUNDLES_ROOT` only adds a folder searched first |
 | Sources prepared for those lessons (their passages, and for a file read by path its full path, size and SHA-256) | `<STUDIUM_HOME>/library/_sources/` | `STUDIUM_HOME` |
 | A draft Studium refused, kept so the assistant resends only the faulty scenes (see *A kept draft* below) | `<STUDIUM_HOME>/library/_drafts/` | `STUDIUM_HOME` |
+| The key for a connected Moodle site | A private file under `<STUDIUM_HOME>/moodle/` (`~/.studium/moodle/` by default), readable only by you | `STUDIUM_HOME` |
+| PDF and office documents taken from Moodle | `~/Downloads/studium-moodle/<site>/<course id>/` | `STUDIUM_MOODLE_DOWNLOADS` |
 | Your progress | `<STUDIUM_HOME>/data` | `STUDIUM_DATA_DIR` |
 | Nothing on disk, memory only | off | `STUDIUM_EPHEMERAL=1` |
 | The one learner the server plays (an id an assistant passes is ignored) | `anonymous` | `STUDIUM_LEARNER_ID` |
@@ -60,6 +62,8 @@ A pseudonym is an HMAC of the learner id. The secret is `STUDIUM_PSEUDO_SECRET` 
 | Shared course | Authorised sources, plan, assets, answer criteria | The teacher and distribution rules |
 | Class telemetry | Consented events | The pilot lead and the collection policy |
 
+When your assistant reads Moodle, its provider receives everything the assistant reads, as it does with any other source. That includes each section summary as Moodle returns it: roughly its first 200 characters whenever a course is listed, and the full summary when the assistant asks for that section. Studium removes nothing from those summaries.
+
 ## Defaults to keep
 
 - Telemetry consent is off: `studium.telemetryConsent` is `false` in VS Code, and the server writes telemetry only when `STUDIUM_TELEMETRY_CONSENT` is set and state is durable. Do not turn collection on to fix a connection problem.
@@ -85,6 +89,20 @@ Scenes are served without their keys, and `lesson-server` redacts keys over HTTP
 No forget command reaches the assistant's history, experiment folders, exported files or copies kept elsewhere. Closing a window is not an erasure request. Check the result in the storage actually configured.
 
 Portable activities offer a choice to record and a voluntary download of actions. The learner report excludes personal texts by default; `--include-original-text` applies to that copy only, not to any wider sharing. In an experiment folder, `learner_observation` is empty by default: keep the learner's own words only at their request. Do not add these folders to a course repository automatically.
+
+### Remove a Moodle connection
+
+Disconnecting a Moodle site removes the connection saved by Studium; it does not remove course documents already downloaded. Run:
+
+```bash
+npx -y studium-mcp moodle disconnect https://moodle.example.edu
+```
+
+For a connection made through the Studium plugin, the command also revokes at Moodle only the key for this connection when Moodle can be reached, then deletes Studium's copy. If Moodle cannot be reached, the local copy is still deleted; revoke the remaining key on `<site>/local/studium/keys.php`, under **Your Studium connections on this site**, or ask the site's administrators to use **Site administration > Server > Web services > Manage tokens**.
+
+For a connection made without the plugin, the command deletes only Studium's copy. To revoke the key at Moodle, sign in there, open **Preferences > Security keys**, and reset the key of the Moodle mobile web service. This also signs you out of the Moodle app on your phone, which uses the same key.
+
+To remove the downloaded PDF and office documents too, delete the relevant folder under `~/Downloads/studium-moodle/<site>/<course id>/`, or the folder configured with `STUDIUM_MOODLE_DOWNLOADS`.
 
 ## The local HTTP API
 

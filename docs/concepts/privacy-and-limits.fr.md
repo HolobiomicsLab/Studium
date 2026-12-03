@@ -14,6 +14,8 @@ Le serveur MCP (`apps/lesson-mcp`) applique ces valeurs par défaut. Chacune se 
 | Leçons écrites pour vous | `<STUDIUM_HOME>/library/<cours>/lesson.json`, quel que soit `BUNDLES_ROOT` | `STUDIUM_HOME` ; `BUNDLES_ROOT` ne fait qu'ajouter un dossier consulté en premier |
 | Sources préparées pour ces leçons (leurs passages, et pour un fichier lu par son chemin, son chemin complet, sa taille et son SHA-256) | `<STUDIUM_HOME>/library/_sources/` | `STUDIUM_HOME` |
 | Un brouillon refusé par Studium, gardé pour que l'assistant ne renvoie que les scènes fautives (voir *Un brouillon gardé* plus bas) | `<STUDIUM_HOME>/library/_drafts/` | `STUDIUM_HOME` |
+| La clé d'un site Moodle connecté | Un fichier privé sous `<STUDIUM_HOME>/moodle/` (`~/.studium/moodle/` par défaut), lisible uniquement par vous | `STUDIUM_HOME` |
+| PDF et documents bureautiques pris dans Moodle | `~/Downloads/studium-moodle/<site>/<identifiant du cours>/` | `STUDIUM_MOODLE_DOWNLOADS` |
 | Votre progression | `<STUDIUM_HOME>/data` | `STUDIUM_DATA_DIR` |
 | Rien sur disque, mémoire seulement | désactivé | `STUDIUM_EPHEMERAL=1` |
 | L'unique apprenant que joue le serveur (un identifiant passé par l'assistant est ignoré) | `anonymous` | `STUDIUM_LEARNER_ID` |
@@ -60,6 +62,8 @@ Un pseudonyme est un HMAC de l'identifiant de l'apprenant. Le secret est `STUDIU
 | Cours partagé | Sources autorisées, plan, supports, critères de réponse | L'enseignant et les règles de diffusion |
 | Télémétrie de classe | Événements consentis | Le responsable du pilote et la politique de collecte |
 
+Quand votre assistant lit Moodle, son fournisseur reçoit tout ce que l'assistant lit, comme pour toute autre source. Cela comprend le résumé de chaque section tel que Moodle le renvoie : environ ses 200 premiers caractères chaque fois que l'assistant liste un cours, et le résumé entier quand il demande une section. Studium n'en retire rien.
+
 ## Réglages à conserver
 
 - Le consentement à la télémétrie est désactivé : `studium.telemetryConsent` vaut `false` dans VS Code, et le serveur n'écrit de télémétrie que si `STUDIUM_TELEMETRY_CONSENT` est défini et l'état durable. N'activez pas la collecte pour résoudre un problème de connexion.
@@ -85,6 +89,20 @@ Les scènes sont servies sans leurs clés, et `lesson-server` les masque en HTTP
 Aucune commande d'oubli n'atteint l'historique de l'assistant, les dossiers d'expérience, les fichiers déjà exportés ni les copies conservées ailleurs. Fermer une fenêtre ne vaut pas demande d'effacement. Vérifiez le résultat dans le stockage réellement configuré.
 
 Les activités portables proposent un choix d'enregistrement et un téléchargement volontaire des actions. Le rapport de l'apprenant exclut par défaut les textes personnels ; `--include-original-text` ne vaut que pour cette copie, pas pour une diffusion plus large. Dans un dossier d'expérience, `learner_observation` est vide par défaut : ne conservez les mots de l'apprenant qu'à sa demande. N'ajoutez pas automatiquement ces dossiers au dépôt d'un cours.
+
+### Supprimer une connexion Moodle
+
+Déconnecter un site Moodle retire la connexion enregistrée par Studium ; cela ne supprime pas les documents du cours déjà téléchargés. Lancez :
+
+```bash
+npx -y studium-mcp moodle disconnect https://moodle.example.edu
+```
+
+Pour une connexion faite par le plugin Studium, la commande révoque aussi chez Moodle uniquement la clé de cette connexion lorsque Moodle est joignable, puis supprime la copie de Studium. Si Moodle est injoignable, la copie locale est tout de même supprimée ; révoquez la clé restante sur `<site>/local/studium/keys.php`, sous **Vos connexions Studium sur ce site**, ou demandez aux administrateurs du site d'utiliser **Administration du site > Serveur > Services web > Gérer les jetons**.
+
+Pour une connexion faite sans le plugin, la commande ne supprime que la copie gardée par Studium. Pour révoquer la clé chez Moodle, connectez-vous, puis ouvrez **Préférences > Clés de sécurité** et réinitialisez la clé du service web mobile Moodle. Cette réinitialisation vous déconnecte aussi de l'application Moodle de votre téléphone, qui utilise la même clé.
+
+Pour supprimer aussi les PDF et documents bureautiques téléchargés, effacez le dossier concerné sous `~/Downloads/studium-moodle/<site>/<identifiant du cours>/`, ou le dossier configuré avec `STUDIUM_MOODLE_DOWNLOADS`.
 
 ## L'API HTTP locale
 

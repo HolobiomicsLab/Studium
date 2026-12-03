@@ -9,6 +9,10 @@ octets de `lesson.json` : modifiez un seul
 caractère et l'approbation ne correspond plus. C'est la règle 003 en pratique : une relecture humaine
 avant toute diffusion.
 
+Pour approuver sans terminal, allez directement à [Approuver dans VS Code, sans
+terminal](#approuver-dans-vs-code-sans-terminal). Les détails de la relecture et la voie en ligne de
+commande restent décrits ci-dessous.
+
 | Vue | Commande ou lieu | Ce qu'elle vous apprend |
 |---|---|---|
 | Contrôle du brouillon | `experience_packet.py check` | Scènes, concepts, citations, licences, ce qu'aucune citation ne couvre |
@@ -100,8 +104,8 @@ bord ne marque jamais ouverte une scène « note », puisqu'il n'en montre pas
 Le panneau d'approbation a un champ pour votre nom. Les deux commandes le reprennent, et le panneau
 montre ce que les apprenants liront sur chaque écran de la leçon, « Leçon validée par <nom> » ou
 "validated by <nom>" selon la langue de la leçon. Si le nom est une adresse électronique, le panneau
-signale que les apprenants la verront et propose de mettre un nom. Rien n'est refusé : la commande
-écrit le nom saisi.
+signale : « Cette adresse sera montrée aux étudiants comme nom de validation. » Rien n'est refusé : la
+commande écrit le nom saisi.
 
 Au-delà des contrôles, regardez : si chaque lien entre source et scène dit bien ce que dit la source,
 les prérequis proposés, la charge cognitive, les critères d'évaluation et les représentations. Essayez
@@ -114,14 +118,13 @@ approbation. Il appelle `request_lesson_approval`, qui dépose une demande et n'
 fenêtre VS Code vous présente le titre, le nombre d'étapes et de questions à clé, ainsi que les
 avertissements du linter, lus dans la leçon elle-même.
 
-1. Choisissez d'abord **Relire la leçon**. C'est le premier bouton et celui que la touche Entrée
-   active. Il ouvre la leçon et laisse la demande en attente. Cette relecture est fortement
-   recommandée, mais elle n'est pas imposée.
+1. Choisissez d'abord **Relire la leçon**. C'est le premier bouton. Il ouvre la leçon et laisse la
+   demande en attente. Cette relecture est fortement recommandée, mais elle n'est pas imposée.
 2. Revenez par la demande ou lancez **Studium : Approuver une leçon pour mes étudiants…** depuis la
    palette de commandes ou par un clic droit sur la leçon, puis choisissez **Approuver…**.
-3. Saisissez le nom que les étudiants liront. Une adresse électronique est acceptée, mais Studium
-   vous prévient qu'elle sera visible. Confirmer ce champ est votre accord ; ni l'assistant ni son
-   réglage d'approbation automatique ne peuvent le donner.
+3. Saisissez le nom que les étudiants liront. Une adresse électronique est acceptée ; la fenêtre
+   indique : « Cette adresse sera montrée aux étudiants comme nom de validation. » Confirmer ce champ
+   est votre accord ; ni l'assistant ni son réglage d'approbation automatique ne peuvent le donner.
 
 Studium relit alors les octets de `lesson.json`. S'ils ont changé depuis l'ouverture de la fenêtre,
 ou si le schéma, les champs à compléter ou le lint bloquent l'approbation, rien n'est écrit. Sinon,
@@ -136,6 +139,16 @@ Sans VS Code ouvert avec l'extension Studium, la demande de l'assistant ne fait 
 n'écrit rien dans le dossier de la leçon si vous annulez. Elle
 n'écrit pas de reçu dans `reviews/` : à la prochaine modification, `review_lesson` présentera donc
 toutes les étapes comme nouvelles. L'approbation reste un enregistrement local, pas une signature.
+
+Si la fenêtre refuse l'approbation ou la création du fichier de leçon, utilisez ce guide court. Il
+regroupe les messages stables selon la réponse qu'ils demandent :
+
+| Quand le message indique | Ce que vous faites |
+|---|---|
+| `lesson.json` ne peut pas être lu, n'est pas valide, contient encore des champs à compléter ou des erreurs de lint ; l'identifiant est inutilisable ; le nom du relecteur est vide ; la leçon a changé ; ou il s'agit d'une leçon d'auto-apprentissage rédigée par l'apprenant | Corrigez ou complétez la leçon, ou saisissez le nom du relecteur. Si la leçon a changé depuis l'ouverture de la fenêtre, relisez-la puis recommencez. Une leçon d'auto-apprentissage rédigée par l'apprenant ne peut pas être approuvée pour des étudiants. |
+| L'approbation est absente, trop volumineuse, périmée ou incomplète | Approuvez la leçon avant de créer son fichier ; approuvez-la de nouveau quand le message le demande. Si `approval.json` est trop volumineux, aucun fichier n'a été écrit. |
+| `lesson.json`, une ressource ou la leçon entière dépasse la taille permise ; il y a trop de fichiers ; une ressource est un lien symbolique, illisible, porte un nom non portable ou entre en conflit avec un autre nom ; ou l'identifiant ne peut pas nommer le fichier | Corrigez le fichier, la ressource, le nom, le nombre ou la taille indiqué par le message, puis créez de nouveau le fichier de leçon. |
+| L'écriture de l'approbation échoue, `lesson.json` ne peut pas être remis automatiquement, ou l'écriture du fichier de leçon échoue | La leçon ou le fichier précédent a été gardé. Si `lesson.json` n'a pas pu être remis automatiquement, ne réessayez pas avant d'avoir vérifié le dossier de la leçon. |
 
 ## Approuver le fichier exact
 

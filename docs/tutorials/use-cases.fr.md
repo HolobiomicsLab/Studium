@@ -15,6 +15,7 @@ guident un assistant dans ces mêmes procédures.
 |---|---|---|
 | Apprendre un sujet à partir de ses sources | Un objectif et une ou deux sources | Une leçon fondée sur des citations exactes, vos réponses, des révisions sur plusieurs jours |
 | Étudier une notion avec un agent | Une leçon relue et un objectif de séance | Votre réponse, un indice si besoin, l'adaptation expliquée |
+| [Essayer Studium sur un de vos cours Moodle](your-moodle-course.fr.md) | Un cours que vous enseignez et les ressources que vous choisissez | Une leçon que vous approuvez dans VS Code et partagez vous-même dans Moodle |
 | Construire un cours depuis un article | Passages exacts, références, public et objectifs | Un brouillon vérifié, un plan relu, la provenance MySTRA |
 | Expérimenter depuis une capsule ASB | Une capsule, des données, une commande et un périmètre autorisé | Une exécution de référence, une variante, une conclusion bornée par les preuves |
 | Comprendre un résultat avec un visualiseur | Résultats publics, unités, référence et variantes | Une activité interactive et des contrôles techniques |

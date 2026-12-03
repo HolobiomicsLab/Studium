@@ -2,44 +2,28 @@ English · [Français](share-through-your-course-platform.fr.md)
 
 # Share a lesson through your course platform
 
-You can give students an approved lesson from your course page, in Moodle or in any platform that carries a file and a text. The platform holds one file and the instruction; the lesson plays on the student's own computer, and nothing is installed in the platform.
+You can give students an approved lesson from your course page, in Moodle or in any platform that carries a file and a text. The platform holds one file and the instruction; the lesson plays on the student's own computer, and nothing is installed in the platform. For the complete beginner route, see [Try Studium on one of your Moodle courses](../tutorials/your-moodle-course.md).
 
 ## Before you start
 
-- A lesson you have approved: see [Review and approve](review-and-approve.md). If your assistant drafted it,
-  you can approve it and create its lesson file in VS Code, without a terminal.
-- For the command-line alternative only, the Python environment of the repository, where
-  `tools/experience_packet.py` runs (see [Installation](../start/installation.md)).
+- A lesson you have approved: see [Review and approve](review-and-approve.md). If your assistant drafted it, you can approve it and create its lesson file in VS Code, without a terminal.
 - What each student needs: VS Code and the Studium extension. No AI account and no terminal: the pane plays the lesson without a model ([VS Code](../start/vscode.md)). A student without VS Code needs Node.js 20 or later and two commands in a terminal: see [Without VS Code](#without-vs-code).
 
 ## 1. Pack the lesson
 
-### In VS Code
+Approve an assistant-drafted lesson with **Studium: Approve a Lesson for My Students…**. Studium writes `<STUDIUM_HOME>/outbox/<name>.studium.zip` (the lesson identifier, `self-study-<name>`, without `self-study-`) and offers **Show file** and **Copy instructions**. If the lesson was already approved, run **Studium: Create the Lesson File…** from the Command Palette or the lesson's context menu to write it again. No repository checkout, Python environment or terminal is needed.
 
-When you approve an assistant-drafted lesson with **Studium: Approve a Lesson for My Students…**, Studium
-also writes the lesson file in the outbox folder of your Studium home (`<name>.studium.zip`: the lesson's
-identifier, `self-study-<name>`, without `self-study-`) and offers **Show the file**
-and **Copy the instruction**. The instruction says that an AI assistant drafted the lesson and names the
-person who validated it. If the lesson is already approved, run **Studium: Create the Lesson File…** from
-the Command Palette or the lesson's context menu to write the same file again. No repository checkout,
-Python environment or terminal is needed.
+When the assistant calls `request_lesson_approval`, that tool approves nothing: it opens the Studium window. Choose **Review the lesson**, then **Approve…**, and enter your name. Without VS Code open with the Studium extension, the request produces neither an approval nor a file.
 
-### From the command line
-
-```bash
-.venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out .
-```
-
-`pack` writes `<bundle_id>.studium.zip`: `lesson.json`, `approval.json`, then the files under `assets/`, and nothing else (not `reviews/`, not `community/`, no hidden file such as `.DS_Store`). It refuses a lesson whose `approval.json` is missing, incomplete or does not match the exact `lesson.json`: approve again after any edit. It also refuses a file under `assets/` that a student's computer could not store (a name with `: * ? " < > |`, a Windows device name such as `NUL`, two names that differ only by case or accents), a symbolic link, more than 2000 files, a file over 50 MiB or more than 200 MiB in all; each refusal names the file. System files such as `Thumbs.db` are left out like hidden files. It refuses an existing output file unless you add `--force`. `--language en|fr` sets the language of the instruction, which defaults to the lesson's; `--json` prints the report as JSON.
-
-It prints the file, the title, who approved and when, the first 12 characters of the lesson fingerprint, then the text to paste:
+For example, for the demonstration lesson « Discover Studium », **Copy instructions** gives:
 
 ```text
-Lesson: Capsule-grounded judgment (decay fit)
-Validated by Your Name on 2026-11-27. Lesson fingerprint: 4cc0d00ed822.
+Lesson: Discover Studium
+Validated by beta-testeur on 2026-11-27. Lesson fingerprint: 9174a99f695c.
+Drafted with an AI assistant.
 
 1. Install VS Code, then the Studium extension (https://marketplace.visualstudio.com/items?itemName=holobiomicslab.studium-vscode).
-2. Download capsule-judgment-demo.studium.zip from this course page.
+2. Download discover-studium-en.studium.zip from this course page.
 3. In VS Code, open the Studium view, choose "Import a lesson file" and select the downloaded file.
 
 In the Studium pane the lesson plays on your computer and your answers stay there. If you use an AI assistant with it, that assistant's provider receives what the assistant reads.
@@ -47,8 +31,13 @@ In the Studium pane the lesson plays on your computer and your answers stay ther
 
 ## 2. Put the file and the instruction in the course
 
-1. Add the `.studium.zip` file to the course page. In Moodle, add a **File** resource; any platform that carries a file works. Keep the file name.
-2. Paste the instruction, as printed, next to it.
+1. In the course section where students need the lesson, add a **File** resource and upload the `.studium.zip` file. Keep its file name.
+   <!-- TRIAL: confirm the exact English and French Moodle labels and gestures for adding a File resource in a course section. -->
+2. Paste the copied instruction in the File resource's description and make that description visible on the course page.
+   <!-- TRIAL: confirm the exact English and French Description/show-description labels and where the instruction appears on the course page. -->
+3. Save the resource. You must see both the file and its instruction in the chosen course section.
+
+If Moodle refuses the upload, read the limit it shows. A site may set an upload-size limit below the lesson file's size or forbid its file type. This route has not been tried on a site that restricts file types. Ask IT for the upload-size limit and whether a `.studium.zip` file is allowed in a **File** resource; give them the file's name and size and the exact refusal. Ask them to raise the limit or allow that type before telling students to use it.
 
 If your Moodle site has the Studium plugin, your assistant can do this step for you, hidden, and for the quiz too: see [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md). The rest of this page, the route that works on any platform, installs nothing in the platform.
 
@@ -69,6 +58,20 @@ The student downloads the file, then runs **Studium: Import a lesson…** (also 
 - the first 12 characters of the lesson fingerprint.
 
 On confirmation the lesson is copied into the student's library and opens. The file is read on the computer; Studium makes no network call for it.
+
+Before telling the class, view the course as a student or use a test student account. Check that the file and instruction are visible, that the file downloads, that **Studium: Import a lesson…** shows the expected title, approval and fingerprint, and that the lesson opens. This route has not been tried with a class.
+
+## From the command line
+
+This alternative needs the repository's Python environment, where `tools/experience_packet.py` runs (see [Installation](../start/installation.md)):
+
+```bash
+.venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out .
+```
+
+`pack` writes `<bundle_id>.studium.zip`: `lesson.json`, `approval.json`, then the files under `assets/`, and nothing else (not `reviews/`, not `community/`, no hidden file such as `.DS_Store`). It refuses a lesson whose `approval.json` is missing, incomplete or does not match the exact `lesson.json`: approve again after any edit. It also refuses a file under `assets/` that a student's computer could not store (a name with `: * ? " < > |`, a Windows device name such as `NUL`, two names that differ only by case or accents), a symbolic link, more than 2000 files, a file over 50 MiB or more than 200 MiB in all; each refusal names the file. System files such as `Thumbs.db` are left out like hidden files. It refuses an existing output file unless you add `--force`. `--language en|fr` sets the language of the instruction, which defaults to the lesson's; `--json` prints the report as JSON.
+
+It prints the file, the title, who approved and when, the first 12 characters of the lesson fingerprint, then the same instruction to paste. The instruction includes **Drafted with an AI assistant.** when the lesson's authoring record says an assistant drafted it.
 
 ## Or give a SCORM package
 

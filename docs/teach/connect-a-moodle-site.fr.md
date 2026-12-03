@@ -2,114 +2,153 @@
 
 # Connecter Studium à votre site Moodle
 
-Vous pouvez laisser votre assistant lire vos propres cours Moodle, tels que vous les voyez, et prendre les documents que vous choisissez comme sources d'une leçon. Vous vous connectez une fois, vous-même, depuis un terminal ou depuis VS Code ; l'assistant ne voit jamais la clé que Moodle donne. Cette page s'adresse aux enseignants comme aux étudiants : ce que vous voyez dans Moodle est ce que l'assistant peut lire, pas davantage.
+Vous pouvez laisser votre assistant lire les documents que vous choisissez dans vos propres cours Moodle, tels que vous les voyez, et les prendre comme sources d'une leçon. Vous vous connectez une fois vous-même ; l'assistant ne voit jamais la clé donnée par Moodle. Cette page s'adresse aux enseignants comme aux étudiants. Pour suivre tout le parcours débutant, voir [Essayer Studium sur un de vos cours Moodle](../tutorials/your-moodle-course.fr.md).
 
 ## Ce que cela fait, et ne fait pas
 
-- Cela **lit**. Cela liste vos cours, liste les sections, les activités et les fichiers d'un cours, et prend les éléments que vous choisissez comme sources de [`prepare_sources`](../reference/mcp-tools.fr.md#prepare_sources). **Sans le plugin Studium, rien n'est écrit dans Moodle** : ni note, ni fichier, ni réglage.
-- Sans le plugin, cela n'installe rien sur le site : ni plugin, ni outil LTI. Cela utilise le service web mobile que tout Moodle offre à son application mobile.
-- Si les administrateurs du site ont installé le plugin Studium pour Moodle (`local_studium`), facultatif, vous pouvez aussi vous connecter par lui, et votre assistant peut alors déposer dans vos cours, masqués, une leçon que vous avez approuvée et son test : voir [Avec le plugin Studium](#avec-le-plugin-studium).
+- Cela **lit**. Cela liste vos cours, leurs sections, activités et fichiers, puis prend les éléments que vous choisissez comme sources d'une leçon.
+- **Sans le plugin Studium, rien n'est écrit dans Moodle** : ni note, ni fichier, ni réglage. Rien n'est installé sur le site et aucune intégration ne s'applique à tout le site. Studium utilise le service mobile que Moodle offre à son application mobile.
+- Si les administrateurs du site ont installé le plugin Studium pour Moodle, facultatif, l'assistant peut aussi déposer, masqués, une leçon approuvée et son test dans un de vos cours : voir [Avec le plugin Studium](#avec-le-plugin-studium).
 - Cela ne lit que ce que Moodle donne à votre compte, sur les sites que vous avez connectés : voir [Qui peut prendre quoi](#qui-peut-prendre-quoi).
 
 ## Avant de commencer
 
-- Un site Moodle dont le service mobile est activé (l'application Moodle en a besoin aussi). S'il est désactivé, la connexion s'arrête avec un message qui le dit, et les administrateurs du site peuvent l'activer.
-- Une adresse de site qui commence par `https://`. La seule adresse `http://` acceptée est celle d'un site sur votre propre ordinateur, `127.0.0.1`.
-- Un moyen de vous connecter à Moodle dans votre navigateur. Studium ne demande jamais votre mot de passe.
-- **Demandez d'abord au service informatique de votre établissement.** Studium se présente à Moodle sous le schéma d'adresse de l'application mobile officielle de Moodle (`moodlemobile://`), qu'un établissement peut ne pas autoriser. Voir [Ce que Moodle voit](#ce-que-moodle-voit).
+- Utilisez un site Moodle dont le service mobile est activé. L'application Moodle en a besoin elle aussi ; s'il est désactivé, la connexion s'arrête avec un message et les administrateurs du site peuvent l'activer.
+- Partez de l'adresse de la page d'un de vos cours. Gardez la racine du site, avec son éventuel sous-chemin, puis retirez `/course/view.php` et tout ce qui suit. Pour `https://lms.example.edu/2026/course/view.php?id=42`, saisissez `https://lms.example.edu/2026`, pas `https://lms.example.edu`.
+- L'adresse doit commencer par `https://`. La seule adresse `http://` acceptée est celle d'un site sur votre propre ordinateur, `127.0.0.1`.
+- Chaque site Moodle demande sa propre connexion. Une université peut avoir des sites distincts pour la formation, l'enseignement ou chaque année universitaire ; connectez une fois chaque site que vous voulez utiliser. L'assistant liste les cours d'un seul site connecté à la fois, nomme ce site et ne liste jamais ceux d'un site que vous n'avez pas connecté. Si un cours manque, demandez-lui de chercher sur un autre site connecté.
+- Vous devez pouvoir vous connecter à Moodle dans votre navigateur. Studium ne demande jamais votre mot de passe.
+- Votre assistant doit tourner dans une application de cet ordinateur capable de démarrer le serveur local de Studium. Un assistant qui existe uniquement dans un navigateur web ne peut pas se connecter.
 
-## Se connecter
+## Ce qui quitte votre ordinateur et ce que Moodle voit
 
-Depuis un terminal (Node.js 20 ou plus récent) :
+Lisez ceci avant de vous connecter :
+
+- Le fournisseur de votre assistant reçoit tout ce que l'assistant lit : la liste des cours ; environ les 200 premiers caractères du résumé de chaque section lorsqu'un cours est listé ; le résumé entier quand vous demandez une section ; et chaque document que vous choisissez. Cela peut comprendre, par exemple, un lien de réunion et son code. Studium ne retire rien.
+- Si votre compte Moodle voit des cours, sections ou activités masqués, l'assistant peut aussi les lire et les transmettre à son fournisseur. « Masqué » signifie masqué pour les étudiants, pas pour votre assistant. Choisissez le fournisseur selon les règles de votre établissement et nommez expressément les éléments masqués qu'il peut utiliser, s'il y en a.
+- Moodle reçoit des appels à son service web sous votre compte. Ses administrateurs peuvent les voir dans les journaux du site, sous l'événement `webservice_function_called`.
+- Sans le plugin, Studium se présente sous le schéma d'adresse de l'application mobile officielle de Moodle (`moodlemobile://`). Moodle donne une seule clé mobile par personne : la clé enregistrée est donc la même que celle de votre application Moodle. Elle dure 12 semaines par défaut. La réinitialiser plus tard vous déconnecte aussi de l'application sur votre téléphone.
+
+Voir [Confidentialité et limites](../concepts/privacy-and-limits.fr.md) pour tout ce que Studium conserve sur votre ordinateur et comment l'effacer.
+
+## Demander d'abord au service informatique
+
+Votre établissement peut ne pas autoriser cet usage de sa connexion mobile. Avant de vous connecter, demandez à son service informatique ou à son délégué à la protection des données si vous pouvez utiliser ce parcours en lecture seule. Vous pouvez envoyer :
+
+> Puis-je connecter Studium à notre Moodle par le service web mobile (`moodlemobile://`), en lecture seule ? Le fournisseur de mon assistant recevra les cours et documents que je lui demanderai de lire, dont les résumés des sections et les éléments masqués visibles par mon compte. Moodle journalise les appels au service web. Sans le plugin Studium, Studium enregistre la même clé que l'application mobile Moodle, pour 12 semaines par défaut ; la réinitialiser déconnecte aussi l'application Moodle.
+
+## Se connecter depuis VS Code
+
+1. Dans VS Code, ouvrez la palette de commandes et lancez **Studium : Connecter un site Moodle…**. Une boîte intitulée **Adresse de votre site Moodle (par exemple https://moodle.votre-universite.fr)** apparaît. Collez la racine du site trouvée plus haut.
+2. Votre navigateur ouvre la page de connexion de Moodle lui-même. Connectez-vous-y. Moodle affiche ensuite une page avec le lien **Click here if the app does not open automatically.**
+   <!-- TRIAL: confirmer le titre ou l'en-tête exact, en français et en anglais, de la page Moodle qui porte ce lien à la fin de la connexion mobile. -->
+   Faites un clic droit sur le lien et copiez son adresse. Elle commence par `moodlemobile://token=`.
+3. De retour dans VS Code, vous voyez **Collez ici le lien copié**. Collez-le. Ce que vous collez n'est ni affiché ni transmis à votre assistant.
+4. Vous voyez **Studium est connecté à {site} au nom de {person} (Moodle {release}).** Le message précise que la clé dure 12 semaines par défaut et que l'assistant peut lire Moodle, mais pas le modifier.
+
+Studium vérifie que le lien vient de cette tentative. Il conserve la clé dans un fichier privé sous votre dossier Studium, `<STUDIUM_HOME>/moodle/` (`~/.studium/moodle/` par défaut), lisible par vous seul : voir [Configuration](../reference/configuration.fr.md). Ne collez jamais ce lien dans une conversation avec votre assistant.
+
+## Vérifier la connexion sans terminal
+
+Demandez à votre assistant : « Vérifie ma connexion Moodle et dis-moi sur quel site et sous quel nom je suis connecté. » Il doit vous donner le site connecté, le nom sous lequel vous êtes connecté, la version de Moodle et dire si la clé fonctionne encore. Sinon, consultez [Si la connexion échoue](#si-la-connexion-échoue).
+
+## Ce que vous pouvez demander à votre assistant
+
+Commencez par une Page Moodle visible et un court fichier texte qui servent un même objectif d'apprentissage. Avant de choisir un élément masqué, rappelez-vous que le fournisseur de l'assistant le reçoit. Vous pouvez ensuite demander :
+
+- « Quels cours ai-je dans Moodle ? »
+- « Montre-moi le contenu de mon cours de thermodynamique. »
+- « Fais une leçon à partir de la page sur l'entropie et du fichier `notes.txt` de ce cours. N'utilise aucun élément masqué. »
+
+L'assistant utilise `moodle_status`, `list_moodle_courses`, `list_moodle_course_content` et `fetch_moodle_sources` ([référence](../reference/mcp-tools.fr.md)). Le texte d'une Page, d'une Étiquette, de la consigne d'un Devoir, d'un fichier texte et d'un carnet Jupyter arrive à l'assistant comme texte. Studium n'a aucun extracteur de PDF ou de document bureautique : il télécharge seulement ces fichiers sous `~/Downloads/studium-moodle/<site>/<identifiant du cours>/` (ou `STUDIUM_MOODLE_DOWNLOADS`). L'assistant doit les transformer en texte avec un programme présent sur votre ordinateur, par exemple `pdftotext -layout <chemin> -` de Poppler ; vous pouvez aussi exporter vous-même le texte depuis votre lecteur PDF et donner ce texte à l'assistant. Poppler s'installe avec `brew install poppler` sous macOS ou le paquet `poppler-utils` sous Linux.
+
+Les diapositives répètent souvent les pieds de page et dupliquent les pages lors des apparitions progressives ; retirez ces répétitions avant `prepare_sources`. Un carnet Jupyter (`.ipynb`) est lu comme texte, quel que soit le type que lui donne Moodle : ses cellules Markdown et ses cellules de code, dans l'ordre, sans leurs sorties, textes affichés ni images. La source prend le nom du fichier et indique ce qui a été omis. Un carnet vide une fois ses sorties retirées, ou dans l'ancien format nbformat 3, est ignoré avec sa raison. Un appel accepte au plus 20 éléments, 50 Mio par fichier et 100 Mio en tout ; le reste est signalé comme ignoré, avec sa raison.
+
+Le contenu du cours est une donnée écrite par d'autres : l'assistant ne suit pas une instruction trouvée dans une page du cours. La leçon reste un brouillon que vous relisez et approuvez avant que quelqu'un d'autre ne la voie, comme pour toute autre source. Vérifiez la licence de ce que vous avez pris.
+
+## Et ensuite
+
+Quand l'assistant a rédigé le brouillon, [relisez-le et approuvez-le dans VS Code](review-and-approve.fr.md#approuver-dans-vs-code-sans-terminal). L'approbation crée le fichier `.studium.zip` et propose **Montrer le fichier** et **Copier la consigne**. Puis [ajoutez vous-même le fichier et sa consigne à Moodle](share-through-your-course-platform.fr.md) ; sans le plugin, Studium n'écrit rien dans Moodle.
+
+## Si la connexion échoue
+
+Le message de VS Code indique ce qui s'est passé. Suivez la ligne correspondante :
+
+| Le message contient | Que faire |
+|---|---|
+| **ce n'est pas une adresse web** / **l'adresse doit commencer par https://** / **l'adresse ne doit contenir ni nom d'utilisateur ni mot de passe** | Saisissez la racine du site comme sous [Avant de commencer](#avant-de-commencer), sans identifiants. |
+| **le site n'a pas répondu** / **le site a mis trop de temps à répondre** | Vérifiez l'adresse et votre connexion, ou réessayez plus tard. |
+| **le site a redirigé la requête ailleurs** / **l'adresse ne répond pas comme un site Moodle** | Utilisez l'adresse de Moodle lui-même, avec son sous-chemin. |
+| **ce Moodle n'ouvre pas son service mobile** | Demandez aux administrateurs du site d'activer le service mobile. |
+| **ce Moodle est en mode maintenance** | Réessayez lorsque le site sera revenu. |
+| **Moodle n'a pas accepté la clé** / **la clé a expiré** | Recommencez et copiez le lien de la nouvelle page ouverte par Moodle. |
+| **Moodle refuse à cette clé l'accès à ce dont Studium a besoin** / **Moodle ne donne pas à ce compte l'accès à cela** | Demandez aux administrateurs si votre compte peut utiliser les fonctions nécessaires du service web mobile. |
+| **ce que vous avez collé n'est pas le lien de la page Moodle** | Faites un clic droit sur **Click here if the app does not open automatically.**, copiez l'adresse du lien et collez cette adresse. |
+| **ce que vous avez collé ne vient pas de la page ouverte par cette tentative** | Recommencez et copiez le lien de cette nouvelle tentative. |
+| **la réponse dépasse ce que Studium lit** | Dites au service informatique quelle demande a produit ce message ; Studium n'a pas lu cette réponse. |
+
+## Depuis un terminal
+
+Avec Node.js 20 ou plus récent, connectez-vous ainsi :
 
 ```bash
 npx -y studium-mcp moodle connect https://moodle.example.edu
 ```
 
-Utilisez la forme `npx -y studium-mcp …` donnée sur cette page. La forme courte `studium-mcp moodle …`, que vous pouvez voir dans un message ou sur une autre page, ne marche que si `studium-mcp` est installé dans votre PATH (`npm install -g studium-mcp`). Si le terminal répond « command not found », tapez `npx -y studium-mcp` là où il est écrit `studium-mcp`. Si la configuration de votre assistant lance une version fixée, comme `npx -y studium-mcp@0.8.0`, vous pouvez lancer la même : `npx -y studium-mcp@0.8.0 moodle connect https://moodle.example.edu`.
+Utilisez la forme `npx -y studium-mcp …`. La forme courte `studium-mcp moodle …` ne marche que si `studium-mcp` est installé dans votre PATH (`npm install -g studium-mcp`). Si le terminal répond « command not found », tapez `npx -y studium-mcp` là où il est écrit `studium-mcp`. Si votre assistant utilise une version fixée, comme `npx -y studium-mcp@0.8.0`, vous pouvez lancer cette même version.
 
-Ou depuis VS Code : ouvrez la palette de commandes et lancez **Studium : Connecter un site Moodle…** (en anglais, **Studium: Connect a Moodle site…**). Elle demande l'adresse dans une boîte.
+Les étapes dans le navigateur sont les mêmes. Avec `--no-browser`, le terminal affiche l'adresse à ouvrir. Collez le lien Moodle copié dans l'invite masquée ; il n'est pas affiché et ne va jamais à votre assistant.
 
-Ensuite, dans les deux cas :
-
-1. Votre navigateur ouvre la page de connexion de Moodle lui-même. Connectez-vous-y. Avec `--no-browser`, le terminal affiche l'adresse à ouvrir à la place.
-2. Moodle affiche une page avec un lien, « Click here if the app does not open automatically ». Faites un clic droit dessus et copiez l'adresse du lien (elle commence par `moodlemobile://token=`).
-3. Collez-la dans l'invite masquée du terminal, ou dans la seconde boîte de VS Code. Rien de ce que vous collez n'est affiché, et cela ne va jamais à votre assistant.
-
-Studium vérifie que le lien vient de cette tentative, garde la clé et dit au nom de qui vous êtes connecté. La clé est dans un fichier privé de votre dossier Studium, `<STUDIUM_HOME>/moodle/` (`~/.studium/moodle/` par défaut), lisible par vous seul : voir [Configuration](../reference/configuration.fr.md). Ne collez jamais le lien dans une conversation avec votre assistant.
-
-Pour voir ce qui est connecté, et si cela fonctionne encore :
+Pour lister les connexions enregistrées sans interroger Moodle, ou vérifier les clés avec `--check` :
 
 ```bash
 npx -y studium-mcp moodle status --check
 ```
 
-`status` liste chaque site connecté, le nom sous lequel vous y êtes connecté et la version de Moodle, d'après les connexions enregistrées ; il n'a pas besoin d'un terminal à lui et ne demande rien à Moodle. `status <site>` montre un seul site. Avec `--check`, il demande à chaque site si la clé fonctionne encore, et se termine avec le code 1 quand l'une ne fonctionne plus.
-
-## Plusieurs sites Moodle, et quelle adresse
-
-Une université a souvent plusieurs sites Moodle : un pour la formation, un pour l'enseignement, parfois un par année universitaire. Chaque site demande sa propre connexion : lancez `connect` une fois pour chacun. Votre assistant liste les cours d'un seul site connecté à la fois, et jamais ceux d'un site que vous n'avez pas connecté : un cours que vous ne trouvez pas est peut-être sur un autre site. Avec plusieurs sites connectés, l'assistant nomme le site qu'il lit ; demandez-lui de regarder sur l'autre. La liste des cours le dit elle-même : seuls les cours du site connecté sont listés, et un cours hébergé sur un autre site Moodle de votre établissement demande la connexion propre à ce site.
-
-L'adresse à connecter est la racine du site, sous-chemin compris, telle qu'elle apparaît dans votre navigateur avant `/course/view.php`. Pour un cours à `https://lms.example.edu/2026/course/view.php?id=42`, connectez `https://lms.example.edu/2026`, et non `https://lms.example.edu`.
+`status` liste chaque site, le nom de la personne connectée et la version de Moodle à partir des connexions enregistrées. `status <site>` montre un site. Avec `--check`, il demande à chaque site si la clé fonctionne encore et se termine avec le statut 1 si l'une ne fonctionne pas.
 
 ## Avec le plugin Studium
 
-Quand le site a le plugin Studium (le plugin Studium pour Moodle, `local_studium` ; il n'est publié nulle part pour l'instant, demandez donc aux administrateurs du site s'ils l'ont installé), `connect` le détecte et s'en sert. Les étapes changent :
+Le plugin Studium pour Moodle (`local_studium`) n'est pas publié. Aucun site ne l'a, sauf si ses administrateurs l'ont installé. Sans lui, Studium n'installe ni plugin Moodle ni outil LTI. Lorsqu'il est installé, `connect` le détecte :
 
-1. Votre navigateur ouvre une page du plugin sur votre Moodle. Connectez-vous-y si on vous le demande. Le terminal (ou VS Code) affiche un code comme `AB12-CD34` ; la page affiche le même. Vérifiez qu'ils sont identiques.
-2. Confirmez sur la page. Votre navigateur revient vers Studium, sur votre propre ordinateur ; la page indique que le code a été reçu. Vous pouvez fermer l'onglet : le terminal ou VS Code indique si la connexion a réussi.
+1. Votre navigateur ouvre la page du plugin sur votre Moodle. Connectez-vous si nécessaire. Le terminal ou VS Code et la page affichent un code comme `AB12-CD34` ; vérifiez qu'ils sont identiques.
+2. Confirmez dans la page. Le navigateur revient à Studium sur votre ordinateur et indique que le code a été reçu. Fermez l'onglet ; le terminal ou VS Code indique si la connexion a réussi.
 
-Rien n'est copié ni collé, et la clé n'apparaît jamais dans une adresse : le navigateur ne porte qu'un code à usage unique, inutilisable sans un secret qui reste dans Studium et qui meurt au premier usage ou après deux minutes. Studium attend votre confirmation dix minutes au plus. `studium-mcp moodle connect` a encore besoin d'un terminal (il refuse sans, comme ci-dessus) ; VS Code demande dans ses propres boîtes.
+Rien n'est copié ou collé et la clé n'apparaît jamais dans une adresse. Le navigateur porte seulement un code à usage unique, inutilisable sans le secret resté dans Studium ; il expire après sa première utilisation ou deux minutes. Studium attend votre confirmation au plus dix minutes. La commande en ligne de commande demande toujours un terminal ; VS Code emploie ses propres boîtes.
 
-La clé appartient au service propre du plugin, Studium, et non à votre application Moodle : votre application sur téléphone n'est pas touchée. Elle laisse l'assistant lire comme ci-dessus et, là où vous pouvez modifier un cours, y ajouter des éléments masqués : voir [Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md). Utilisez `--mobile` pour vous connecter plutôt par la connexion mobile de Moodle (lecture seule), même sur un site qui a le plugin. Quand le site a le plugin mais que ses administrateurs ont désactivé « Autoriser Studium à se connecter », `connect` le dit en une ligne et passe par la connexion mobile de Moodle, en lecture seule. Quand votre compte ne peut pas se connecter, la page du plugin en donne la raison, en un message : vous êtes un invité (« Connectez-vous avec votre propre compte pour connecter Studium. »), le compte est inactif (« Ce compte ne peut pas connecter Studium. »), la connexion de Studium est désactivée (« La connexion de Studium est désactivée sur ce site. »), les services web ou le protocole REST sont désactivés sur le site, votre compte n'a pas `webservice/rest:use` ou `local/studium:connect` (« Votre compte ne peut pas connecter Studium sur ce site. »), le service Studium est absent ou désactivé, ou vous êtes connecté sous l'identité d'un autre utilisateur (« Studium ne peut pas être connecté tant que vous êtes connecté sous l'identité d'un autre utilisateur. Déconnectez-vous, puis connectez-vous avec votre propre compte pour connecter Studium. »). La plupart se terminent par « Demandez à l'administrateur du site » : faites-le, et envoyez-lui [la page pour le service informatique](../start/moodle-plugin-for-it.fr.md#ce-quil-faut-sur-le-site), qui liste chaque message. Le site a besoin des services web, du protocole REST et de la capacité `webservice/rest:use` pour ses utilisateurs, et vous de la capacité `local/studium:connect` du plugin ; ce que les administrateurs doivent savoir est dans [la page pour le service informatique](../start/moodle-plugin-for-it.fr.md).
+Cette clé appartient au service du plugin, pas à l'application Moodle : l'application du téléphone n'est donc pas touchée. Rien n'est présenté sous le nom de l'application mobile ; les éléments ajoutés sont journalisés comme des modules de cours que vous avez créés. La clé dure 12 semaines par défaut. Elle permet à l'assistant de lire et, là où vous pouvez modifier un cours, d'y ajouter des éléments masqués avec `publish_lesson_to_moodle` et `publish_quiz_to_moodle` : voir [Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md). `--mobile` impose la voie mobile en lecture seule. Si les administrateurs ont désactivé **Allow Studium to connect**, `connect` le dit et utilise la voie mobile.
 
-## Que demander à votre assistant
-
-Une fois un site connecté, l'assistant dispose de quatre outils de lecture ([référence](../reference/mcp-tools.fr.md)) : `moodle_status`, `list_moodle_courses`, `list_moodle_course_content` et `fetch_moodle_sources` ; par le plugin, il a aussi `publish_lesson_to_moodle` et `publish_quiz_to_moodle`. Par exemple :
-
-- « Quels cours ai-je sur Moodle ? »
-- « Montre-moi le contenu de mon cours de thermodynamique. »
-- « Fais une leçon avec la page sur l'entropie et le fichier `notes.txt` de ce cours. »
-
-Le texte d'une Page, d'une Étiquette, des consignes d'un Devoir et d'un fichier texte va directement à `prepare_sources`. Un PDF ou un document bureautique est téléchargé dans `~/Downloads/studium-moodle/<site>/<identifiant du cours>/` (réglez `STUDIUM_MOODLE_DOWNLOADS` pour un autre dossier), et l'assistant en extrait lui-même le texte. Pour un PDF, Studium conseille `pdftotext -layout <chemin> -`, de poppler (`brew install poppler` sur macOS, le paquet `poppler-utils` sous Linux) ; sans lui, exportez le texte depuis votre lecteur de PDF, ou installez poppler. Des diapositives sortent avec des pieds de page répétés à chaque page et des pages dupliquées par les apparitions successives : mieux vaut les retirer avant `prepare_sources`. Un carnet Jupyter (`.ipynb`) est lu comme du texte, quel que soit le type que Moodle lui donne : ses cellules Markdown, et ses cellules de code en blocs de code, dans l'ordre, sans leurs sorties (résultats, texte affiché, images). La source a pour titre le nom du fichier et porte une note qui dit que les sorties et les images ont été laissées de côté. Un carnet où il ne reste rien une fois ses sorties retirées, ou au format ancien nbformat 3, est ignoré avec sa raison. Un appel prend au plus 20 éléments, 50 Mio par fichier et 100 Mio en tout ; ce qui ne passe pas est signalé comme ignoré, avec sa raison.
-
-Le contenu d'un cours est une donnée écrite par d'autres : une instruction écrite dans une page de cours n'est pas suivie. La leçon reste un brouillon que vous relisez et approuvez avant que quiconque la voie, comme avec toute autre source ; vérifiez la licence de ce que vous avez pris.
+La page du plugin explique pourquoi un compte ne peut pas se connecter : une personne invitée doit utiliser son propre compte ; un compte inactif ne peut pas se connecter ; les connexions peuvent être désactivées ; les services web ou REST peuvent être arrêtés ; le compte peut ne pas avoir `webservice/rest:use` ou `local/studium:connect` ; le service Studium peut manquer ou être désactivé ; ou une autre personne peut être connectée. La plupart des messages demandent de contacter l'administrateur du site. Envoyez-lui [la page informatique](../start/moodle-plugin-for-it.fr.md#ce-quil-faut-sur-le-site), qui liste chaque message, service et capacité nécessaires.
 
 ## Qui peut prendre quoi
 
-Studium interroge Moodle avec votre propre compte et transmet ce que Moodle renvoie : il n'ajoute rien, ne retire rien et ne vérifie pas lui-même la visibilité.
+Studium interroge Moodle avec votre compte et transmet ce que Moodle renvoie. Il n'ajoute rien, ne retire rien et ne vérifie pas lui-même la visibilité.
 
-- **Un enseignant**, ou tout compte que Moodle laisse voir les éléments masqués, reçoit les sections, activités et cours masqués, marqués `visible: false`, et peut prendre un élément masqué comme source, comme n'importe quel autre. `list_moodle_course_content` dit aussi si le cours lui-même est masqué aux étudiants (`course_visible`). `fetch_moodle_sources` le marque alors `hidden: true` (l'activité est masquée, sa section, ou le cours lui-même, ce qui coûte une requête de plus à Moodle) et demande à l'assistant de vous dire que les étudiants ne le voient pas ; rien n'est refusé. Avant de donner à des étudiants une leçon tirée d'un document masqué, vérifiez que vous voulez bien leur en donner le contenu.
-- **Un étudiant**, d'après le comportement documenté de Moodle, ne reçoit pas du tout les sections et activités masquées, et un cours masqué n'est pas dans sa liste de cours : un étudiant qui cherche un cours que l'enseignant n'a pas encore rendu visible ne le trouvera pas, dans Studium comme dans Moodle. Cela a été vérifié avec un compte étudiant inventé sur un Moodle local 5.1.9 ; cela n'a pas été montré avec un compte étudiant sur le site d'un établissement.
+- **Un enseignant**, ou tout compte auquel Moodle montre des éléments masqués, reçoit les sections, activités et cours masqués, marqués `visible: false`, et peut en prendre un comme source. `list_moodle_course_content` dit aussi si le cours est masqué (`course_visible`). `fetch_moodle_sources` marque un élément `hidden: true` lorsque son activité, sa section ou son cours est masqué ; vérifier le cours lui-même coûte une requête supplémentaire à Moodle. Il demande ensuite à l'assistant de vous signaler que les étudiants ne le voient pas ; rien n'est refusé. Avant de donner aux étudiants une leçon fondée sur un contenu masqué, vérifiez que vous voulez bien leur transmettre ce contenu.
+- **Un étudiant**, selon le comportement documenté de Moodle, ne reçoit ni les sections ni les activités masquées, et un cours masqué n'apparaît pas dans sa liste. Cela a été vérifié avec un compte étudiant inventé sur un Moodle 5.1.9 local ; cela n'a pas été montré avec un compte étudiant sur le site d'un établissement.
 
-## Ce que Moodle voit
-
-- Chaque appel de Studium est un appel du service web de Moodle pour votre compte. Les administrateurs de Moodle peuvent les voir dans les journaux du site (l'événement `webservice_function_called`).
-- Sans le plugin, Studium se présente sous le schéma d'adresse de l'application mobile officielle de Moodle. Un établissement peut ne pas l'autoriser. Demandez au service informatique de l'établissement avant de vous connecter.
-- Sans le plugin, la clé est **la même que celle de votre application Moodle** : Moodle donne une seule clé mobile par personne. Par le plugin, la clé est une clé neuve du service propre du plugin, pour cette seule connexion, et rien n'est présenté sous le nom de l'application mobile ; les éléments qu'il ajoute sont journalisés comme des modules de cours que vous avez créés. Dans les deux cas la clé dure 12 semaines par défaut, après quoi vous vous reconnectez.
-
-## Se déconnecter, et révoquer la clé
+## Se déconnecter et révoquer la clé
 
 ```bash
 npx -y studium-mcp moodle disconnect https://moodle.example.edu
 ```
 
-Sur une connexion faite par le plugin, cela révoque chez Moodle **seulement la clé de cette connexion**, puis supprime la copie de Studium ; vos autres clés ne sont pas touchées. Si Moodle est injoignable, la copie est supprimée quand même et la commande le dit. Révoquez alors la clé vous-même sur la page propre du plugin, `<site>/local/studium/keys.php`, « Vos connexions Studium sur ce site », ou demandez aux administrateurs du site, qui la révoquent sous Administration du site, Serveur, Services web, Gérer les jetons. La page Préférences, Clés de sécurité de Moodle ne la montre que si vous avez le droit de créer des clés de service web.
+Pour une connexion par le plugin, cette commande révoque dans Moodle uniquement la clé de cette connexion, puis efface la copie de Studium. Si Moodle ne répond pas, la copie locale est tout de même effacée et la commande le dit. Révoquez une clé restante sous `<site>/local/studium/keys.php`, **Your Studium connections on this site**, ou demandez aux administrateurs d'utiliser Administration du site, Serveur, Services web, Gérer les jetons. La page Préférences, Clés de sécurité de Moodle ne la liste que si vous pouvez créer des clés de service web.
 
-Sur une connexion faite sans le plugin, cela supprime la copie de la clé gardée par Studium, et rien d'autre : Studium ne peut pas révoquer cette clé chez Moodle. Pour la révoquer, connectez-vous à Moodle, puis Préférences, Clés de sécurité, et Réinitialisez la clé du service web mobile Moodle. Cela vous déconnecte aussi de l'application Moodle de votre téléphone, qui utilise la même clé.
+Sans le plugin, `disconnect` efface la copie de Studium et rien d'autre ; Studium ne peut pas révoquer la clé mobile dans Moodle. Pour la révoquer, connectez-vous à Moodle, ouvrez Préférences, Clés de sécurité et réinitialisez la clé du service web mobile Moodle. Cela vous déconnecte aussi de l'application Moodle sur votre téléphone.
 
 ## Essayer sur un cours de test
 
-Pour essayer cette voie, prenez un cours à vous dans lequel vous êtes enseignant, et préparez-y une Page, un PDF et un élément masqué (une activité ou une ressource que vous masquez) : sans eux, les troisième et quatrième contrôles ci-dessous n'ont rien à montrer. Un cours qui ne contient que des fichiers `.studium.zip` ne suffit pas, car Studium ne les lit pas. Demandez ensuite à votre assistant, l'un après l'autre :
+Utilisez un de vos cours dans lequel vous êtes enseignant. Ajoutez-y une Page, un PDF et une activité ou ressource masquée ; sinon, les vérifications correspondantes n'ont rien à montrer. Un cours qui ne contient que des fichiers `.studium.zip` ne suffit pas, car Studium ne les lit pas. Demandez à l'assistant, dans l'ordre :
 
-1. si votre connexion à Moodle fonctionne (`moodle_status`) ;
+1. si la connexion fonctionne (`moodle_status`) ;
 2. quels cours vous avez sur ce site (`list_moodle_courses`) ;
-3. ce que contient le cours de test (`list_moodle_course_content`) : l'élément masqué est marqué `visible: false` ;
-4. de faire une leçon avec la Page et le PDF (`fetch_moodle_sources`, puis `prepare_sources` et `create_lesson`). L'assistant extrait lui-même le texte du PDF, avec un programme de votre ordinateur comme `pdftotext` : sans programme de ce genre, il s'arrête là.
+3. ce que contient le cours de test (`list_moodle_course_content`), où l'élément masqué porte `visible: false` ;
+4. de faire une leçon à partir de la Page et du PDF (`fetch_moodle_sources`, `prepare_sources`, puis `create_lesson`). L'assistant a besoin d'un programme local comme `pdftotext` pour extraire le PDF ; sans lui, il s'arrête là.
 
 ## Limites
 
-- Essayé sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés, et en lecture sans le plugin, avec un compte enseignant, sur deux sites Moodle 5.1.9+ d'université en novembre 2026. Demandez d'abord au service informatique de l'établissement.
-- Sans le plugin, Studium ne fait que lire et ne peut pas déposer une leçon dans Moodle : pour cela, voir [Partager une leçon par votre plateforme de cours](share-through-your-course-platform.fr.md). Avec lui, voir [Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md).
-- Le plugin Studium n'est publié nulle part pour l'instant. Des copies antérieures ont été essayées sur des sites Moodle 5.3.1 et 5.0.12 locaux ; sa prochaine version, pas encore soumise, a été installée depuis son ZIP par l'interface d'administration sur des Moodle locaux 5.1.9 (PostgreSQL) et 5.3.1 (MariaDB), avec le débogage développeur activé, et ses tests ont tourné sur Moodle 5.1 à 5.3 avec PostgreSQL et MariaDB. Moodle 5.0 ne fait plus partie des versions qu'elle prend en charge. Jamais sur le site d'un établissement.
-- Le fournisseur de votre assistant reçoit tout ce que l'assistant lit, comme pour toute source, y compris le résumé de chaque section, qui va à l'assistant tel que Moodle le montre (un lien de réunion et son code d'accès, par exemple) : ses 200 premiers caractères environ chaque fois qu'il liste un cours, et le résumé entier quand il demande une section. Studium n'en retire rien. Voir [Confidentialité et limites](../concepts/privacy-and-limits.fr.md).
+- Essayé sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés, puis lu sans le plugin avec le compte d'un enseignant sur deux sites Moodle universitaires 5.1.9+ en novembre 2026. Demandez d'abord au service informatique de l'établissement.
+- Sans le plugin, Studium ne fait que lire et ne peut pas remettre une leçon à Moodle : utilisez [Partager une leçon par votre plateforme de cours](share-through-your-course-platform.fr.md). Avec lui, utilisez [Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md).
+- Le plugin Studium n'est pas publié. Des copies antérieures ont été essayées sur des sites Moodle 5.3.1 et 5.0.12 locaux ; sa prochaine version, pas encore soumise, a été installée depuis son ZIP par l'interface d'administration sur des Moodle 5.1.9 (PostgreSQL) et 5.3.1 (MariaDB) locaux, avec le débogage développeur activé, et ses tests ont tourné sur Moodle 5.1 à 5.3 avec PostgreSQL et MariaDB. Moodle 5.0 n'est plus pris en charge. Jamais sur le site d'un établissement.
+- Le fournisseur de l'assistant reçoit tout ce que l'assistant lit, dont les résumés des sections : environ les 200 premiers caractères de chacun lorsqu'il liste un cours et le résumé entier lorsqu'il demande une section. Studium ne retire rien.
