@@ -122,6 +122,7 @@ The server registers 47 tools.
 | [submit_run_result](#submit_run_result) | Lesson | Submit the result of the learner running the capsule in the workspace (Studium NEVER executes). |
 | [submit_turn](#submit_turn) | Lesson | Submit a free-text discussion turn; returns the scored reasoning signal and the Socratic tutor's reply move (so the client can render the dialogue turn-by-tu... |
 | [class_report](#class_report) | Teacher | Teacher: class-level report for a course over consented telemetry: per scene and per concept accuracy (only where a key or a model judge graded), hint relian... |
+| [request_lesson_approval](#request_lesson_approval) | Teacher | Ask the Studium VS Code extension to show the person an approval window for one lesson in their personal library. |
 | [review_lesson](#review_lesson) | Teacher | Teacher: review a lesson draft before approving it. |
 | [play_in_forms](#play_in_forms) | Form tool (prototype) | Play the next scenes of a session in forms the client shows to the learner (MCP elicitation), with no model turn between an answer and its verdict (a prototy... |
 | [get_panel_view](#get_panel_view) | Panel | Read the current public lesson panel, including earned feedback and completion. |
@@ -134,7 +135,6 @@ The server registers 47 tools.
 | [moodle_status](#moodle_status) | Moodle | List the Moodle sites the person connected Studium to: site, their name there, Moodle release, whether the Studium plugin is there, the functions the site la... |
 | [publish_lesson_to_moodle](#publish_lesson_to_moodle) | Moodle | Put an approved Studium lesson file into a section of the person's own Moodle course, as a hidden File resource that carries the import instruction for stude... |
 | [publish_quiz_to_moodle](#publish_quiz_to_moodle) | Moodle | Turn the quiz scenes of an approved Studium lesson file into a hidden quiz in a section of the person's own Moodle course, graded by Moodle; the site needs t... |
-| [request_lesson_approval](#request_lesson_approval) | Other tools (other) | Ask the Studium VS Code extension to show the person an approval window for one lesson in their personal library. |
 
 ## Study tools
 
@@ -504,6 +504,14 @@ Teacher: class-level report for a course over consented telemetry: per scene and
 |---|---|---|
 | `course_id` | string (1–64 chars) | yes |
 
+### request_lesson_approval
+
+Ask the Studium VS Code extension to show the person an approval window for one lesson in their personal library. This tool does not approve a lesson and never writes lesson.json or approval.json. The person must confirm in VS Code. Without VS Code open with the Studium extension, nothing will happen. An automatic assistant approval setting does not change that. Call again to read the outcome, and never tell the person the lesson is approved before the returned status is approved. After declined, call again only if the person asks. It returns pending, declined, or approved only when an on-disk approval.json matches the current lesson.json.
+
+| Field | Type | Required |
+|---|---|---|
+| `course_id` | string (1–64 chars) | yes |
+
 ### review_lesson
 
 Teacher: review a lesson draft before approving it. Returns the scene plan, who holds each answer key (author_keyed / production / externally_grounded), the linter's verdict, remaining TODO placeholders, and whether an approval record exists for this exact lesson.json. Also returns a review inbox: one item per scene, sorted by consequence (blocks, grading, wording, media) and marked new / changed / unchanged since the last review receipt; a scene that holds an answer key gets no fingerprint, because a hash of its keys would let anyone test guesses against it. Each inbox item carries a preview of what learners see: the scene's title, type and first 280 characters of its learner-facing text (a quiz's choices are left out). Never returns answer keys, hints or reveals. Read-only.
@@ -661,16 +669,6 @@ Turn the quiz scenes of an approved Studium lesson file into a hidden quiz in a 
 | `name` | string (1–255 chars) | no | the quiz's name in the course; « &lt;lesson title&gt; — quiz » by default |
 | `preview` | boolean | no | check everything and say what would be published, writing nothing |
 | `expected_sha256` | string, matches `^[0-9a-fA-F]{64}$` | no | the lesson.archive_sha256 the preview returned: the file is published only if it is still that file |
-
-## Other tools (other)
-
-### request_lesson_approval
-
-Ask the Studium VS Code extension to show the person an approval window for one lesson in their personal library. This tool does not approve a lesson and never writes lesson.json or approval.json. The person must confirm in VS Code. Without VS Code open with the Studium extension, nothing will happen. An automatic assistant approval setting does not change that. Call again to read the outcome, and never tell the person the lesson is approved before the returned status is approved. After declined, call again only if the person asks. It returns pending, declined, or approved only when an on-disk approval.json matches the current lesson.json.
-
-| Field | Type | Required |
-|---|---|---|
-| `course_id` | string (1–64 chars) | yes |
 
 ## Prompts
 

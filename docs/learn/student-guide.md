@@ -14,8 +14,11 @@ do in a lesson, how to use the assistant without handing it the work, and how to
 
 ## Before your first session
 
-Ask your teacher for the course lesson (a `lesson.json` with its assets), the Studium version and which
-experiments you may run. A PDF alone is not a playable lesson. To try right away, play « Discover Studium », the
+Your teacher gives you the course lesson as a file to download from the course page, named
+`<name>.studium.zip`: in VS Code, run **Studium: Import a lesson…** and select it (see
+[what the student does and sees](../teach/share-through-your-course-platform.md#3-what-the-student-does-and-sees)).
+A teacher who works from a checkout may give you a folder with `lesson.json` and its assets instead. Ask also
+which Studium version to use and which experiments you may run. A PDF alone is not a playable lesson. To try right away, play « Discover Studium », the
 demo lesson shipped with the VS Code extension.
 
 1. Install: [Start without a terminal](../start/easy-start.md) needs only VS Code; the

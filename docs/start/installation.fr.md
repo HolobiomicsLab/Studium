@@ -5,8 +5,9 @@
 Choisissez la voie la plus courte pour votre cas. La plupart des gens n'ont besoin d'aucun terminal : VS Code
 et l'extension Studium relient votre assistant en un clic, sans Node
 ([Démarrer sans terminal](easy-start.fr.md)). Depuis un terminal, l'assistant lance le serveur Studium avec
-`npx`, ce qui demande Node mais aucun clone. Les enseignants qui préparent et approuvent des cours, et les
-contributeurs, installent depuis un clone. La première séance ne demande aucune clé d'API de modèle.
+`npx`, ce qui demande Node mais aucun clone. Un enseignant qui
+fait rédiger une leçon par son assistant et l'approuve dans VS Code n'a besoin de rien de plus ; les outils enseignant du
+dossier de preuves, et la contribution, demandent un clone. La première séance ne demande aucune clé d'API de modèle.
 
 ## Choisir comment vous installez
 
@@ -17,7 +18,8 @@ contributeurs, installent depuis un clone. La première séance ne demande aucun
 | Apprendre avec un assistant IA, depuis un terminal | [Ajouter le serveur à votre assistant](#ajouter-le-serveur-à-votre-assistant) | Node |
 | Apprendre dans Claude Code, avec les agents de leçon et les skills | [Installer le plugin Claude Code](#installer-le-plugin-claude-code) | Node, Claude Code 2.1.275 ou plus |
 | Jouer les leçons dans un panneau visuel | [Installer l'extension VS Code](#installer-lextension-vs-code) | VS Code |
-| Préparer et approuver des cours, ou contribuer | [Installer depuis un clone](#installer-depuis-un-clone) | Git, Node, pnpm ; Python pour les outils enseignant |
+| Faire rédiger une leçon par votre assistant, l'approuver et remettre son fichier à vos étudiants | [Démarrer sans terminal](easy-start.fr.md), puis [Approuver dans VS Code](../teach/review-and-approve.fr.md#approuver-dans-vs-code-sans-terminal) | VS Code et un assistant |
+| Construire une leçon à partir d'un dossier de preuves avec les outils Python, ou contribuer | [Installer depuis un clone](#installer-depuis-un-clone) | Git, Node, pnpm ; Python pour les outils enseignant |
 | Ouvrir une activité portable préparée par un enseignant | rien : ouvrez son `index.html` (voir [De l'activité au rapport](../tutorials/activity-to-report.fr.md)) | un navigateur récent |
 
 Seul un clone vous donne :
