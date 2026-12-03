@@ -46,8 +46,8 @@ describe("get_companion_brief", () => {
     const t = await connect();
     try {
       const names = (await t.client.listTools()).tools.map((tool) => tool.name);
-      // + publish_quiz_to_moodle (INT-STUDIUM-066, lot 3) = 46.
-      expect(names).toHaveLength(46);
+      // + publish_quiz_to_moodle (INT-STUDIUM-066, lot 3) = 46; + request_lesson_approval = 47.
+      expect(names).toHaveLength(47);
       expect(names).toContain("get_companion_brief");
       expect([...COMPANION_TOOL_NAMES]).toEqual(["get_companion_brief"]);
       const unknown = await t.raw("get_companion_brief", { session_id: "absent" });

@@ -84,6 +84,16 @@ describe("quizQuestionsOf", () => {
     expect(questions[0]!.name).toBe("T".repeat(255));
   });
 
+  it("sends a question's text as the lesson wrote it: nothing is added to a stem, and an authored stem is not cut", () => {
+    // The Moodle preview of the shipped lesson showed a paragraph on the confidence row of Studium's player. It is part of
+    // that lesson's own question (a lesson about Studium); the tool adds nothing of the kind to any question.
+    const authored = "Who gives the answer?\n\nBefore you answer, you may say how confident you are, from 0 to 4.";
+    const { questions } = quizQuestionsOf(lessonOf([quizScene("plain"), quizScene("authored", { question: authored })]));
+    expect(questions[0]!.text).toBe("What is plain?");
+    expect(questions[1]!.text).toBe(authored);
+    expect(JSON.stringify(questions[0])).not.toMatch(/confiden/i);
+  });
+
   it("sends at most 100 questions and leaves the rest with that reason", () => {
     const { questions, left } = quizQuestionsOf(lessonOf(Array.from({ length: 102 }, (_, i) => quizScene(`q${i}`))));
     expect(questions).toHaveLength(100);

@@ -17,4 +17,10 @@ describe("packInstruction", () => {
   it("equals the French fixture byte for byte", () => {
     expect(packInstruction({ ...INPUT, language: "fr" })).toBe(fixture("pack-instruction.fr.txt"));
   });
+  it("equals the English AI-assisted fixture byte for byte", () => {
+    expect(packInstruction({ ...INPUT, language: "en", draftedWithAi: true })).toBe(fixture("pack-instruction-agent.en.txt"));
+  });
+  it("equals the French AI-assisted fixture byte for byte", () => {
+    expect(packInstruction({ ...INPUT, language: "fr", draftedWithAi: true })).toBe(fixture("pack-instruction-agent.fr.txt"));
+  });
 });

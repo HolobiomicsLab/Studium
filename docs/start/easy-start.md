@@ -63,6 +63,11 @@ bar says **Studium · preparing a lesson…**, VS Code tells you when the lesson
 **Lessons** view. Play it there or in the conversation; the steps are in
 [Learn with your assistant](../learn/learn-with-your-assistant.md).
 
+If you are a teacher preparing that draft for students, ask the assistant to prepare it for them. VS Code
+shows a review-first approval window; after you type your name and approve, Studium records the lesson as a
+teacher lesson and creates its `.studium.zip` file. You can also run **Studium: Approve a Lesson for My
+Students…** yourself. The assistant's request approves nothing without that confirmation.
+
 ## Check that it works
 
 Ask your assistant:
@@ -95,3 +100,5 @@ Only for these routes, each described on its own page:
   (SSH, container, Codespaces).
 - The entry names VS Code's program and the extension's folder. After an update of the extension, open VS Code
   once: it updates the entries it wrote. If you uninstall VS Code, connect your assistant another way.
+- The approval window has automated coverage, and one person tried it on screen once, on macOS; it has not
+  been tried with a real class.

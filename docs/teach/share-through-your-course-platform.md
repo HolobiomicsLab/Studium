@@ -6,11 +6,25 @@ You can give students an approved lesson from your course page, in Moodle or in 
 
 ## Before you start
 
-- A lesson you have approved, with `approval.json` next to `lesson.json`: see [Review and approve](review-and-approve.md#approve-the-exact-file).
-- The Python environment of the repository, where `tools/experience_packet.py` runs (see [Installation](../start/installation.md)).
+- A lesson you have approved: see [Review and approve](review-and-approve.md). If your assistant drafted it,
+  you can approve it and create its lesson file in VS Code, without a terminal.
+- For the command-line alternative only, the Python environment of the repository, where
+  `tools/experience_packet.py` runs (see [Installation](../start/installation.md)).
 - What each student needs: VS Code and the Studium extension. No AI account and no terminal: the pane plays the lesson without a model ([VS Code](../start/vscode.md)). A student without VS Code needs Node.js 20 or later and two commands in a terminal: see [Without VS Code](#without-vs-code).
 
 ## 1. Pack the lesson
+
+### In VS Code
+
+When you approve an assistant-drafted lesson with **Studium: Approve a Lesson for My Students…**, Studium
+also writes the lesson file in the outbox folder of your Studium home (`<name>.studium.zip`: the lesson's
+identifier, `self-study-<name>`, without `self-study-`) and offers **Show the file**
+and **Copy the instruction**. The instruction says that an AI assistant drafted the lesson and names the
+person who validated it. If the lesson is already approved, run **Studium: Create the Lesson File…** from
+the Command Palette or the lesson's context menu to write the same file again. No repository checkout,
+Python environment or terminal is needed.
+
+### From the command line
 
 ```bash
 .venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out .
@@ -55,6 +69,28 @@ The student downloads the file, then runs **Studium: Import a lesson…** (also 
 - the first 12 characters of the lesson fingerprint.
 
 On confirmation the lesson is copied into the student's library and opens. The file is read on the computer; Studium makes no network call for it.
+
+## Or give a SCORM package
+
+Instead of a file and a pasted instruction, `pack` can write one more file, a SCORM 1.2 package, that you add to the course as a single activity:
+
+```bash
+.venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out . --scorm12
+```
+
+It writes `<bundle_id>.scorm12.zip` next to the `.studium.zip`, after the same checks and refusals (a refusal writes neither file). The package holds a manifest (`imsmanifest.xml`), a page (`index.html`), a small script (`studium-scorm.js`) and the `.studium.zip`, byte for byte. The page shows the lesson's title, who approved it and when, the fingerprint, the same instruction `pack` prints, a link to download the lesson file and the `vscode://` import link. It also says that the lesson runs on the student's computer and that the platform receives no answers and no grade. The lesson still plays in VS Code, as above; the package only replaces the two steps of step 2 with one activity.
+
+**When to choose it.** When your platform can carry a SCORM package and you want the instruction and the file to travel as one activity, or you want the platform to show the activity as done once a student has opened it. When it cannot, or when a File resource and a pasted text suit you, keep the route above.
+
+**What "completed" means, and what it does not.** When a student opens the page, the page tells the platform that the activity is completed, and nothing else: no grade, no time spent, no answers, and no student name or identifier is read. So "completed" means that the page was opened, not that the lesson was done. Do not use it as proof that a student worked through the lesson. If the page is opened outside a platform, it shows normally and reports nothing.
+
+**Add it in Moodle.** In your course, turn editing on, choose **Add an activity or resource**, then **SCORM package**. Give it a name, upload the `.scorm12.zip` as the package file, and save. Set the completion rule you want in the activity's settings; remember that a student's page opening is what the platform will count.
+
+**Size.** Moodle and other platforms limit the size of an uploaded file, often lower than the 200 MiB that `pack` allows, and a package holds the lesson file once more than the file alone. A lesson with many figures can be too big to upload: your administrator can raise the limit, or you can use the File route instead.
+
+**In Moodle, a grade line appears whatever you set.** Moodle grades every SCORM activity. In our trial on Moodle 5.1.9 the package sent no grade, and yet with Moodle's default settings (grading method "Highest grade", maximum grade 100) the student read "Grade reported: 0%" on the activity page and the teacher's gradebook had a column showing 0.00. Setting **Maximum grade** to 0 still left a column showing 0.00, and Moodle then refused to hide that grade item. The grading method "Learning objects" gave 1 out of 1, counted in the course total. The form has no "no grade" choice. What did work: keep the default maximum grade, then hide the activity's grade item in **Gradebook setup**; the student's grade report no longer showed it and it left the course total, while the teacher still saw the column. The line on the activity page comes from the setting **Display attempt status**; we have not tried turning it off. For completion, the condition **Require status: Completed** without **Receive a grade** showed the activity as done once the student had opened it. So in Moodle, prefer the File route above or [the Studium plugin](publish-to-moodle.md), which show no grade at all; the SCORM package is for a platform that has neither.
+
+**What was tried.** The package has automated tests (its content, its determinism, the escaping of the title, and the script with a fake platform). On 29 November 2026 it was tried on a disposable local Moodle 5.1.9, in English and in French: Moodle accepted the package as SCORM 1.2 (added through Moodle's own programming interface, then through the upload form of the activity), a student account opened it in Chromium, the page showed, the lesson file downloaded from the page with the bytes `pack` wrote, `studium-mcp import` accepted it, and Moodle stored for the attempt a start time, `cmi.core.lesson_status = completed` and a total time of zero, with no score, also when the browser was killed three seconds after opening. The same day it was tried on two more players. On SCORM Cloud (Rustici's online test service), both packages were imported as SCORM 1.2 with no warning; a first version of the script closed its session as soon as the page opened, and that player then closed the course window after about three seconds, so the script now closes the session when the page is left; with it the page stayed, the lesson file downloaded with identical bytes, and the service stored "completed" with no score. On a disposable local Chamilo 1.11.42, with both versions of the script: a teacher imported the package under **Learning paths** with no warning, the page showed, the file downloaded with identical bytes, the student saw a progress of 100% and no grade, and the teacher's reports showed 100% progress and "0%" as points. On a disposable local Open edX (Tutor 22, with the SCORM XBlock 19.0.5 added, since Open edX has no SCORM of its own), with the first version of the script only: Studio accepted the package with no warning, the page showed, the file downloaded with identical bytes, and the platform stored "completed"; the student read "(0/1 points) completed" under the activity and a course grade of 0%, because that XBlock is scored by default (turning **Scored** off was not tried), and the XBlock itself recorded the student's identifier and name next to the status, which the package neither reads nor sends. Not tried: Moodle's activity chooser, another version of these platforms, a real institution's site, Firefox or Safari, and Canvas, Brightspace or Blackboard, for which nothing is claimed. A platform may play a SCORM package in a frame that blocks a download; the page keeps the instruction readable in that case.
 
 ## Without VS Code
 
@@ -102,4 +138,4 @@ Moodle logs that a student viewed the resource. Studium sends it nothing, unless
 ## Limits
 
 - Tried: automated tests of the packer, the importer and `studium-mcp import`; `studium-mcp import` run in a terminal on macOS, with a temporary `STUDIUM_HOME`, on a file made by `pack`, until `studium-mcp play` listed the lesson; a scripted round trip from pack to install with identical fingerprint; on a disposable local Moodle 5.3.1 with default settings and a hand-made zip (not one made by `pack`): upload as a File resource by an editing teacher, download by a student with identical bytes, refusal without a session, a `vscode://` link kept in a Label and a Page. On 28 November 2026, by one person on macOS: a file made by `pack` was uploaded to a university's Moodle and downloaded twice with Brave, both downloads had the bytes of the original, and `studium-mcp import` accepted one of them; one import through the command palette and the file dialog in a real VS Code window, with the extension built from the development branch.
-- Not tried: the right-click entry and the replacement of a lesson in a real VS Code window (drivers exercised them with a fake VS Code), a click on a `vscode://` link in a real browser, Safari, another Moodle version (the version of that university's site was not seen) or a site that restricts file types, an ENT or Teams, `studium-mcp import` on Windows or Linux, VS Code on Windows or Linux, a class.
+- Not tried: the SCORM package beyond a local Moodle 5.1.9, a local Chamilo 1.11.42, a local Open edX and SCORM Cloud (see [Or give a SCORM package](#or-give-a-scorm-package)); the right-click entry and the replacement of a lesson in a real VS Code window (drivers exercised them with a fake VS Code); a click on a `vscode://` link in a real browser; Safari; another Moodle version (the version of that university's site was not seen) or a site that restricts file types; an ENT or Teams; `studium-mcp import` on Windows or Linux; VS Code on Windows or Linux; a class.

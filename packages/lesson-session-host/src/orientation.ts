@@ -307,6 +307,7 @@ export const VOICE_LINE_MAX = 110;
 interface VoiceWords {
   drafted: Record<DraftedBy, string>;
   validated_by: string; validated: string; changed_since: string; unreviewed: string;
+  agent_validated_by: string; agent_validated: string;
   /** A teacher-drafted lesson without an approval record: a whole sentence, claiming nothing. */
   no_record: string;
   /** A classmate's contribution (teacher mode, drafted by a learner): who proposed it, then its state. */
@@ -316,6 +317,8 @@ const VOICE_WORDS: Record<"fr" | "en", VoiceWords> = {
   fr: {
     drafted: { agent: "Leçon rédigée par l'IA", learner: "Leçon que tu as rédigée", teacher: "Leçon" },
     validated_by: "validée par {name}", validated: "validée par un enseignant",
+    agent_validated_by: "Leçon rédigée avec un assistant d'IA, validée par {name}",
+    agent_validated: "Leçon rédigée avec un assistant d'IA, validée par un enseignant",
     changed_since: "modifiée depuis sa validation par {name}", unreviewed: "non relue par un enseignant",
     no_record: "Aucune approbation enregistrée pour cette leçon.",
     classmate: "Leçon proposée par une personne de la classe", classmate_changed: "Modifiée depuis sa validation par {name}.",
@@ -323,6 +326,8 @@ const VOICE_WORDS: Record<"fr" | "en", VoiceWords> = {
   en: {
     drafted: { agent: "AI-drafted lesson", learner: "Lesson you wrote", teacher: "Lesson" },
     validated_by: "validated by {name}", validated: "validated by a teacher",
+    agent_validated_by: "Lesson drafted with an AI assistant, validated by {name}",
+    agent_validated: "Lesson drafted with an AI assistant, validated by a teacher",
     changed_since: "changed since {name} validated it", unreviewed: "not reviewed by a teacher",
     no_record: "No approval is recorded for this lesson.",
     classmate: "Lesson contributed by a classmate", classmate_changed: "Changed since {name} validated it.",
@@ -340,6 +345,10 @@ export function voiceLine(voice: Voice, locale: "fr" | "en"): string {
   if (!voice.reviewed && !voice.name && voice.drafted_by === "teacher") return w.no_record;
   const drafted = voice.from_classmate ? w.classmate : w.drafted[voice.drafted_by];
   const compose = (name: string | null): string => {
+    if (voice.reviewed && voice.drafted_by === "agent") {
+      const text = name ? w.agent_validated_by.replace("{name}", name) : w.agent_validated;
+      return `${text}.`;
+    }
     if (voice.from_classmate && !voice.reviewed) {
       return `${drafted}. ${name ? w.classmate_changed.replace("{name}", name) : w.no_record}`;
     }

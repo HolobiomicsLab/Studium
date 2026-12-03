@@ -1869,6 +1869,7 @@ def test_approve_refuses_self_study_even_when_finished(tmp_path, capsys):
     assert "self-study" in err
     # RT-7: the refusal names the next step.
     assert "prepare, check and bundle" in err and "teacher route" in err
+    assert "Studium: Approve a Lesson for My Students…" in err
     assert not (lesson.parent / "approval.json").exists()
 
 

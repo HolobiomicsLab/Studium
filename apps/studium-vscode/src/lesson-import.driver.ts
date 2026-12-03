@@ -20,6 +20,7 @@ const base: LessonArchiveSummary = {
 const unapproved: LessonArchiveSummary = { ...base, approval: { recorded: false, matches: false } };
 const changed: LessonArchiveSummary = { ...base, approval: { recorded: true, matches: false, reviewer: "Élise Dumont" } };
 const ignored: LessonArchiveSummary = { ...base, ignoredMembers: 2 };
+const agentDrafted: LessonArchiveSummary = { ...base, draftedByAgent: true };
 const nbsp = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 
 // The confirmation: title, steps, who validated it and when, the fingerprint, ignored members only when there are some.
@@ -40,6 +41,20 @@ const nbsp = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
   expect(nbsp(fr.detail).includes("Empreinte de la leçon : 0123456789ab"), "the French fingerprint line");
   expect(fr.action === "Importer", "the French button is « Importer »");
   expect(importConfirmation({ ...base, sceneCount: 1 }, "en").detail.includes("1 step.") && !importConfirmation({ ...base, sceneCount: 1 }, "en").detail.includes("1 steps"), "one step reads « 1 step »");
+}
+{
+  const enLines = importConfirmation(agentDrafted, "en").detail.split("\n");
+  expect(enLines[2] === "Lesson drafted with an AI assistant." && /^Approval recorded/.test(enLines[1] ?? ""),
+    `an approved agent-drafted teacher lesson adds the English disclosure after the approval sentence (got ${JSON.stringify(enLines)})`);
+  const frLines = nbsp(importConfirmation(agentDrafted, "fr").detail).split("\n");
+  expect(frLines[2] === "Leçon rédigée avec un assistant d'IA." && /^Approbation enregistrée/.test(frLines[1] ?? ""),
+    `an approved agent-drafted teacher lesson adds the French disclosure after the approval sentence (got ${JSON.stringify(frLines)})`);
+  expect(!importConfirmation(base, "en").detail.includes("drafted with an AI assistant"),
+    "a non-agent lesson keeps the existing import confirmation byte-for-byte");
+  expect(!importConfirmation({ ...agentDrafted, approval: { recorded: true, matches: false } }, "en").detail.includes("drafted with an AI assistant"),
+    "an agent-drafted lesson changed since approval never adds the import disclosure");
+  expect(!importConfirmation({ ...agentDrafted, approval: { recorded: false, matches: true } }, "en").detail.includes("drafted with an AI assistant"),
+    "an agent-drafted lesson without a recorded approval never adds the import disclosure");
 }
 {
   const en = importConfirmation(unapproved, "en").detail;

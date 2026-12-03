@@ -3,8 +3,9 @@
 # Relire et approuver
 
 Avant qu'une leçon parvienne aux étudiants, vous la lisez et enregistrez votre décision pour le
-fichier exact que vous avez lu. Studium vous offre quatre vues pour relire, puis une commande pour
-approuver. L'approbation écrit `approval.json`, lié aux octets de `lesson.json` : modifiez un seul
+fichier exact que vous avez lu. Studium vous offre quatre vues pour relire, puis deux voies pour
+approuver : la fenêtre VS Code ou la ligne de commande. L'approbation écrit `approval.json`, lié aux
+octets de `lesson.json` : modifiez un seul
 caractère et l'approbation ne correspond plus. C'est la règle 003 en pratique : une relecture humaine
 avant toute diffusion.
 
@@ -106,6 +107,36 @@ Au-delà des contrôles, regardez : si chaque lien entre source et scène dit b
 les prérequis proposés, la charge cognitive, les critères d'évaluation et les représentations. Essayez
 un étudiant hésitant, une réponse en partie juste, un outil indisponible et un résultat nul.
 
+## Approuver dans VS Code, sans terminal
+
+Quand votre assistant a rédigé une leçon dans votre bibliothèque, demandez-lui de solliciter votre
+approbation. Il appelle `request_lesson_approval`, qui dépose une demande et n'approuve rien. La
+fenêtre VS Code vous présente le titre, le nombre d'étapes et de questions à clé, ainsi que les
+avertissements du linter, lus dans la leçon elle-même.
+
+1. Choisissez d'abord **Relire la leçon**. C'est le premier bouton et celui que la touche Entrée
+   active. Il ouvre la leçon et laisse la demande en attente. Cette relecture est fortement
+   recommandée, mais elle n'est pas imposée.
+2. Revenez par la demande ou lancez **Studium : Approuver une leçon pour mes étudiants…** depuis la
+   palette de commandes ou par un clic droit sur la leçon, puis choisissez **Approuver…**.
+3. Saisissez le nom que les étudiants liront. Une adresse électronique est acceptée, mais Studium
+   vous prévient qu'elle sera visible. Confirmer ce champ est votre accord ; ni l'assistant ni son
+   réglage d'approbation automatique ne peuvent le donner.
+
+Studium relit alors les octets de `lesson.json`. S'ils ont changé depuis l'ouverture de la fenêtre,
+ou si le schéma, les champs à compléter ou le lint bloquent l'approbation, rien n'est écrit. Sinon,
+il transforme la leçon d'auto-apprentissage rédigée par l'assistant en leçon enseignant, conserve sa
+provenance de rédaction par l'assistant, écrit `approval.json`, puis crée
+`<STUDIUM_HOME>/outbox/<nom>.studium.zip` (l'identifiant de la leçon, `self-study-<nom>`, sans
+`self-study-`). Le message final propose **Montrer le fichier** et
+**Copier la consigne**. Pour recréer plus tard le fichier d'une leçon déjà approuvée, lancez
+**Studium : Créer le fichier de leçon…**.
+
+Sans VS Code ouvert avec l'extension Studium, la demande de l'assistant ne fait rien. Cette voie
+n'écrit rien dans le dossier de la leçon si vous annulez. Elle
+n'écrit pas de reçu dans `reviews/` : à la prochaine modification, `review_lesson` présentera donc
+toutes les étapes comme nouvelles. L'approbation reste un enregistrement local, pas une signature.
+
 ## Approuver le fichier exact
 
 ```bash
@@ -126,6 +157,8 @@ ligne signale une adresse électronique que les apprenants verront et propose `-
 Nom"` ; l'approbation se fait quand même. Ajoutez `--lang fr` (ou réglez
 `STUDIUM_LANG=fr`) pour lire ce résumé, et tout refus, en français ; les fichiers enregistrés
 sont les mêmes, et la page française du tableau de bord ajoute `--lang fr` pour vous.
+Une leçon d'abord rédigée en auto-apprentissage puis approuvée dans VS Code est désormais une leçon
+enseignant : `experience_packet.py pack` peut l'empaqueter sans l'approuver de nouveau.
 L'enregistrement contient :
 
 | Champ | Contenu |
@@ -192,5 +225,6 @@ La leçon générée demande toujours votre relecture et `experience_packet.py a
 
 - Le nom du relecteur est déclaré, pas authentifié ; le dossier local fait autorité et l'empreinte
   détecte les modifications.
+- La fenêtre d'approbation VS Code est couverte par des pilotes sans interface, et une personne l'a essayée une fois à l'écran, sur macOS. Cette voie n'a pas encore été essayée avec une classe réelle.
 - MySTRA présente la provenance ; il n'exécute aucun des codes qu'il décrit et n'approuve rien.
 - Un verdict de modèle ou une validation ASTRA ne vaut pas relecture pédagogique.

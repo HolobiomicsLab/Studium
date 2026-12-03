@@ -6,17 +6,34 @@ Vous pouvez donner à vos étudiants une leçon approuvée depuis la page de vot
 
 ## Avant de commencer
 
-- Une leçon que vous avez approuvée, avec `approval.json` à côté de `lesson.json` : voir [Relire et approuver](review-and-approve.fr.md#approuver-le-fichier-exact).
-- L'environnement Python du dépôt, où tourne `tools/experience_packet.py` (voir [Installation](../start/installation.fr.md)).
+- Une leçon que vous avez approuvée, avec `approval.json` à côté de `lesson.json` : voir [Relire et approuver](review-and-approve.fr.md).
+- Pour la voie en ligne de commande seulement, l'environnement Python du dépôt, où tourne `tools/experience_packet.py` (voir [Installation](../start/installation.fr.md)).
 - Ce dont chaque étudiant a besoin : VS Code et l'extension Studium. Pas de compte d'IA et pas de terminal : le panneau joue la leçon sans modèle ([VS Code](../start/vscode.fr.md)). Un étudiant sans VS Code a besoin de Node.js 20 ou plus récent et de deux commandes dans un terminal : voir [Sans VS Code](#sans-vs-code).
 
 ## 1. Empaqueter la leçon
+
+### Dans VS Code
+
+Dans VS Code, l'approbation crée aussitôt
+`<STUDIUM_HOME>/outbox/<nom>.studium.zip` (l'identifiant de la leçon, `self-study-<nom>`, sans
+`self-study-`). Le message final propose **Montrer le fichier** et
+**Copier la consigne**. Si la leçon est déjà approuvée, lancez **Studium : Créer le fichier de
+leçon…** depuis la palette de commandes ou par un clic droit sur la leçon. Cette voie ne demande pas
+de terminal.
+
+Quand la leçon d'auto-apprentissage a été rédigée par votre assistant, celui-ci peut appeler
+`request_lesson_approval`. Cet outil n'approuve rien : dans la fenêtre Studium, vous choisissez
+d'abord **Relire la leçon**, puis **Approuver…**, et saisissez votre nom. Sans VS Code ouvert avec
+l'extension Studium, la demande ne produit ni approbation ni fichier.
+
+### Depuis le terminal
 
 ```bash
 .venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out .
 ```
 
 `pack` écrit `<bundle_id>.studium.zip` : `lesson.json`, `approval.json`, puis les fichiers de `assets/`, et rien d'autre (ni `reviews/`, ni `community/`, ni fichier caché comme `.DS_Store`). Il refuse une leçon dont `approval.json` manque, est incomplet ou ne correspond pas au `lesson.json` exact : approuvez de nouveau après toute modification. Il refuse aussi, sous `assets/`, un fichier que l'ordinateur d'un étudiant ne pourrait pas enregistrer (un nom avec `: * ? " < > |`, un nom de périphérique Windows comme `NUL`, deux noms qui ne diffèrent que par la casse ou les accents), un lien symbolique, plus de 2000 fichiers, un fichier de plus de 50 Mio ou plus de 200 Mio en tout ; chaque refus nomme le fichier. Les fichiers système comme `Thumbs.db` sont écartés comme les fichiers cachés. Il refuse un fichier de sortie existant sauf avec `--force`. `--language en|fr` fixe la langue de la consigne, par défaut celle de la leçon ; `--json` affiche le rapport en JSON.
+Il peut empaqueter sans changement une leçon d'abord rédigée par l'assistant, puis approuvée dans VS Code.
 
 Il affiche le fichier, le titre, qui a approuvé et quand, les 12 premiers caractères de l'empreinte de la leçon, puis le texte à coller :
 
@@ -55,6 +72,28 @@ L'étudiant télécharge le fichier, puis lance **Studium : Importer une leçon�
 - les 12 premiers caractères de l'empreinte de la leçon.
 
 À la confirmation, la leçon est copiée dans la bibliothèque de l'étudiant et s'ouvre. Le fichier est lu sur l'ordinateur ; Studium ne fait aucun appel réseau pour cela.
+
+## Ou donner un paquet SCORM
+
+Au lieu d'un fichier et d'une consigne collée, `pack` peut écrire un fichier de plus, un paquet SCORM 1.2, que vous ajoutez au cours comme une seule activité :
+
+```bash
+.venv/bin/python tools/experience_packet.py pack --bundle work/library/my-course/lesson.json --out . --scorm12
+```
+
+Il écrit `<bundle_id>.scorm12.zip` à côté du `.studium.zip`, après les mêmes contrôles et les mêmes refus (un refus n'écrit aucun des deux fichiers). Le paquet contient un manifeste (`imsmanifest.xml`), une page (`index.html`), un petit script (`studium-scorm.js`) et le `.studium.zip`, octet pour octet. La page montre le titre de la leçon, qui l'a approuvée et quand, l'empreinte, la même consigne que celle de `pack`, un lien pour télécharger le fichier de la leçon et le lien d'import `vscode://`. Elle dit aussi que la leçon se fait sur l'ordinateur de l'étudiant et que la plateforme ne reçoit ni réponses ni note. La leçon se joue toujours dans VS Code, comme ci-dessus ; le paquet remplace seulement les deux gestes de l'étape 2 par une activité.
+
+**Quand le choisir.** Quand votre plateforme peut porter un paquet SCORM et que vous voulez que la consigne et le fichier voyagent ensemble, ou que la plateforme affiche l'activité comme faite dès qu'un étudiant l'a ouverte. Quand elle ne le peut pas, ou qu'une ressource Fichier et un texte collé vous suffisent, gardez la voie ci-dessus.
+
+**Ce que « terminé » veut dire, et ne veut pas dire.** Quand un étudiant ouvre la page, elle indique à la plateforme que l'activité est terminée, et rien d'autre : ni note, ni temps passé, ni réponses, et aucun nom ni identifiant d'étudiant n'est lu. « Terminé » veut donc dire que la page a été ouverte, pas que la leçon a été faite. Ne l'utilisez pas comme preuve qu'un étudiant a travaillé la leçon. Si la page est ouverte hors d'une plateforme, elle s'affiche normalement et ne signale rien.
+
+**L'ajouter dans Moodle.** Dans votre cours, activez le mode édition, choisissez **Ajouter une activité ou une ressource**, puis **Paquetage SCORM**. Donnez-lui un nom, déposez le `.scorm12.zip` comme fichier de paquetage, et enregistrez. Réglez dans les paramètres de l'activité la règle d'achèvement voulue ; gardez en tête que la plateforme comptera l'ouverture de la page par l'étudiant.
+
+**Taille.** Moodle et les autres plateformes limitent la taille d'un fichier déposé, souvent plus bas que les 200 Mio que `pack` permet, et un paquet contient le fichier de la leçon en plus. Une leçon avec beaucoup de figures peut être trop lourde à déposer : votre administrateur peut relever la limite, ou vous pouvez utiliser la voie du fichier.
+
+**Dans Moodle, une ligne de note apparaît quel que soit le réglage.** Moodle note toute activité SCORM. Dans notre essai sur Moodle 5.1.9, le paquet n'a envoyé aucune note, et pourtant, avec les réglages par défaut de Moodle (méthode d'évaluation « Note la plus haute », note maximale 100), l'étudiant lisait « Grade reported: 0% » sur la page de l'activité et le carnet de notes de l'enseignant avait une colonne affichant 0,00. Mettre la **Note maximale** à 0 laissait une colonne à 0,00, et Moodle refusait alors de masquer cet élément de note. La méthode « Objets d'apprentissage » donnait 1 sur 1, compté dans le total du cours. Le formulaire n'a pas de choix « sans note ». Ce qui a marché : garder la note maximale par défaut, puis masquer l'élément de note de l'activité dans la **Configuration du carnet de notes** ; le relevé de notes de l'étudiant ne le montrait plus et il sortait du total du cours, l'enseignant voyant toujours la colonne. La ligne sur la page de l'activité vient du réglage **Display attempt status** (affichage de l'état des tentatives) ; nous n'avons pas essayé de le désactiver. Pour l'achèvement, la condition **Require status: Completed** (statut requis : terminé) sans **Receive a grade** (recevoir une note) a montré l'activité comme faite dès que l'étudiant l'avait ouverte. Dans Moodle, préférez donc la voie du fichier ci-dessus ou [le plugin Studium](publish-to-moodle.fr.md), qui n'affichent aucune note ; le paquet SCORM est fait pour une plateforme qui n'a ni l'un ni l'autre.
+
+**Ce qui a été essayé.** Le paquet a des tests automatisés (son contenu, son déterminisme, l'échappement du titre, et le script avec une fausse plateforme). Le 29 novembre 2026, il a été essayé sur un Moodle 5.1.9 local jetable, en anglais et en français : Moodle a accepté le paquet comme SCORM 1.2 (ajouté par l'interface de programmation de Moodle, puis par le formulaire de dépôt de l'activité), un compte étudiant l'a ouvert dans Chromium, la page s'est affichée, le fichier de la leçon s'est téléchargé depuis la page avec les octets écrits par `pack`, `studium-mcp import` l'a accepté, et Moodle a enregistré pour la tentative une heure de début, `cmi.core.lesson_status = completed` et un temps total nul, sans score, y compris quand le navigateur était tué trois secondes après l'ouverture. Le même jour, il a été essayé sur deux autres lecteurs. Sur SCORM Cloud (le service de test en ligne de Rustici), les deux paquets ont été importés comme SCORM 1.2 sans avertissement ; une première version du script fermait sa session dès l'ouverture de la page, et ce lecteur fermait alors la fenêtre du cours au bout d'environ trois secondes : le script ferme donc maintenant la session quand la page est quittée ; avec lui la page est restée affichée, le fichier de la leçon s'est téléchargé à l'identique, et le service a enregistré « completed » sans score. Sur un Chamilo 1.11.42 local jetable, avec les deux versions du script : un enseignant a importé le paquet dans les **Parcours** sans avertissement, la page s'est affichée, le fichier s'est téléchargé à l'identique, l'étudiant voyait une progression de 100 % et aucune note, et les rapports de l'enseignant montraient 100 % de progression et « 0 % » de points. Sur un Open edX local jetable (Tutor 22, avec le XBlock SCORM 19.0.5 ajouté, Open edX n'ayant pas SCORM d'origine), avec la première version du script seulement : Studio a accepté le paquet sans avertissement, la page s'est affichée, le fichier s'est téléchargé à l'identique, et la plateforme a enregistré « completed » ; l'étudiant lisait « (0/1 points) completed » sous l'activité et une note de cours de 0 %, parce que ce XBlock est noté par défaut (désactiver **Scored** n'a pas été essayé), et le XBlock a enregistré de lui-même l'identifiant et le nom de l'étudiant à côté du statut, que le paquet ne lit ni n'envoie. Non essayé : le sélecteur d'activités de Moodle, une autre version de ces plateformes, le site d'un vrai établissement, Firefox ou Safari, et Canvas, Brightspace ou Blackboard, pour lesquels rien n'est affirmé. Une plateforme peut jouer un paquet SCORM dans un cadre qui bloque un téléchargement ; la page garde alors la consigne lisible.
 
 ## Sans VS Code
 
@@ -102,4 +141,4 @@ Moodle journalise qu'un étudiant a consulté la ressource. Studium ne lui envoi
 ## Limites
 
 - Essayé : des tests automatiques de l'empaqueteur, de l'importeur et de `studium-mcp import` ; `studium-mcp import` lancé dans un terminal sous macOS, avec un `STUDIUM_HOME` temporaire, sur un fichier fait par `pack`, jusqu'à ce que `studium-mcp play` liste la leçon ; un aller-retour scripté de `pack` à l'installation, avec une empreinte identique ; sur un Moodle 5.3.1 local jetable aux réglages par défaut, avec un zip fait à la main (pas produit par `pack`) : dépôt comme ressource Fichier par un enseignant éditeur, téléchargement par un étudiant avec des octets identiques, refus sans session, un lien `vscode://` conservé dans une Étiquette et une Page. Le 28 novembre 2026, par une personne sous macOS : un fichier produit par `pack` a été déposé sur le Moodle d'une université et téléchargé deux fois avec Brave, les deux téléchargements avaient les octets de l'original, et `studium-mcp import` a accepté l'un d'eux ; un import par la palette de commandes et la boîte de choix de fichier dans une vraie fenêtre VS Code, avec l'extension construite depuis la branche de développement.
-- Non essayé : l'entrée du clic droit et le remplacement d'une leçon dans une vraie fenêtre VS Code (des pilotes les ont exercés avec un faux VS Code), un clic sur un lien `vscode://` dans un vrai navigateur, Safari, une autre version de Moodle (la version du site de cette université n'a pas été vue) ou un site qui restreint les types de fichiers, un ENT ou Teams, `studium-mcp import` sous Windows ou Linux, VS Code sous Windows ou Linux, une classe.
+- Non essayé : le paquet SCORM ailleurs que sur un Moodle 5.1.9 local, un Chamilo 1.11.42 local, un Open edX local et SCORM Cloud (voir [Ou donner un paquet SCORM](#ou-donner-un-paquet-scorm)) ; l'entrée du clic droit et le remplacement d'une leçon dans une vraie fenêtre VS Code (des pilotes les ont exercés avec un faux VS Code) ; un clic sur un lien `vscode://` dans un vrai navigateur ; Safari ; une autre version de Moodle (la version du site de cette université n'a pas été vue) ou un site qui restreint les types de fichiers ; un ENT ou Teams ; `studium-mcp import` sous Windows ou Linux ; VS Code sous Windows ou Linux ; une classe.

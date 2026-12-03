@@ -329,6 +329,13 @@ export function voiceChip(view: StudiumPanelView, block: "scene" | "verdict"): s
       : phraseOf(view, "pane_voice_classmate_unreviewed", "Leçon proposée par une personne de la classe. Aucune approbation enregistrée pour cette leçon.",
         "Lesson contributed by a classmate. No approval is recorded for this lesson.");
   }
+  if (voice.reviewed && voice.drafted_by === "agent") {
+    return voice.name
+      ? phraseOf(view, "pane_voice_ai_validated_by", "Leçon rédigée avec un assistant d'IA, validée par {name}",
+        "Lesson drafted with an AI assistant, validated by {name}").replace("{name}", voice.name)
+      : phraseOf(view, "pane_voice_ai_validated", "Leçon rédigée avec un assistant d'IA, validée par un enseignant",
+        "Lesson drafted with an AI assistant, validated by a teacher");
+  }
   if (voice.reviewed) {
     return voice.name
       ? phraseOf(view, "pane_voice_validated_by", "Leçon validée par {name}", "Lesson validated by {name}").replace("{name}", voice.name)

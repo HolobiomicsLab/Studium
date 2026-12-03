@@ -246,6 +246,18 @@ describe("what the archive holds", () => {
     });
     expect(snapshot(join(path, ".."))).toBe(before);
   });
+  it("summarises only teacher-mode agent authorship for import disclosures", async () => {
+    const withAuthoring = (mode: "teacher" | "self_study", drafted_by: "agent" | "learner") => {
+      const base = lesson();
+      return { ...base, metadata: { ...base.metadata, authoring: { mode, drafted_by } } };
+    };
+    const teacherAgent = await inspectLessonArchive(writeArchive(lessonZip({ data: withAuthoring("teacher", "agent") }).bytes));
+    const selfStudyAgent = await inspectLessonArchive(writeArchive(lessonZip({ data: withAuthoring("self_study", "agent") }).bytes));
+    const teacherLearner = await inspectLessonArchive(writeArchive(lessonZip({ data: withAuthoring("teacher", "learner") }).bytes));
+    expect(teacherAgent.draftedByAgent).toBe(true);
+    expect(selfStudyAgent.draftedByAgent).toBeUndefined();
+    expect(teacherLearner.draftedByAgent).toBeUndefined();
+  });
   it("unknown members are ignored and counted, never extracted; directory entries are skipped", async () => {
     const lib = library();
     const { bytes } = lessonZip({

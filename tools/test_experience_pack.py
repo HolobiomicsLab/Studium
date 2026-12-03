@@ -152,6 +152,48 @@ def test_out_may_name_the_file_itself(approved, tmp_path):
     assert zipfile.is_zipfile(target)
 
 
+def _approved_as(lesson: Path, bundle_id: str, authoring: dict | None) -> None:
+    """Give the built lesson an identifier and an authoring block, then approve those exact bytes."""
+    bundle = json.loads(lesson.read_text())
+    bundle["bundle_id"] = bundle_id
+    if authoring is None:
+        bundle["metadata"].pop("authoring", None)
+    else:
+        bundle["metadata"]["authoring"] = authoring
+    lesson.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _approve(lesson)
+
+
+def test_an_approved_assistant_created_lesson_is_packed_without_self_study_in_its_name(tmp_path, capsys):
+    lesson = _build_lesson(tmp_path)
+    _approved_as(lesson, "self-study-spectral", {"mode": "teacher", "author_is_learner": False, "drafted_by": "agent"})
+    out = tmp_path / "out"
+    out.mkdir()
+    capsys.readouterr()
+    assert _pack(lesson, out, "--json", "--scorm12") == 0
+    report = json.loads(capsys.readouterr().out)
+    assert sorted(path.name for path in out.iterdir()) == ["spectral.scorm12.zip", "spectral.studium.zip"]
+    assert report["path"] == str((out / "spectral.studium.zip").resolve())
+    assert report["bundle_id"] == "self-study-spectral"
+    assert "spectral.studium.zip" in report["instruction"]
+    assert "self-study-" not in report["instruction"]
+    with zipfile.ZipFile(out / "spectral.studium.zip") as archive:
+        assert json.loads(archive.read("lesson.json"))["bundle_id"] == "self-study-spectral"
+
+
+def test_file_stem_keeps_the_identifier_of_every_other_lesson():
+    from experience_packet import _pack_file_stem
+
+    teacher = {"authoring": {"mode": "teacher"}}
+    assert _pack_file_stem("self-study-chimie", teacher) == "chimie"
+    assert _pack_file_stem("chimie-l1", teacher) == "chimie-l1"
+    assert _pack_file_stem("chimie-l1", {}) == "chimie-l1"
+    assert _pack_file_stem("self-study-chimie", {"authoring": {"mode": "self_study"}}) == "self-study-chimie"
+    assert _pack_file_stem("self-study-chimie", {}) == "self-study-chimie"
+    assert _pack_file_stem("self-study-", teacher) == "self-study-"
+    assert _pack_file_stem("self-study-con", teacher) == "self-study-con"
+
+
 def test_bad_bundle_id_refuses(approved, tmp_path, capsys):
     bundle = json.loads(approved.read_text())
     bundle["bundle_id"] = "../evil"

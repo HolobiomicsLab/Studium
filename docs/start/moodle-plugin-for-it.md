@@ -7,7 +7,7 @@ This page is for the administrators of a Moodle site and for the person responsi
 ## Status
 
 - The plugin is not published anywhere yet: its repository has no public address, and there is no download to name. Install it only from a copy you were given and have read.
-- It was tried on local Moodle 5.3.1 and 5.0.12 sites with invented accounts only, never on an institution's site. Run it first on a test site.
+- Earlier copies of the plugin were tried on local Moodle 5.3.1 and 5.0.12 sites with invented accounts. Its next version, not yet submitted, was installed from its ZIP through the admin interface on local Moodle 5.1.9 (PostgreSQL) and 5.3.1 (MariaDB), with developer debugging on, and its tests ran on Moodle 5.1 to 5.3 with PostgreSQL and MariaDB. Moodle 5.0 is no longer among the versions that next version supports. Never on an institution's site: run it first on a test site.
 
 ## What it does
 
@@ -33,7 +33,12 @@ Everything it creates is **hidden**; there is no setting or call that creates it
 
 ## What it keeps about a person
 
-The plugin's privacy provider is the null provider, because the plugin keeps no durable personal data of its own: its table has no user field, and the keys it creates are Moodle's own web service tokens (core's `external_tokens`), which Moodle's privacy tools already cover. While a connection is pending, the plugin does keep two entries in Moodle's application cache: under the one-time code, the person's user id, the challenge Studium sent and the time, valid for 120 seconds at most; and one marker per person, naming that pending code, until the code is exchanged or replaced by a new connection of the same person. An exchange made within the two minutes deletes both, whether it issues a key or is refused. A code that is never exchanged cannot be used after two minutes, but Moodle's default file cache store leaves its entry on disk until the same person connects again or the caches are purged. The plugin is licensed GPL-3.0-or-later and has no third-party library.
+The plugin implements Moodle's Privacy API with a metadata provider (this is the plugin's next version, not yet submitted). It declares:
+
+- **An external location: the Studium program on the person's own computer.** It receives the web service key, and with that key it reads the person's user id, username and full name, the courses they are enrolled in, and the content of those courses as they see them.
+- **Links to three parts of Moodle core:** the web service tokens (the keys the plugin creates are Moodle's own tokens), the files (the lesson file that is uploaded) and the question bank (the questions of a quiz).
+
+The plugin keeps no personal data in tables of its own: its one table has no user field. During a connection, the plugin's application cache holds, for a short time, the person's user id, with a one-time code that can be used once and only within two minutes. In detail, there are two entries: under the one-time code, the person's user id, the challenge Studium sent and the time, valid for 120 seconds at most; and one marker per person, naming that pending code, until the code is exchanged or replaced by a new connection of the same person. An exchange made within the two minutes deletes both, whether it issues a key or is refused. A code that is never exchanged cannot be used after two minutes, but Moodle's default file cache store leaves its entry on disk until the same person connects again or the caches are purged. The plugin is licensed GPL-3.0-or-later and has no third-party library.
 
 ## What the site needs
 
@@ -53,7 +58,7 @@ The plugin's privacy provider is the null provider, because the plugin keeps no 
 
 - On the sites tried, enabling Moodle's mobile web services setting also granted `webservice/rest:use` to authenticated users. If you enable it, or have enabled it for the Moodle app, every authenticated user may use REST.
 - The plugin's own `local/studium:connect` for connecting and `local/studium:publish` for publishing, on top of Moodle's own rights for adding a File resource or a quiz and a question to a course (`moodle/course:manageactivities`, `mod/resource:addinstance`, `mod/quiz:addinstance`, `moodle/question:add`). A student and a non-editing teacher cannot publish.
-- On Moodle 5.3, whose web code sits under `public/`, the plugin's folder is `public/local/studium`. On Moodle 5.0 the web code is not under `public/`, and the folder is `local/studium`. These are the two versions tried, 5.3.1 and 5.0.12; check where your version keeps its local plugins.
+- On Moodle 5.3, whose web code sits under `public/`, the plugin's folder is `public/local/studium`. On Moodle 5.0 the web code is not under `public/`, and the folder is `local/studium`. The next version of the plugin was installed on 5.1.9 and 5.3.1 and no longer supports 5.0; check where your version keeps its local plugins.
 
 ## How a connection works
 
@@ -89,5 +94,5 @@ Studium keeps its copy of the key in a private file on the teacher's computer, r
 ## Limits
 
 - This page describes the plugin. It is not a compliance statement.
-- Tried only on local Moodle 5.3.1 and 5.0.12 sites with invented accounts; not on an institution's site, another Moodle version or a cluster of web servers.
+- Installed only on the local Moodle sites named under Status, with invented accounts; not on an institution's site, on another Moodle version (the tests ran on 5.1 to 5.3) or on a cluster of web servers.
 - The plugin's settings page and the administrators' path to the tokens are the ones of Moodle 5.3.1; check the names on your version.

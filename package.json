@@ -10,7 +10,7 @@
   },
   "scripts": {
     "test": "pnpm -r test && pnpm test:tools",
-    "test:tools": "node --test tools/studium_statusline.test.mjs tools/release/*.test.mjs && bash tools/release/send.test.sh",
+    "test:tools": "node --test tools/studium_statusline.test.mjs tools/test_scorm12_script.test.mjs tools/test_scorm12_strict.test.mjs tools/release/*.test.mjs && bash tools/release/send.test.sh",
     "lint": "eslint . --ext .ts,.tsx --no-error-on-unmatched-pattern",
     "build": "pnpm -r build",
     "build:libs": "pnpm --filter \"./packages/**\" run build",
@@ -25,6 +25,7 @@
     "eslint": "^8.57.0",
     "eslint-plugin-react-hooks": "^4.6.2",
     "prettier": "^3.9.10",
+    "scorm-again": "3.5.0",
     "typescript": "^5.4.0"
   },
   "pnpm": {
@@ -38,7 +39,8 @@
       "nanoid@<3.3.18": "^3.3.18",
       "browserslist@<4.28.7": "^4.28.7",
       "source-map-js@<1.2.2": "^1.2.2",
-      "postcss@<8.5.18": "^8.5.18"
+      "postcss@<8.5.18": "^8.5.18",
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0"
     },
     "auditConfig": {
       "ignoreGhsas": [

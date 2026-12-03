@@ -145,10 +145,18 @@ Ratings inform your decision; they never publish anything by themselves.
 
 ## Not the same as a self-study lesson
 
-A lesson a learner builds for themself with their assistant (see
+A lesson a learner writes for themself (see
 [learn with your assistant](../learn/learn-with-your-assistant.md)) stays in their own library,
-marked self-study. `experience_packet.py approve` refuses self-study lessons; to give that material
-to a class, rebuild it through the [teacher route](author-a-lesson.md#route-b-the-evidence-packet).
+marked self-study, and cannot be approved for a class. That is different from a lesson an assistant
+drafted for a teacher: the teacher can review and approve that draft in VS Code with **Studium: Approve
+a Lesson for My Students…**. The command-line `experience_packet.py approve` still refuses every
+self-study lesson; the [evidence-packet route](author-a-lesson.md#route-b-the-evidence-packet) remains
+available when the teacher wants that workflow.
+
+## Limits
+
+- The VS Code approval window has automated coverage, and one person tried it on screen once, on macOS.
+- Neither this approval route nor learner contributions have been tried with a real class.
 
 ## Troubleshooting
 

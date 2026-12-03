@@ -40,6 +40,7 @@ chose into a lesson, offline and without a model. The usual order is
 | `bundle` | `--course`, `--out` | `--validated-by`, `--force`, `--no-default-rules`, `--self-study`, `--note TEXT` (needs `--self-study`) |
 | `approve` | `--bundle LESSON_JSON`, `--validated-by NAME` | `--checklist KEY=VALUE ...`, `--verdict ID=ok\|to_fix[,ID=...]` (repeatable), `--opened ID[,ID...]` (repeatable), `--note TEXT`, `--lang {en,fr}` |
 | `receipt` | `--bundle LESSON_JSON`, `--reviewer NAME`, `--decision returned` | `--verdict ID=ok\|to_fix[,ID=...]` (repeatable), `--opened ID[,ID...]` (repeatable), `--note TEXT`, `--lang {en,fr}` |
+| `pack` | `--bundle LESSON_JSON` | `--out DIR_OR_FILE`, `--language {en,fr}`, `--force`, `--scorm12`, `--json` |
 
 What to expect:
 
@@ -67,6 +68,7 @@ What to expect:
 - `receipt --decision returned` is for a teacher who sends a lesson back (the teacher dashboard
   composes it): it writes only the receipt, bound to the current bytes, with no `approval.json` and
   no rewrite. `--decision approved` is refused: use `approve`.
+- `pack` writes one file from an approved lesson: `<bundle_id>.studium.zip` (`<name>.studium.zip` for a lesson the assistant created and a teacher approved in VS Code, whose identifier is `self-study-<name>`), see [Share a lesson through your course platform](../teach/share-through-your-course-platform.md). `--scorm12` also writes `<bundle_id>.scorm12.zip` next to it, a SCORM 1.2 package (a manifest, a page, a small script and the `.studium.zip` byte for byte) to add to a course platform as one activity; a refusal writes neither file, and `--json` then gives the package path as `scorm12`. The package tells the platform only that its page was opened ("completed"): no grade, no time, no answers, no student name. See [Or give a SCORM package](../teach/share-through-your-course-platform.md#or-give-a-scorm-package).
 - `--lang` sets the language of what `approve` and `receipt` print: the summary lines above and
   their refusals. Without it, `STUDIUM_LANG` decides when it is `fr` or `en`, else the prefix of
   `LC_ALL` or `LANG` (`fr_…` is French), else English. With `--lang fr`, `approve` starts with

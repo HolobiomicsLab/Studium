@@ -90,6 +90,13 @@ async function refusal(path: string): Promise<string> {
   }
   throw new Error("expected a refusal");
 }
+async function refusalMessage(path: string): Promise<string> {
+  try { await readPublishableLesson(path); } catch (error) {
+    expect(error).toBeInstanceOf(PublishCheckError);
+    return (error as PublishCheckError).message;
+  }
+  throw new Error("expected a refusal");
+}
 
 describe("readPublishableLesson", () => {
   it("returns the file's own bytes, the file name pack gives it, and the checked summary and lesson", async () => {
@@ -111,6 +118,14 @@ describe("readPublishableLesson", () => {
   it("accepts a lesson whose authoring mode is not self-study", async () => {
     const made = packed({ data: lesson({ authoring: { mode: "teacher" } }) });
     await expect(readPublishableLesson(made.path)).resolves.toBeTruthy();
+  });
+
+  it("reads the authoring mode, not the bundle id: a teacher-mode lesson whose id starts with self-study- is accepted", async () => {
+    // The shipped Discover Studium lesson is such a lesson (bundle_id self-study-discover-studium-en, mode teacher, approved).
+    // The file here carries the name an earlier version gave it; the name returned is the one lessonFileName gives now.
+    const data = { ...lesson({ authoring: { mode: "teacher", author_is_learner: false } }), bundle_id: "self-study-discover-studium-en" };
+    const lessonFile = await readPublishableLesson(packed({ data, file: "self-study-discover-studium-en.studium.zip" }).path);
+    expect(lessonFile.fileName).toBe("discover-studium-en.studium.zip");
   });
 
   it("refuses a folder, a lesson.json and a zip not named .studium.zip: not_a_lesson_file", async () => {
@@ -143,6 +158,14 @@ describe("readPublishableLesson", () => {
   it("refuses a self-study lesson even with a matching hand-made approval: self_study", async () => {
     const made = packed({ data: lesson({ authoring: { mode: "self_study" } }) });
     expect(await refusal(made.path)).toBe("self_study");
+  });
+
+  it("points an assistant draft to VS Code but keeps learner-authored self-study non-approvable", async () => {
+    const assistant = packed({ data: lesson({ authoring: { mode: "self_study", drafted_by: "agent" } }) });
+    expect(await refusalMessage(assistant.path)).toContain("Studium: Approve a Lesson for My Students…");
+    const learner = packed({ data: lesson({ authoring: { mode: "self_study", drafted_by: "learner", author_is_learner: true } }) });
+    expect(await refusalMessage(learner.path)).toContain("cannot be approved or put into a course");
+    expect(await refusalMessage(learner.path)).not.toContain("Studium: Approve a Lesson for My Students…");
   });
 
   it("lets a route A failure through with its own code", async () => {
