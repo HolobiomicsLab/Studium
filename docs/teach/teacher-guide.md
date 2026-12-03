@@ -8,29 +8,21 @@ allow you to claim, and when a lesson reaches students. A lesson that passes eve
 check stays a draft until you approve it; that human decision before any distribution is the
 project's rule 003.
 
-This page walks through the whole journey and links to the page for each step. To have your
-assistant guide you through it, load the `studium-teacher` skill (see [skills](../start/skills.md)).
+If you teach on Moodle, start with [Try Studium on one of your Moodle courses](../tutorials/your-moodle-course.md).
+The tutorial takes you from choosing course materials to sharing a lesson, without a terminal or a Moodle plugin.
 
 ## The journey at a glance
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/teacher-journey-dark.svg">
-  <img src="../assets/diagrams/teacher-journey-light.svg" alt="Teacher journey in seven steps: sources, evidence packet, sourced draft, check and lint, MySTRA review, human approval, class; below it, the learner-contribution loop: submission, dashboard review, decision, community bundle.">
-</picture>
 
 | Step | What you do | Result | Page |
 |---|---|---|---|
 | Prepare | Choose a question, an audience and the sources you may use | A pilot plan | [below](#prepare-the-activity) |
-| Author | Have your assistant draft the lesson from captured passages | A checked draft | [Author a lesson](author-a-lesson.md) |
-| Review | Read the plan, the quotes, the keys and the provenance | Your corrections | [Review and approve](review-and-approve.md) |
-| Approve | Record your decision for the exact lesson file | `approval.json` and a lesson file to share | [Review and approve](review-and-approve.md#approve-in-vs-code-without-a-terminal) |
-| Distribute | Give students the lesson folder | Lessons in their library | [below](#distribute-a-lesson) |
+| Connect Moodle (optional) | Connect your site in VS Code to read the course materials you choose | Sources for your lesson | [Moodle tutorial](../tutorials/your-moodle-course.md) |
+| Author | Ask your assistant to draft the lesson from your sources | A checked draft you can play | [Author a lesson](author-a-lesson.md) |
+| Review | Read the plan, quotes, and answer keys, and check where they come from | Your corrections | [Review and approve](review-and-approve.md) |
+| Approve | Record your decision in VS Code | A lesson file to share | [Approve in VS Code](review-and-approve.md#approve-in-vs-code-without-a-terminal) |
+| Distribute | Give students the lesson file to import | The lesson in their library | [below](#distribute-a-lesson) |
 | Follow a class | Read class-level aggregates, never a single student | A class report | [Follow a class](follow-a-class.md) |
 | Moderate | Review what learners propose to add | Community items | [Learner contributions](learner-contributions.md) |
-
-Command-line approval also writes a receipt of the items you opened and your verdict on each graded item.
-Approval in VS Code writes no review receipt. To send a lesson back without approving it, record a returned
-receipt instead; see [Review and approve](review-and-approve.md#approve-the-exact-file).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/teacher-library-dark.png">
@@ -41,19 +33,24 @@ receipt instead; see [Review and approve](review-and-approve.md#approve-the-exac
 
 ## Before you start
 
-1. Install Studium: [installation](../start/installation.md).
-2. Play a lesson yourself to see what a student receives: [first lesson](../tutorials/first-lesson.md).
-3. Connect your assistant (Codex, Claude Code, Copilot, OpenCode or another MCP client):
-   [harnesses](../start/harnesses.md). No extra model provider is needed to author through it.
-4. Follow the [literature to course tutorial](../tutorials/literature-to-course.md) once,
-   on the shipped example, before using your own material.
+1. Follow [Start without a terminal](../start/easy-start.md) to install the Studium extension
+   in VS Code. From the Command Palette, run **Studium: Connect an Assistant…** to set up a compatible
+   assistant such as Codex or Claude Code. Copilot in VS Code connects through the extension. You
+   use the assistant and account you already have.
+2. To see the lesson from a student's point of view, try the **Discover Studium** demo or follow
+   [Your first lesson](../tutorials/first-lesson.md) with a lesson you already have.
 
-For the no-terminal route, ask your assistant to prepare its draft for your students. Its
-`request_lesson_approval` call approves nothing: VS Code shows the lesson facts and asks you to review,
-then to approve with your name. You can also start the window yourself with **Studium: Approve a Lesson for
-My Students…** from the Command Palette or a lesson's context menu.
+Ask your assistant to prepare its draft for your students. The assistant can request approval,
+and you review the lesson in VS Code and enter your name to approve it. You can also open the
+window yourself with **Studium: Approve a Lesson for My Students…** from the Command Palette or
+a lesson's context menu. See [Approve in VS Code](review-and-approve.md#approve-in-vs-code-without-a-terminal)
+for how the assistant's `request_lesson_approval` tool works.
 
 ## Prepare the activity
+
+If your materials are on Moodle, connect before you ask your assistant to draft the lesson. The
+[Moodle connection guide](connect-a-moodle-site.md) explains how to let your assistant read the
+course documents you choose. On a site without the Studium plugin, the connection is read-only.
 
 Start from a question that asks for more than a computed output, for example "Is a high
 spectral similarity enough to identify a molecule?". Then separate:
@@ -76,6 +73,24 @@ diagnosing an analysis, robustness, photographs in archaeology). Ready-made inte
 starters are in [activity templates](activity-templates.md); figures, equations and media in
 [media and visual support](media-and-visual-support.md).
 
+### Advanced authoring from an evidence packet
+
+After you have tried a first lesson, you can use the command-line evidence-packet workflow. Follow
+the [installation from a checkout](../start/installation.md) and try the shipped example in
+[From the literature to a reviewable draft](../tutorials/literature-to-course.md) before using your
+own material. Your assistant can follow the `studium-teacher` instructions in [Skills](../start/skills.md).
+The [assistant connection guide](../start/harnesses.md) covers other clients that connect through MCP,
+the protocol Studium uses to offer its tools to an assistant.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/teacher-journey-dark.svg">
+  <img src="../assets/diagrams/teacher-journey-light.svg" alt="Teacher journey in seven steps: sources, evidence packet, sourced draft, check and lint, MySTRA review, human approval, class; below it, the learner-contribution loop: submission, dashboard review, decision, community bundle.">
+</picture>
+
+Command-line approval is the only route that writes a receipt of the items you opened and your verdict
+on each graded item. To send a lesson back without approving it, record a returned receipt.
+See [Approve the exact file](review-and-approve.md#approve-the-exact-file).
+
 ## Distribute a lesson
 
 A lesson is a folder: `lesson.json`, its `assets/` and, once approved, `approval.json`. Keep the
@@ -96,7 +111,9 @@ For a class:
 
 To give students the lesson from your course page, in Moodle or any platform that carries a file and a
 text, pack it into one `.studium.zip` file that students import in VS Code: see
-[Share a lesson through your course platform](share-through-your-course-platform.md). To read your own Moodle courses and take their documents as sources, see [Connect Studium to your Moodle site](connect-a-moodle-site.md). If the site has the optional Studium plugin, your assistant can also put the approved lesson and its quiz into your course, hidden: see [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md).
+[Share a lesson through your course platform](share-through-your-course-platform.md). If the site
+has the optional Studium plugin, your assistant can also add the approved lesson and its quiz as
+hidden items. See [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md).
 
 ## Run an experiment session
 

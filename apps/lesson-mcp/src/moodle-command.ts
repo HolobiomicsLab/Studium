@@ -110,10 +110,10 @@ async function connect(args: MoodleArgs, deps: MoodleDeps): Promise<number> {
   if (args.mobile !== true && await pluginConnectOff(start.siteUrl, deps)) print(PLUGIN_CONNECT_OFF);
   if (start.config.typeoflogin === 1) {
     print('This site lets people sign in with a password. Studium never asks for your password: sign in on the Moodle page that opens, as you do for the Moodle app.');
-    print('That page works only right after you sign in: if you are already signed in to Moodle in this browser, sign out of Moodle there first.');
+    print('The page below may show "Plugin not enabled or configured." (in French, "Plugin inactif ou pas configuré."). If it does, sign out of Moodle if you are signed in, then choose "Log in" ("Connexion") at the top right and sign in: Moodle then shows the page with the link.');
   }
   print(`Site: ${shownText(start.config.sitename, 200)} (${shownText(start.siteUrl, 300)})`);
-  print('Sign in on this page, then copy the link that starts with moodlemobile://token= (right-click the "Click here if the app does not open automatically" link):');
+  print('Sign in on this page, then copy the link that starts with moodlemobile://token= (right-click the "Click here if the app does not open automatically" link; on a Moodle in French, "Cliquez ici si l\'app ne s\'ouvre pas automatiquement"):');
   print(start.launch);
   if (!args.noBrowser) {
     try { deps.openBrowser(start.launch); print('Opening your browser. If it does not open, open the address above in your browser.'); }

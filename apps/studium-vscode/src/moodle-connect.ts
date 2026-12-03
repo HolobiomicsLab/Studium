@@ -10,8 +10,8 @@ import { frenchSpacing, type Locale, type PhraseParams } from "./phrases.js";
 const EN = {
   address_prompt: "Address of your Moodle site (for example https://moodle.your-university.edu)",
   address_placeholder: "https://moodle.your-university.edu",
-  token_prompt: "A browser page opens on your Moodle: sign in if asked, then right-click « Click here if the app does not open automatically. », copy the link address, and paste it here. Nothing you paste is shown or sent to your assistant.",
-  token_prompt_password_login: " This site asks for the password in the browser, never here; if the page shows an error, sign out of Moodle in the browser and start again.",
+  token_prompt: "A browser page opens on your Moodle: sign in if asked, then right-click the link « Click here if the app does not open automatically. » (on a Moodle in French: « Cliquez ici si l'app ne s'ouvre pas automatiquement. »), copy the link address, and paste it here. Nothing you paste is shown or sent to your assistant.",
+  token_prompt_password_login: " If the page shows « Plugin not enabled or configured. » instead (in French: « Plugin inactif ou pas configuré. »), sign out of Moodle if you are signed in, then choose Log in (Connexion) at the top right and sign in: Moodle then shows the link. Your password is typed in the browser, never here.",
   token_placeholder: "Paste the copied link here",
   connected: "Studium is connected to {site} as {person} (Moodle {release}). The key is valid until it expires (12 weeks by default). Your assistant can now list your courses and read their content; it cannot change anything in Moodle.",
   connected_plugin: " The Studium plugin is installed on this site.",
@@ -37,7 +37,7 @@ const EN = {
   error_not_found: "Moodle did not find what was asked.",
   error_other_origin: "the address points outside the connected site.",
   error_too_large: "the answer is larger than Studium reads.",
-  error_not_an_address: "what you pasted is not the link of the Moodle page. Right-click « Click here if the app does not open automatically. », copy the link address, and paste it.",
+  error_not_an_address: "what you pasted is not the link of the Moodle page. Right-click « Click here if the app does not open automatically. » (on a Moodle in French: « Cliquez ici si l'app ne s'ouvre pas automatiquement. »), copy the link address, and paste it.",
   error_passport_mismatch: "what you pasted does not come from the page opened by this attempt. Start again and copy the link of the page that opens.",
   error_moodle_error: "Moodle answered with an error ({errorcode}).",
   error_unknown: "an unexpected error. Try again.",
@@ -46,8 +46,8 @@ const EN = {
 const FR: typeof EN = {
   address_prompt: "Adresse de votre site Moodle (par exemple https://moodle.votre-universite.fr)",
   address_placeholder: "https://moodle.votre-universite.fr",
-  token_prompt: "Une page s'ouvre dans votre navigateur, sur votre Moodle : connectez-vous si on vous le demande, faites un clic droit sur « Click here if the app does not open automatically. », copiez l'adresse du lien, puis collez-la ici. Ce que vous collez n'est ni affiché ni transmis à votre assistant.",
-  token_prompt_password_login: " Ce site demande le mot de passe dans le navigateur, jamais ici ; si la page affiche une erreur, déconnectez-vous de Moodle dans le navigateur et recommencez.",
+  token_prompt: "Une page s'ouvre dans votre navigateur, sur votre Moodle : connectez-vous si on vous le demande, faites un clic droit sur le lien « Cliquez ici si l'app ne s'ouvre pas automatiquement. » (sur un Moodle en anglais : « Click here if the app does not open automatically. »), copiez l'adresse du lien, puis collez-la ici. Ce que vous collez n'est ni affiché ni transmis à votre assistant.",
+  token_prompt_password_login: " Si la page affiche à la place « Plugin inactif ou pas configuré. » (en anglais : « Plugin not enabled or configured. »), déconnectez-vous de Moodle si une session y est ouverte, puis cliquez sur Connexion (Log in), en haut à droite, et connectez-vous : Moodle affiche alors le lien. Votre mot de passe se tape dans le navigateur, jamais ici.",
   token_placeholder: "Collez ici le lien copié",
   connected: "Studium est connecté à {site} au nom de {person} (Moodle {release}). La clé reste valable jusqu'à son expiration (12 semaines par défaut). Votre assistant peut maintenant lister vos cours et lire leur contenu ; il ne peut rien modifier dans Moodle.",
   connected_plugin: " Le plugin Studium est installé sur ce site.",
@@ -73,7 +73,7 @@ const FR: typeof EN = {
   error_not_found: "Moodle n'a pas trouvé ce qui était demandé.",
   error_other_origin: "l'adresse pointe hors du site connecté.",
   error_too_large: "la réponse dépasse ce que Studium lit.",
-  error_not_an_address: "ce que vous avez collé n'est pas le lien de la page Moodle. Faites un clic droit sur « Click here if the app does not open automatically. », copiez l'adresse du lien, puis collez-la.",
+  error_not_an_address: "ce que vous avez collé n'est pas le lien de la page Moodle. Faites un clic droit sur « Cliquez ici si l'app ne s'ouvre pas automatiquement. » (sur un Moodle en anglais : « Click here if the app does not open automatically. »), copiez l'adresse du lien, puis collez-la.",
   error_passport_mismatch: "ce que vous avez collé ne vient pas de la page ouverte par cette tentative. Recommencez et copiez le lien de la page qui s'ouvre.",
   error_moodle_error: "Moodle a répondu par une erreur ({errorcode}).",
   error_unknown: "une erreur inattendue. Réessayez.",
@@ -110,7 +110,7 @@ export function moodlePrompts(locale: Locale): MoodlePrompts {
   };
 }
 
-/** What the second box says: what to right-click and copy; a site that asks for a password in the browser gets one more line. */
+/** What the second box says: what to right-click and copy; a site that asks for a password in the browser gets one more line, on the error its page shows first and the way past it. */
 export function tokenPrompt(typeoflogin: number, locale: Locale): string {
   const note = typeoflogin === 1 ? moodlePhrase("token_prompt_password_login", {}, locale) : "";
   return moodlePhrase("token_prompt", {}, locale) + note;

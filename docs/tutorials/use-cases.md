@@ -14,6 +14,7 @@ assistant through these same procedures.
 |---|---|---|
 | Learn a topic from your own sources | A goal and one or two sources | A lesson built from exact quotes, your answers, reviews over days |
 | Study a concept with an agent | A reviewed lesson and a session goal | Your answer, a hint if needed, the adaptation explained |
+| [Try Studium on one of your Moodle courses](your-moodle-course.md) | A course you teach and the materials you choose | A lesson you approve in VS Code and share manually in Moodle |
 | Build a course from an article | Exact passages, references, audience and objectives | A checked draft, a reviewed plan, MySTRA provenance |
 | Experiment from an ASB capsule | A capsule, data, command and authorised scope | A reference run, a variant, a conclusion bounded by evidence |
 | Understand a result with a viewer | Public results, units, reference and variants | An interactive activity and technical checks |

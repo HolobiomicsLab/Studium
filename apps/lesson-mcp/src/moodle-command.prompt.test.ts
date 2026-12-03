@@ -114,4 +114,23 @@ describe('moodle connect, prompt cancelled or password sign-in', () => {
     expect(text).toMatch(/sign out/i);
     expect(text.search(/sign out/i)).toBeLessThan(text.indexOf('launch.php'));
   });
+
+  it('with typeoflogin 1, names the error Moodle may show first and says to sign in from that page', async () => {
+    const lines: string[] = [];
+    await runMoodleCommand(parseMoodleArgs(['connect', fake.url, '--no-browser']), deps(async () => fake.tokenAddress(/passport=([0-9a-f]{32})/.exec(lines.join('\n'))![1]!, 'teacher'), lines));
+    const text = lines.join('\n');
+    expect(text).toContain('Plugin not enabled or configured.');
+    expect(text).toContain('Plugin inactif ou pas configuré.');
+    expect(text).toMatch(/Log in/);
+    expect(text).toMatch(/Connexion/);
+    expect(text.indexOf('Plugin not enabled or configured.')).toBeLessThan(text.indexOf('launch.php'));
+  });
+
+  it('names the link to copy as a Moodle in English and a Moodle in French show it', async () => {
+    const lines: string[] = [];
+    await runMoodleCommand(parseMoodleArgs(['connect', fake.url, '--no-browser']), deps(async () => fake.tokenAddress(/passport=([0-9a-f]{32})/.exec(lines.join('\n'))![1]!, 'teacher'), lines));
+    const text = lines.join('\n');
+    expect(text).toContain('Click here if the app does not open automatically');
+    expect(text).toContain("Cliquez ici si l'app ne s'ouvre pas automatiquement");
+  });
 });

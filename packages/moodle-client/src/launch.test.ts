@@ -79,6 +79,8 @@ describe("readTokenAddress", () => {
     const random = "not an address at all, really";
     const notAddress = failure(() => readTokenAddress(random, fake.url, newPassport()));
     expect(notAddress.code).toBe("not_an_address");
+    expect(notAddress.message).toContain("Click here if the app does not open automatically.");
+    expect(notAddress.message).toContain("Cliquez ici si l'app ne s'ouvre pas automatiquement.");
     const garbage = failure(() => readTokenAddress("moodlemobile://token=%%%", fake.url, newPassport()));
     expect(garbage.code).toBe("not_an_address");
     for (const e of [mismatch, notAddress, garbage]) {
