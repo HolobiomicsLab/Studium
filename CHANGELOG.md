@@ -4,6 +4,10 @@ All notable changes to Studium are recorded here. The format follows [Keep a Cha
 
 ## Unreleased
 
+## 0.10.1 — 2026-12-03
+
+This release is for a teacher who wants to try Studium on one of their own Moodle courses without the plugin. One new page goes through the whole route without a terminal, and the messages shown while connecting now name the Moodle link in French and in English and say how to get it on a site left at the Moodle mobile app's default sign-in setting. Only texts and pages change: no tool, no file format and no other behaviour does. The Moodle screens were recorded on a local Moodle 5.1.9; the route was tried neither with a class nor on an institution's site at that default setting.
+
 ### Fixed
 
 - **Connecting a Moodle site without the plugin: the messages name what Moodle really shows.** A Moodle in French shows the link to copy as « Cliquez ici si l'app ne s'ouvre pas automatiquement. »; the messages of VS Code and of `studium-mcp moodle connect` named it in English only, and now give both names. On a site left at the Moodle mobile app's default sign-in setting, the page shows « Plugin not enabled or configured. » (« Plugin inactif ou pas configuré. ») first. The messages said to sign out of Moodle and start again, which shows the same error; they now say what gets the link: sign out if you are signed in, then choose **Log in** at the top right of that page and sign in. Recorded on 3 December 2026 by an automated trial on a local Moodle 5.1.9, in French and English; that setting was tried neither on an institution's site nor with sign-in through an institution's identity service. Only these texts change.
