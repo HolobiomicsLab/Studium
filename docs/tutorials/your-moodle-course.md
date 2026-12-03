@@ -43,9 +43,8 @@ Replace the bracketed text, then send this message before connecting:
 > `moodlemobile://` address scheme. The assistant provider, [provider name], will receive the course
 > listings, section summaries and the documents I choose to read, including any hidden item I explicitly
 > select. Moodle logs the calls as web service calls. Without the Studium plugin, the connection uses the
-> same key as my Moodle app. Studium needs our Moodle's mobile app to sign in through the browser
-> (`typeoflogin` of `tool_mobile` at 2 or 3, not 1, its default): is that the case? Is this permitted for
-> [course name], and are there local instructions I should follow?
+> same key as my Moodle app. Is this permitted for [course name], and are there local instructions I
+> should follow?
 
 ## Do the task
 
@@ -88,8 +87,10 @@ been confirmed", sat above the link: it does not matter.
 Do not click the link. Right-click it, copy the link address, then paste it into the VS Code box, which
 hides it. Never paste it into the conversation with the assistant.
 
-If Moodle shows a red box instead, "Plugin not enabled or configured.", stop there: your site does not
-accept this connection. See [If something does not work](#if-something-does-not-work).
+If Moodle shows a red box instead, "Plugin not enabled or configured.", it is not a refusal: on this site
+the page gives the link only right after a sign-in. If you are signed in to Moodle in this browser, sign
+out (menu at the top right, **Log out**). Then choose **Log in** at the top right and sign in: Moodle comes
+back to the page, this time with the link. On such a site the VS Code box says so too.
 
 The success notification starts **“Studium is connected to [site] as [person]”** and says that the
 assistant can list and read courses but cannot change Moodle. For more detail, see
@@ -186,7 +187,7 @@ text file instead.
 | Message you see | What to do |
 |---|---|
 | **“this Moodle does not open its mobile service”** | Send the message above to IT and ask whether the mobile web service can be enabled. |
-| In the browser, Moodle shows **Plugin not enabled or configured.** (in French **Plugin inactif ou pas configuré.**) instead of the link | This Moodle signs its mobile app in inside the app itself, not through the browser: it is Moodle's default setting. Studium cannot connect to it without the plugin, and it never asks for your password. Signing out of Moodle and starting again, as VS Code suggests, changed nothing in our trial. Ask IT whether this site setting can change. |
+| In the browser, Moodle shows **Plugin not enabled or configured.** (in French **Plugin inactif ou pas configuré.**) instead of the link | On this Moodle the page gives the link only right after a sign-in: it is Moodle's default setting. Sign out of Moodle if you are signed in (menu at the top right, **Log out**; **Déconnexion** in French), then choose **Log in** (**Connexion**) at the top right and sign in. Moodle then comes back to the page, with the link. Studium never asks for your password: you type it in Moodle. |
 | **“what you pasted is not the link of the Moodle page”** | Start the connection again and copy the link address from the page opened by that attempt. |
 | **“the key has expired”** | Run **Studium: Connect a Moodle site…** again. |
 | **“the lesson changed since the window opened”** | Review the current lesson, then open the approval command again. |
@@ -205,7 +206,8 @@ When a teacher asks for a lesson from Moodle, follow this sequence:
 2. Call `moodle_status {check: true}`. Never ask for a Moodle address, password, token or key in the conversation, and never run the connection command yourself; the teacher connects in VS Code. With several sites, ask
    which listed `site_url` to use.
    If the teacher says Moodle shows "Plugin not enabled or configured." (« Plugin inactif ou pas configuré. »),
-   this site does not accept this connection: offer no workaround and send them to their IT service.
+   tell them to sign out of Moodle if they are signed in, then to choose **Log in** at the top right of that
+   page and sign in: Moodle then shows the link. Do not ask for their password and offer no other workaround.
 3. Call `list_moodle_courses {site?}`, then `list_moodle_course_content {site, course_id}`. Let the teacher
    choose the items; do not silently include hidden ones.
 4. Call `fetch_moodle_sources {site, course_id, items: [{cmid, file?}]}`. Report every hidden or skipped item
@@ -230,7 +232,9 @@ When a teacher asks for a lesson from Moodle, follow this sequence:
   was tried once on screen on macOS. This complete journey has never been tried with a class.
   The page at the end of sign-in, adding the file as a File resource and a student account's view of it
   were recorded on 3 December 2026 by an automated trial on a local Moodle 5.1.9, in French and English; on
-  the same site put back to the mobile app's default setting, the connection failed.
+  the same site put back to the mobile app's default setting, the page first showed "Plugin not enabled or
+  configured.", then the link after a sign-in made from that page. That setting was not tried on an
+  institution's site.
 - The lesson file contains the whole lesson, including answer keys. It is not for a graded test. Its
   approval record is not a signature.
 - Built-in PDF or office-document extraction is not available; use the workaround above.

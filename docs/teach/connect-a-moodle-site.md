@@ -14,7 +14,7 @@ You can let your assistant read documents you choose from your own Moodle course
 ## Before you start
 
 - Use a Moodle site whose mobile service is on. The Moodle app needs the same service; if it is off, the connection stops with a message and the site's administrators can turn it on.
-- The site must also sign its mobile app in through the browser. With Moodle's default setting, where people sign in inside the app itself, the page Studium opens shows an error and Studium cannot connect without the plugin: see [If the connection fails](#if-the-connection-fails). You cannot know this beforehand; IT can.
+- On a site left at Moodle's default setting, where people sign in to the mobile app inside the app itself, the page Studium opens shows an error first; the link comes after a sign-in made from that page: see [If the connection fails](#if-the-connection-fails).
 - Start from the address of one of your course pages. Keep the root of the site, including any sub-path, and remove `/course/view.php` and everything after it. For `https://lms.example.edu/2026/course/view.php?id=42`, enter `https://lms.example.edu/2026`, not `https://lms.example.edu`.
 - The address must start with `https://`. The only accepted `http://` address is a site on your own computer, `127.0.0.1`.
 - Each Moodle site needs its own connection. A university may have separate sites for training, teaching or each academic year; connect once to each site you want to use. The assistant lists one connected site's courses at a time, names that site, and never lists courses from a site you did not connect. If a course is missing, ask it to look on another connected site.
@@ -36,8 +36,7 @@ See [Privacy and limits](../concepts/privacy-and-limits.md) for everything Studi
 
 An institution may not allow this use of its mobile connection. Before connecting, ask its IT or data-protection service whether you may use this read-only flow. You can send:
 
-> May I connect Studium to our Moodle through the mobile web service (`moodlemobile://`), read only? My assistant's provider will receive the courses and documents I ask it to read, including section summaries and hidden items visible to my account. Moodle logs the web-service calls. Without the Studium plugin, Studium stores the same key as the Moodle mobile app, for 12 weeks by default; resetting it also signs the Moodle app out. Does our Moodle's mobile app sign in through the browser (`typeoflogin` of `tool_mobile` at 2 or 3, not 1, its default)? Studium needs that.
-
+> May I connect Studium to our Moodle through the mobile web service (`moodlemobile://`), read only? My assistant's provider will receive the courses and documents I ask it to read, including section summaries and hidden items visible to my account. Moodle logs the web-service calls. Without the Studium plugin, Studium stores the same key as the Moodle mobile app, for 12 weeks by default; resetting it also signs the Moodle app out.
 ## Connect from VS Code
 
 1. In VS Code, open the Command Palette and run **Studium: Connect a Moodle site…**. You see a box headed **Address of your Moodle site (for example https://moodle.your-university.edu)**. Paste the site root identified above.
@@ -87,7 +86,7 @@ The VS Code message says what happened. Use the matching response:
 | **what you pasted does not come from the page opened by this attempt** | Start again and copy the link from that new attempt. |
 | **the answer is larger than Studium reads** | Tell IT which request produced the message; Studium did not read that answer. |
 
-If it is Moodle, in the browser, that shows a red box **Plugin not enabled or configured.** (in French **Plugin inactif ou pas configuré.**) instead of the link, this site signs its mobile app in inside the app itself: it is Moodle's default setting (`typeoflogin` at 1). Studium then cannot connect without the plugin, and it never asks for your password. The VS Code message suggests signing out of Moodle and starting again; in the local trial of 3 December 2026, on Moodle 5.1.9, the error stayed the same, signed in or not. Ask IT whether this setting, which applies to the whole site, can move to sign-in through the browser.
+If it is Moodle, in the browser, that shows a red box **Plugin not enabled or configured.** (in French **Plugin inactif ou pas configuré.**) instead of the link, this site signs its mobile app in inside the app itself: it is Moodle's default setting (`typeoflogin` at 1). The page then gives the link only right after a sign-in. Sign out of Moodle if you are signed in (menu at the top right, **Log out**; **Déconnexion** in French), then choose **Log in** (**Connexion**) at the top right and sign in: Moodle comes back to the page, with the link. On such a site the VS Code box and the command line say so too. Studium never asks for your password: you type it in Moodle. Recorded on 3 December 2026 on a local Moodle 5.1.9; this setting was tried neither on an institution's site nor with sign-in through an institution's identity service.
 
 ## From a terminal
 
@@ -150,7 +149,7 @@ Use a course of your own in which you are a teacher. Add a Page, a PDF and a hid
 
 ## Limits
 
-- Tried on local Moodle 5.3.1 and 5.0.12 with invented accounts, and read without the plugin with one teacher's account on two university Moodle 5.1.9+ sites in November 2026. Ask the institution's IT first. The page at the end of sign-in, and the refusal of a site left at the mobile app's default setting, were recorded on 3 December 2026 by an automated trial on a local Moodle 5.1.9, in French and English.
+- Tried on local Moodle 5.3.1 and 5.0.12 with invented accounts, and read without the plugin with one teacher's account on two university Moodle 5.1.9+ sites in November 2026. Ask the institution's IT first. The page at the end of sign-in, and what a site left at the mobile app's default setting shows (an error first, the link after a sign-in made from that page), were recorded on 3 December 2026 by an automated trial on a local Moodle 5.1.9, in French and English.
 - Without the plugin Studium reads only and cannot hand a lesson to Moodle: use [Share a lesson through your course platform](share-through-your-course-platform.md). With it, use [Publish a lesson and its quiz to your Moodle course](publish-to-moodle.md).
 - The Studium plugin is not published. Earlier copies were tried on local Moodle 5.3.1 and 5.0.12; its next version, not yet submitted, was installed from its ZIP through the admin interface on local Moodle 5.1.9 (PostgreSQL) and 5.3.1 (MariaDB), with developer debugging on, and its tests ran on Moodle 5.1 to 5.3 with PostgreSQL and MariaDB. Moodle 5.0 is no longer supported. Never on an institution's site.
 - The assistant's provider receives whatever the assistant reads, including section summaries: about the first 200 characters of each when it lists a course and the full summary when it asks for one section. Studium removes nothing.
