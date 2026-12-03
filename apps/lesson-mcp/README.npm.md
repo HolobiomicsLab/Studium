@@ -100,13 +100,13 @@ says what is stored and how to erase it.
 
 ## What it offers
 
-46 tools, two prompts and server instructions that tell the assistant to wait for your own answers:
+47 tools, two prompts and server instructions that tell the assistant to wait for your own answers:
 play a lesson, review over days, build a lesson from sources you chose, show the concept map, and, for
-teachers, review a lesson draft and read a class report. The full list is in the
+teachers, review a lesson draft, ask for its approval in VS Code and read a class report. The full list is in the
 [MCP tools reference](https://github.com/HolobiomicsLab/studium/blob/main/docs/reference/mcp-tools.md).
 
-The VS Code extension ships this same server with a lesson panel. Teachers who prepare and approve
-courses use the tools of the repository:
+The VS Code extension ships this same server with a lesson panel, and is where a teacher approves a
+lesson their assistant drafted. The evidence-packet tools for teachers are in the repository:
 [Teacher guide](https://github.com/HolobiomicsLab/studium/blob/main/docs/teach/teacher-guide.md).
 
 ## Report a problem

@@ -4,6 +4,10 @@ All notable changes to Studium are recorded here. The format follows [Keep a Cha
 
 ## Unreleased
 
+### Documentation
+
+- **The pages and the teacher skill follow the approval route of 0.10.0.** The installation page still said that a teacher who prepares and approves a course installs from a checkout, and the teacher skill that a lesson drafted in the conversation « can never be approved » and that approving and packing need a terminal: an assistant that loaded the skill sent the teacher the wrong way. Both now give the route of 0.10.0 first (`request_lesson_approval`, then the window of the VS Code extension, which writes the lesson file), and keep the evidence-packet route for those who use a terminal. The student guide asked the teacher for a `lesson.json`; it now starts from the `.studium.zip` file of the course page and **Studium: Import a lesson…**. The pages that check an installation said 46 tools; 0.10.0 has 47, and the tool reference lists `request_lesson_approval` with the teacher tools instead of under « Other tools ».
+
 ## 0.10.0 — 2026-12-02
 
 This release lets a teacher approve a lesson their assistant drafted and get its lesson file in VS Code, without a terminal. The assistant asks through a new tool, `request_lesson_approval`, and approves nothing itself: the teacher reviews and confirms in a window of the Studium extension, and students read that the lesson was drafted with an AI assistant and validated by that teacher. The release also adds `pack --scorm12`, a SCORM 1.2 package for a course platform that has neither a File route nor the plugin, and corrects three points of the Moodle pages. The version is a minor one because a tool was added and the file of an approved assistant-drafted lesson is now named `<name>.studium.zip`. One person tried the approval window on screen once, on macOS; the route has not been tried on Windows or Linux, with a deposit in Moodle of a file made this way, nor with a class. The SCORM package was tried on a local Moodle, on SCORM Cloud, on a local Chamilo and on a local Open edX, never on an institution's site.
