@@ -32,6 +32,7 @@ Remplacez les passages entre crochets, puis envoyez ce message avant de vous con
 > Je souhaite essayer Studium avec l'un de nos cours Moodle. Studium connectera mon propre compte en lecture seule par le service web mobile que Moodle fournit déjà à son application,
 > et se présentera sous le schéma d'adresse `moodlemobile://`. Le fournisseur de l'assistant, [nom du fournisseur], recevra les listes de cours, les résumés de sections et les documents que je choisirai de lire,
 > y compris tout élément masqué que je sélectionnerai explicitement. Moodle journalise ces appels comme des appels de service web. Sans le plugin Studium, la connexion utilise la même clé que mon application Moodle.
+> Studium a besoin que l'application mobile de notre Moodle se connecte par le navigateur (réglage `typeoflogin` de `tool_mobile` à 2 ou 3, et non 1, sa valeur par défaut) : est-ce le cas ?
 > Est-ce autorisé pour [nom du cours] et dois-je suivre des consignes locales particulières ?
 
 ## Réaliser le parcours
@@ -60,8 +61,11 @@ Avec Copilot, il n'y a rien à faire : l'extension lui fournit le serveur. Pou
 
 Ouvrez l'une des pages de votre cours. À partir d'une adresse comme `https://moodle.example.edu/2026/course/view.php?id=42`, ne gardez que `https://moodle.example.edu/2026`. Dans la palette de commandes, lancez **Studium : Connecter un site Moodle…** et saisissez cette adresse racine.
 
-Votre navigateur ouvre Moodle. Connectez-vous sur cette page. Sur la page qui porte le lien destiné à l'application Moodle, copiez l'adresse du lien et collez-la dans le second champ masqué de VS Code ; ne la collez jamais dans la conversation avec l'assistant.
-<!-- TRIAL: confirmer la formulation de la page Moodle pour copier le lien de connexion en français. -->
+Votre navigateur ouvre Moodle. Connectez-vous si Moodle vous le demande. Moodle affiche alors une page presque vide qui porte le lien **Cliquez ici si l'app ne s'ouvre pas automatiquement.** Sur un Moodle en anglais, ce lien s'appelle **Click here if the app does not open automatically.**, et c'est sous ce nom anglais que le message de VS Code le cite. Dans notre essai, un bandeau vert « Votre enregistrement a été confirmé » surmontait le lien : il est sans importance.
+
+Ne cliquez pas sur ce lien. Faites un clic droit dessus, copiez l'adresse du lien, puis collez-la dans le champ de VS Code, qui la masque. Ne la collez jamais dans la conversation avec l'assistant.
+
+Si Moodle affiche à la place un encadré rouge « Plugin inactif ou pas configuré. », arrêtez-vous là : votre site n'accepte pas cette connexion. Voir [Si quelque chose ne fonctionne pas](#si-quelque-chose-ne-fonctionne-pas).
 
 La notification de réussite commence par **« Studium est connecté à [site] au nom de [personne] »** et indique que l'assistant peut lister et lire les cours, mais pas modifier Moodle. Pour en savoir plus, voir [Connecter Studium à votre site Moodle](../teach/connect-a-moodle-site.fr.md).
 
@@ -98,10 +102,17 @@ Le fichier est dans la boîte de sortie de votre dossier Studium. La consigne di
 
 ### 8. Ajouter le fichier et la consigne à Moodle
 
-Dans la section prévue du cours, ajoutez le fichier `.studium.zip` inchangé comme ressource Fichier de
-Moodle. Collez la consigne copiée dans sa description et rendez cette description visible sur la page du
-cours. Enregistrez la ressource là où les étudiants la trouveront. Studium lui-même ne téléverse rien.
-<!-- TRIAL: confirmer les libellés français de Moodle pour une ressource Fichier, son champ Description et l'affichage de cette description sur la page du cours. -->
+Studium ne dépose rien dans Moodle : c'est vous qui le faites, dans votre cours.
+
+1. Activez **Mode d'édition**, en haut à droite de la page du cours.
+2. Dans la section voulue, cliquez sur le **+** en bas de la section, puis sur **Activité ou ressource**.
+3. Dans l'onglet **Ressources**, choisissez **Fichier**, puis cliquez sur **Ajouter**.
+4. Saisissez un **Nom** : c'est ce que vos étudiants liront sur la page du cours.
+5. Collez la consigne dans **Description** et cochez **Afficher la description sur la page de cours**. Sans cette case, vos étudiants ne voient pas la consigne.
+6. Sous **Sélectionner des fichiers**, cliquez sur l'icône d'ajout du cadre, puis sur **Déposer un fichier** ; choisissez le fichier `.studium.zip` sans le renommer et cliquez sur **Déposer ce fichier**.
+7. Cliquez sur **Enregistrer et revenir au cours**. Vous devez voir dans la section le nom donné et la consigne dessous.
+
+Ces libellés ont été relevés le 3 décembre 2026 sur un Moodle 5.1.9 local, avec son thème par défaut ; le Moodle de votre établissement peut les présenter autrement.
 
 Le parcours manuel détaillé figure dans [Partager sur votre plateforme de cours](../teach/share-through-your-course-platform.fr.md).
 
@@ -127,6 +138,7 @@ ou vous devez exporter ou copier vous-même le texte du document et le donner à
 | Message affiché | Que faire |
 |---|---|
 | **« ce Moodle n'ouvre pas son service mobile »** | Envoyez le message ci-dessus à votre service informatique et demandez si le service web mobile peut être activé. |
+| Dans le navigateur, Moodle affiche **Plugin inactif ou pas configuré.** (en anglais **Plugin not enabled or configured.**) au lieu du lien | Ce Moodle fait se connecter son application mobile dans l'application elle-même, et non par le navigateur : c'est son réglage par défaut. Studium ne peut pas s'y connecter sans le plugin, et il ne demande jamais votre mot de passe. Se déconnecter de Moodle puis recommencer, comme le propose VS Code, n'a rien changé dans notre essai. Demandez à votre service informatique si ce réglage du site peut changer. |
 | **« ce que vous avez collé n'est pas le lien de la page Moodle »** | Recommencez la connexion et copiez l'adresse du lien depuis la page ouverte lors de cette tentative. |
 | **« la clé a expiré »** | Relancez **Studium : Connecter un site Moodle…**. |
 | **« la leçon a changé depuis l'ouverture de la fenêtre »** | Relisez la leçon actuelle, puis relancez la commande d'approbation. |
@@ -140,7 +152,7 @@ Pour les autres messages de connexion, consultez le [dépannage de la connexion 
 Lorsqu'un enseignant demande une leçon à partir de Moodle, suivez cette séquence :
 
 1. Avant tout appel à Moodle, précisez que le fournisseur de l'assistant reçoit les listes de cours, les résumés et le contenu sélectionné que vous lisez.
-2. Appelez `moodle_status {check: true}`. Ne demandez jamais d'adresse Moodle, de mot de passe, de jeton ou de clé dans la conversation et ne lancez jamais vous-même la commande de connexion ; l'enseignant se connecte dans VS Code. Si plusieurs sites sont connectés, demandez à l'enseignant quel `site_url` utiliser parmi ceux qui sont affichés.
+2. Appelez `moodle_status {check: true}`. Ne demandez jamais d'adresse Moodle, de mot de passe, de jeton ou de clé dans la conversation et ne lancez jamais vous-même la commande de connexion ; l'enseignant se connecte dans VS Code. Si plusieurs sites sont connectés, demandez à l'enseignant quel `site_url` utiliser parmi ceux qui sont affichés. Si l'enseignant dit que Moodle affiche « Plugin inactif ou pas configuré. » (« Plugin not enabled or configured. »), ce site n'accepte pas cette connexion : ne proposez aucun contournement et renvoyez-le à son service informatique.
 3. Appelez `list_moodle_courses {site?}`, puis `list_moodle_course_content {site, course_id}`. Laissez l'enseignant choisir les éléments ; n'incluez pas silencieusement ceux qui sont masqués.
 4. Appelez `fetch_moodle_sources {site, course_id, items: [{cmid, file?}]}`. Signalez par son titre chaque élément masqué ou ignoré. Transmettez les `sources` renvoyées à `prepare_sources` ; ne réunissez les `short_texts` que de la manière indiquée par `next_step`.
 5. Pour chaque élément de `downloads`, extrayez le texte hors de Studium et transmettez `{title, text, url}`. Si vous ne le pouvez pas, demandez à l'enseignant une exportation texte ; ne transmettez jamais le chemin d'un PDF ou d'un fichier Word à `prepare_sources`.
@@ -151,6 +163,6 @@ Lorsqu'un enseignant demande une leçon à partir de Moodle, suivez cette séque
 ## Limites
 
 - Sans le plugin Studium non publié pour Moodle, ce parcours lit Moodle mais n'y écrit jamais ; l'enseignant téléverse le fichier manuellement. Il ne renvoie ni réponses d'étudiants ni vue de la classe.
-- Le parcours de lecture mobile a été essayé par un enseignant sur deux sites Moodle universitaires en novembre 2026. Un fichier créé par `pack` a été téléversé sur un Moodle universitaire et téléchargé le 28 novembre 2026. La fenêtre d'approbation a été essayée une fois à l'écran sur macOS. Ce parcours complet n'a jamais été essayé avec une classe.
+- Le parcours de lecture mobile a été essayé par un enseignant sur deux sites Moodle universitaires en novembre 2026. Un fichier créé par `pack` a été téléversé sur un Moodle universitaire et téléchargé le 28 novembre 2026. La fenêtre d'approbation a été essayée une fois à l'écran sur macOS. Ce parcours complet n'a jamais été essayé avec une classe. La page de fin de connexion, l'ajout du fichier comme ressource Fichier et sa vue par un compte étudiant ont été relevés le 3 décembre 2026 par un essai automatisé sur un Moodle 5.1.9 local, en français et en anglais ; sur ce même site remis au réglage par défaut de l'application mobile, la connexion a échoué.
 - Le fichier de leçon contient toute la leçon, corrigés compris. Il ne convient pas à une évaluation notée. Son enregistrement d'approbation n'est pas une signature.
 - Studium ne sait pas extraire lui-même le texte d'un PDF ou d'un document bureautique ; utilisez la solution de contournement ci-dessus.

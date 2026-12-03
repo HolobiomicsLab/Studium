@@ -14,6 +14,7 @@ Vous pouvez laisser votre assistant lire les documents que vous choisissez dans 
 ## Avant de commencer
 
 - Utilisez un site Moodle dont le service mobile est activé. L'application Moodle en a besoin elle aussi ; s'il est désactivé, la connexion s'arrête avec un message et les administrateurs du site peuvent l'activer.
+- Le site doit aussi faire se connecter son application mobile par le navigateur. Avec le réglage par défaut de Moodle, où l'on se connecte dans l'application elle-même, la page que Studium ouvre affiche une erreur et Studium ne peut pas se connecter sans le plugin : voir [Si la connexion échoue](#si-la-connexion-échoue). Vous ne pouvez pas le savoir à l'avance ; le service informatique, si.
 - Partez de l'adresse de la page d'un de vos cours. Gardez la racine du site, avec son éventuel sous-chemin, puis retirez `/course/view.php` et tout ce qui suit. Pour `https://lms.example.edu/2026/course/view.php?id=42`, saisissez `https://lms.example.edu/2026`, pas `https://lms.example.edu`.
 - L'adresse doit commencer par `https://`. La seule adresse `http://` acceptée est celle d'un site sur votre propre ordinateur, `127.0.0.1`.
 - Chaque site Moodle demande sa propre connexion. Une université peut avoir des sites distincts pour la formation, l'enseignement ou chaque année universitaire ; connectez une fois chaque site que vous voulez utiliser. L'assistant liste les cours d'un seul site connecté à la fois, nomme ce site et ne liste jamais ceux d'un site que vous n'avez pas connecté. Si un cours manque, demandez-lui de chercher sur un autre site connecté.
@@ -35,13 +36,12 @@ Voir [Confidentialité et limites](../concepts/privacy-and-limits.fr.md) pour to
 
 Votre établissement peut ne pas autoriser cet usage de sa connexion mobile. Avant de vous connecter, demandez à son service informatique ou à son délégué à la protection des données si vous pouvez utiliser ce parcours en lecture seule. Vous pouvez envoyer :
 
-> Puis-je connecter Studium à notre Moodle par le service web mobile (`moodlemobile://`), en lecture seule ? Le fournisseur de mon assistant recevra les cours et documents que je lui demanderai de lire, dont les résumés des sections et les éléments masqués visibles par mon compte. Moodle journalise les appels au service web. Sans le plugin Studium, Studium enregistre la même clé que l'application mobile Moodle, pour 12 semaines par défaut ; la réinitialiser déconnecte aussi l'application Moodle.
+> Puis-je connecter Studium à notre Moodle par le service web mobile (`moodlemobile://`), en lecture seule ? Le fournisseur de mon assistant recevra les cours et documents que je lui demanderai de lire, dont les résumés des sections et les éléments masqués visibles par mon compte. Moodle journalise les appels au service web. Sans le plugin Studium, Studium enregistre la même clé que l'application mobile Moodle, pour 12 semaines par défaut ; la réinitialiser déconnecte aussi l'application Moodle. L'application mobile de notre Moodle se connecte-t-elle par le navigateur (réglage `typeoflogin` de `tool_mobile` à 2 ou 3, et non 1, sa valeur par défaut) ? Studium en a besoin.
 
 ## Se connecter depuis VS Code
 
 1. Dans VS Code, ouvrez la palette de commandes et lancez **Studium : Connecter un site Moodle…**. Une boîte intitulée **Adresse de votre site Moodle (par exemple https://moodle.votre-universite.fr)** apparaît. Collez la racine du site trouvée plus haut.
-2. Votre navigateur ouvre la page de connexion de Moodle lui-même. Connectez-vous-y. Moodle affiche ensuite une page avec le lien **Click here if the app does not open automatically.**
-   <!-- TRIAL: confirmer le titre ou l'en-tête exact, en français et en anglais, de la page Moodle qui porte ce lien à la fin de la connexion mobile. -->
+2. Votre navigateur ouvre Moodle. Si Moodle vous le demande, connectez-vous : c'est la page de connexion de Moodle lui-même. Moodle affiche ensuite une page presque vide qui porte le lien **Cliquez ici si l'app ne s'ouvre pas automatiquement.** Sur un Moodle en anglais, ce lien s'appelle **Click here if the app does not open automatically.**, et c'est sous ce nom anglais que le message de VS Code le cite. Dans l'essai local du 3 décembre 2026, un bandeau vert « Votre enregistrement a été confirmé » surmontait le lien : il est sans importance.
    Faites un clic droit sur le lien et copiez son adresse. Elle commence par `moodlemobile://token=`.
 3. De retour dans VS Code, vous voyez **Collez ici le lien copié**. Collez-le. Ce que vous collez n'est ni affiché ni transmis à votre assistant.
 4. Vous voyez **Studium est connecté à {site} au nom de {person} (Moodle {release}).** Le message précise que la clé dure 12 semaines par défaut et que l'assistant peut lire Moodle, mais pas le modifier.
@@ -83,9 +83,11 @@ Le message de VS Code indique ce qui s'est passé. Suivez la ligne correspondant
 | **ce Moodle est en mode maintenance** | Réessayez lorsque le site sera revenu. |
 | **Moodle n'a pas accepté la clé** / **la clé a expiré** | Recommencez et copiez le lien de la nouvelle page ouverte par Moodle. |
 | **Moodle refuse à cette clé l'accès à ce dont Studium a besoin** / **Moodle ne donne pas à ce compte l'accès à cela** | Demandez aux administrateurs si votre compte peut utiliser les fonctions nécessaires du service web mobile. |
-| **ce que vous avez collé n'est pas le lien de la page Moodle** | Faites un clic droit sur **Click here if the app does not open automatically.**, copiez l'adresse du lien et collez cette adresse. |
+| **ce que vous avez collé n'est pas le lien de la page Moodle** | Faites un clic droit sur **Cliquez ici si l'app ne s'ouvre pas automatiquement.** (en anglais **Click here if the app does not open automatically.**), copiez l'adresse du lien et collez cette adresse. |
 | **ce que vous avez collé ne vient pas de la page ouverte par cette tentative** | Recommencez et copiez le lien de cette nouvelle tentative. |
 | **la réponse dépasse ce que Studium lit** | Dites au service informatique quelle demande a produit ce message ; Studium n'a pas lu cette réponse. |
+
+Si c'est Moodle, dans le navigateur, qui affiche un encadré rouge **Plugin inactif ou pas configuré.** (en anglais **Plugin not enabled or configured.**) au lieu du lien, ce site fait se connecter son application mobile dans l'application elle-même : c'est le réglage par défaut de Moodle (`typeoflogin` à 1). Studium ne peut alors pas se connecter sans le plugin, et il ne demande jamais votre mot de passe. Le message de VS Code propose de vous déconnecter de Moodle et de recommencer ; dans l'essai local du 3 décembre 2026, sur Moodle 5.1.9, l'erreur est restée la même, que l'on soit connecté ou non. Demandez au service informatique si ce réglage, qui vaut pour tout le site, peut passer à la connexion par le navigateur.
 
 ## Depuis un terminal
 
@@ -148,7 +150,7 @@ Utilisez un de vos cours dans lequel vous êtes enseignant. Ajoutez-y une Page, 
 
 ## Limites
 
-- Essayé sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés, puis lu sans le plugin avec le compte d'un enseignant sur deux sites Moodle universitaires 5.1.9+ en novembre 2026. Demandez d'abord au service informatique de l'établissement.
+- Essayé sur des sites Moodle 5.3.1 et 5.0.12 locaux avec des comptes inventés, puis lu sans le plugin avec le compte d'un enseignant sur deux sites Moodle universitaires 5.1.9+ en novembre 2026. Demandez d'abord au service informatique de l'établissement. La page de fin de connexion, et le refus d'un site laissé au réglage par défaut de l'application mobile, ont été relevés le 3 décembre 2026 par un essai automatisé sur un Moodle 5.1.9 local, en français et en anglais.
 - Sans le plugin, Studium ne fait que lire et ne peut pas remettre une leçon à Moodle : utilisez [Partager une leçon par votre plateforme de cours](share-through-your-course-platform.fr.md). Avec lui, utilisez [Publier une leçon et son test dans votre cours Moodle](publish-to-moodle.fr.md).
 - Le plugin Studium n'est pas publié. Des copies antérieures ont été essayées sur des sites Moodle 5.3.1 et 5.0.12 locaux ; sa prochaine version, pas encore soumise, a été installée depuis son ZIP par l'interface d'administration sur des Moodle 5.1.9 (PostgreSQL) et 5.3.1 (MariaDB) locaux, avec le débogage développeur activé, et ses tests ont tourné sur Moodle 5.1 à 5.3 avec PostgreSQL et MariaDB. Moodle 5.0 n'est plus pris en charge. Jamais sur le site d'un établissement.
 - Le fournisseur de l'assistant reçoit tout ce que l'assistant lit, dont les résumés des sections : environ les 200 premiers caractères de chacun lorsqu'il liste un cours et le résumé entier lorsqu'il demande une section. Studium ne retire rien.

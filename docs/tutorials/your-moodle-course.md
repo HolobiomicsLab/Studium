@@ -43,8 +43,9 @@ Replace the bracketed text, then send this message before connecting:
 > `moodlemobile://` address scheme. The assistant provider, [provider name], will receive the course
 > listings, section summaries and the documents I choose to read, including any hidden item I explicitly
 > select. Moodle logs the calls as web service calls. Without the Studium plugin, the connection uses the
-> same key as my Moodle app. Is this permitted for [course name], and are there local instructions I should
-> follow?
+> same key as my Moodle app. Studium needs our Moodle's mobile app to sign in through the browser
+> (`typeoflogin` of `tool_mobile` at 2 or 3, not 1, its default): is that the case? Is this permitted for
+> [course name], and are there local instructions I should follow?
 
 ## Do the task
 
@@ -79,9 +80,16 @@ Open one of your course pages. From an address such as
 `https://moodle.example.edu/2026`. In the Command Palette, run
 **Studium: Connect a Moodle site…** and enter that root address.
 
-Your browser opens Moodle. Sign in there. On the page that carries the link for the Moodle app, copy the
-link address and paste it into VS Code's hidden second box; never paste it into the assistant conversation.
-<!-- TRIAL: confirm the Moodle page wording for copying the sign-in link in English. -->
+Your browser opens Moodle. Sign in if Moodle asks you to. Moodle then shows an almost empty page carrying
+the link **Click here if the app does not open automatically.** On a French Moodle the link reads
+**Cliquez ici si l'app ne s'ouvre pas automatiquement.** In our trial a green banner, "Your registration has
+been confirmed", sat above the link: it does not matter.
+
+Do not click the link. Right-click it, copy the link address, then paste it into the VS Code box, which
+hides it. Never paste it into the conversation with the assistant.
+
+If Moodle shows a red box instead, "Plugin not enabled or configured.", stop there: your site does not
+accept this connection. See [If something does not work](#if-something-does-not-work).
 
 The success notification starts **“Studium is connected to [site] as [person]”** and says that the
 assistant can list and read courses but cannot change Moodle. For more detail, see
@@ -134,10 +142,21 @@ lesson and that an AI assistant drafted it. The detail is in
 
 ### 8. Add the file and instruction to Moodle
 
-In the intended course section, add the unchanged `.studium.zip` as a Moodle File resource. Paste the
-copied instruction in its description and make that description visible on the course page. Save it where
-students will find it. Nothing is uploaded by Studium itself.
-<!-- TRIAL: confirm the English Moodle labels for a File resource, its description field, and showing that description on the course page. -->
+Studium uploads nothing to Moodle: you do it, in your course.
+
+1. Switch on **Edit mode**, at the top right of the course page.
+2. In the section you want, click the **+** at the bottom of the section, then **Activity or resource**.
+3. In the **Resources** tab, choose **File**, then click **Add**.
+4. Type a **Name**: it is what your students read on the course page.
+5. Paste the instruction into **Description** and tick **Display description on course page**. Without this
+   box, your students do not see the instruction.
+6. Under **Select files**, click the add icon of the frame, then **Upload a file**; choose the
+   `.studium.zip` file without renaming it and click **Upload this file**.
+7. Click **Save and return to course**. You should see, in the section, the name you gave and the
+   instruction below it.
+
+These labels were recorded on 3 December 2026 on a local Moodle 5.1.9 with its default theme; your
+institution's Moodle may present them differently.
 
 The more detailed manual route is in [Share through your course platform](../teach/share-through-your-course-platform.md).
 
@@ -167,6 +186,7 @@ text file instead.
 | Message you see | What to do |
 |---|---|
 | **“this Moodle does not open its mobile service”** | Send the message above to IT and ask whether the mobile web service can be enabled. |
+| In the browser, Moodle shows **Plugin not enabled or configured.** (in French **Plugin inactif ou pas configuré.**) instead of the link | This Moodle signs its mobile app in inside the app itself, not through the browser: it is Moodle's default setting. Studium cannot connect to it without the plugin, and it never asks for your password. Signing out of Moodle and starting again, as VS Code suggests, changed nothing in our trial. Ask IT whether this site setting can change. |
 | **“what you pasted is not the link of the Moodle page”** | Start the connection again and copy the link address from the page opened by that attempt. |
 | **“the key has expired”** | Run **Studium: Connect a Moodle site…** again. |
 | **“the lesson changed since the window opened”** | Review the current lesson, then open the approval command again. |
@@ -184,6 +204,8 @@ When a teacher asks for a lesson from Moodle, follow this sequence:
    selected content that you read.
 2. Call `moodle_status {check: true}`. Never ask for a Moodle address, password, token or key in the conversation, and never run the connection command yourself; the teacher connects in VS Code. With several sites, ask
    which listed `site_url` to use.
+   If the teacher says Moodle shows "Plugin not enabled or configured." (« Plugin inactif ou pas configuré. »),
+   this site does not accept this connection: offer no workaround and send them to their IT service.
 3. Call `list_moodle_courses {site?}`, then `list_moodle_course_content {site, course_id}`. Let the teacher
    choose the items; do not silently include hidden ones.
 4. Call `fetch_moodle_sources {site, course_id, items: [{cmid, file?}]}`. Report every hidden or skipped item
@@ -206,6 +228,9 @@ When a teacher asks for a lesson from Moodle, follow this sequence:
 - The mobile read route was tried by one teacher on two university Moodle sites in November 2026. A file
   made by `pack` was uploaded to a university Moodle and downloaded on 28 November 2026. The approval window
   was tried once on screen on macOS. This complete journey has never been tried with a class.
+  The page at the end of sign-in, adding the file as a File resource and a student account's view of it
+  were recorded on 3 December 2026 by an automated trial on a local Moodle 5.1.9, in French and English; on
+  the same site put back to the mobile app's default setting, the connection failed.
 - The lesson file contains the whole lesson, including answer keys. It is not for a graded test. Its
   approval record is not a signature.
 - Built-in PDF or office-document extraction is not available; use the workaround above.

@@ -31,11 +31,15 @@ In the Studium pane the lesson plays on your computer and your answers stay ther
 
 ## 2. Put the file and the instruction in the course
 
-1. In the course section where students need the lesson, add a **File** resource and upload the `.studium.zip` file. Keep its file name.
-   <!-- TRIAL: confirm the exact English and French Moodle labels and gestures for adding a File resource in a course section. -->
-2. Paste the copied instruction in the File resource's description and make that description visible on the course page.
-   <!-- TRIAL: confirm the exact English and French Description/show-description labels and where the instruction appears on the course page. -->
-3. Save the resource. You must see both the file and its instruction in the chosen course section.
+1. In Moodle, open the course and switch on **Edit mode**, at the top right (**Mode d'édition** on a French Moodle).
+2. In the section where students need the lesson, click the **+** at the bottom of the section, then **Activity or resource** (**Activité ou ressource**).
+3. In the **Add an activity or resource** window, open the **Resources** tab, choose **File** (**Fichier**), then click **Add** (**Ajouter**), at the bottom right: choosing the tile is not enough.
+4. Type a **Name** (**Nom**): Moodle does not fill it in, and it is the name students read on the course page.
+5. Paste the copied instruction into **Description**, then tick **Display description on course page** (**Afficher la description sur la page de cours**). Without this box the instruction is saved, but neither you nor your students see it on the course page.
+6. Under **Select files** (**Sélectionner des fichiers**), click the add icon, at the top left of the frame, then **Upload a file** (**Déposer un fichier**); choose the `.studium.zip` file and click **Upload this file** (**Déposer ce fichier**). Keep its file name.
+7. Click **Save and return to course** (**Enregistrer et revenir au cours**). You should see, in the section, the name you gave, a ZIP badge and the instruction below it.
+
+These gestures and labels were recorded on 3 December 2026 by an automated trial on a local Moodle 5.1.9 with its default theme, in French and in English. Moodle accepted the `.studium.zip` file there and kept its name; a student account saw the instruction and downloaded a file identical to the original. Your institution's Moodle may present these screens differently.
 
 If Moodle refuses the upload, read the limit it shows. A site may set an upload-size limit below the lesson file's size or forbid its file type. This route has not been tried on a site that restricts file types. Ask IT for the upload-size limit and whether a `.studium.zip` file is allowed in a **File** resource; give them the file's name and size and the exact refusal. Ask them to raise the limit or allow that type before telling students to use it.
 

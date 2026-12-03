@@ -31,11 +31,15 @@ Dans le volet Studium, la leçon se joue sur votre ordinateur et vos réponses y
 
 ## 2. Mettre le fichier et la consigne dans le cours
 
-1. Dans la section du cours où les étudiants doivent trouver la leçon, ajoutez une ressource **Fichier** et déposez le fichier `.studium.zip`. Gardez son nom.
-   <!-- TRIAL: confirmer les libellés et les gestes exacts, en français et en anglais, pour ajouter une ressource Fichier dans une section du cours. -->
-2. Collez la consigne copiée dans la description de la ressource Fichier et rendez cette description visible sur la page du cours.
-   <!-- TRIAL: confirmer les libellés exacts, en français et en anglais, de Description et de son affichage, ainsi que l'endroit où la consigne apparaît sur la page du cours. -->
-3. Enregistrez la ressource. Vous devez voir le fichier et sa consigne dans la section choisie.
+1. Dans Moodle, ouvrez le cours et activez **Mode d'édition**, en haut à droite (**Edit mode** sur un Moodle en anglais).
+2. Dans la section où les étudiants doivent trouver la leçon, cliquez sur le **+** en bas de la section, puis sur **Activité ou ressource** (**Activity or resource**).
+3. Dans la fenêtre **Ajouter une activité ou ressource**, ouvrez l'onglet **Ressources**, choisissez **Fichier** (**File**), puis cliquez sur **Ajouter** (**Add**), en bas à droite : choisir la tuile ne suffit pas.
+4. Saisissez un **Nom** (**Name**) : Moodle ne le remplit pas, et c'est ce nom que les étudiants lisent sur la page du cours.
+5. Collez la consigne copiée dans **Description**, puis cochez **Afficher la description sur la page de cours** (**Display description on course page**). Sans cette case, la consigne est enregistrée, mais ni vous ni vos étudiants ne la voyez sur la page du cours.
+6. Sous **Sélectionner des fichiers** (**Select files**), cliquez sur l'icône d'ajout, en haut à gauche du cadre, puis sur **Déposer un fichier** (**Upload a file**) ; choisissez le fichier `.studium.zip` et cliquez sur **Déposer ce fichier** (**Upload this file**). Gardez son nom.
+7. Cliquez sur **Enregistrer et revenir au cours** (**Save and return to course**). Vous devez voir dans la section le nom donné, la mention ZIP et la consigne dessous.
+
+Ces gestes et ces libellés ont été relevés le 3 décembre 2026 par un essai automatisé sur un Moodle 5.1.9 local avec son thème par défaut, en français et en anglais. Moodle y a accepté le fichier `.studium.zip` et gardé son nom ; un compte étudiant voyait la consigne et téléchargeait un fichier identique à l'original. Le Moodle de votre établissement peut présenter ces écrans autrement.
 
 Si Moodle refuse le dépôt, lisez la limite qu'il affiche. Un site peut fixer une taille maximale inférieure à celle du fichier de la leçon ou interdire son type. Cette voie n'a pas été essayée sur un site qui restreint les types de fichiers. Demandez au service informatique la taille maximale et si un fichier `.studium.zip` est permis dans une ressource **Fichier** ; donnez-lui le nom et la taille du fichier, ainsi que le refus exact. Demandez-lui de relever la limite ou d'autoriser ce type avant d'inviter les étudiants à l'utiliser.
 
